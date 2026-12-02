@@ -139,6 +139,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .cat-card.active .cat-name{color:#fff}
 .cat-card.active .cat-sub{color:rgba(255,255,255,.65)}
 .cat-card.active .cat-ico,.cat-card.active .cat-cnt{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2);color:#fff}
+.cat-ico{color:var(--navy)}  /* 2026-12-02: Orchards / Pivot icons = Vision's line icons (currentColor: navy, white when open) */
 .cat-panel{position:relative;z-index:1;display:grid;grid-template-rows:0fr;margin-top:0;transition:grid-template-rows .5s cubic-bezier(.2,.8,.2,1),margin-top .5s cubic-bezier(.2,.8,.2,1)}
 .cat-panel.open{grid-template-rows:1fr;margin-top:16px}
 .cat-panel>div{overflow:hidden;min-height:0}
@@ -592,12 +593,12 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 
     <div class="cat-row">
       <button type="button" class="cat-card" id="cat-orchards" aria-expanded="false" aria-controls="cat-panel" onclick="pickCat('orchards')">
-        <div class="cat-ico">🌿</div>
+        <div class="cat-ico"><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><circle cx="20" cy="15" r="10" fill="currentColor" opacity=".18"/><circle cx="14" cy="17" r="6" fill="currentColor" opacity=".35"/><circle cx="25" cy="13" r="6" fill="currentColor" opacity=".35"/><rect x="18.5" y="22" width="3" height="12" rx="1.5" fill="currentColor"/><path d="M8 34h24" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
         <div><div class="cat-name">Orchards</div><div class="cat-sub">Tree &amp; vine fruit</div></div>
         <span class="cat-cnt">4 products</span>
       </button>
       <button type="button" class="cat-card" id="cat-pivot" aria-expanded="false" aria-controls="cat-panel" onclick="pickCat('pivot')">
-        <div class="cat-ico">🔄</div>
+        <div class="cat-ico"><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="currentColor" opacity=".16"/><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/><path d="M20 20L31 11" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg></div>
         <div><div class="cat-name">Pivot</div><div class="cat-sub">Field / pivot crops</div></div>
         <span class="cat-cnt">1 product</span>
       </button>
