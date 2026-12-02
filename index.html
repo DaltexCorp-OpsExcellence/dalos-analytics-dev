@@ -173,6 +173,48 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .cat-grid .pc-arrow{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:50%}
 .cat-grid .pc-arrow i{font-size:12px}
 .cat-grid .product-card:hover .pc-arrow{background:#DC6428}
+.cat-grid .product-card:focus-visible{outline:2px solid #DC6428;outline-offset:2px}
+/* Drill-down (products → dashboards, departments → dashboards) */
+.drill-bar{display:flex;align-items:center;gap:10px;margin:0 0 12px;min-height:28px}
+.drill-back{display:inline-flex;align-items:center;gap:5px;font-family:var(--font);font-size:11.5px;font-weight:600;color:var(--navy);background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.92);border-radius:8px;padding:5px 10px;cursor:pointer;transition:color .15s,border-color .15s;flex-shrink:0}
+.drill-back:hover{color:#DC6428;border-color:#fed7aa}
+.drill-back:focus-visible,.drill-open:focus-visible,.dtile:focus-visible{outline:2px solid #DC6428;outline-offset:2px}
+.drill-back i{font-size:13px}
+.drill-crumb{font-size:13px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drill-crumb .sep{color:var(--text3);font-weight:500}
+.drill-crumb .up{color:var(--text2);font-weight:600}
+.drill-open{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--text2);text-decoration:none;white-space:nowrap}
+.drill-open:hover{color:#DC6428}
+.dtile{display:block;width:100%;position:relative;text-decoration:none;color:inherit;text-align:left;font-family:var(--font);border-radius:14px;padding:14px;background:rgba(255,255,255,.76);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.88);box-shadow:0 4px 14px rgba(20,40,80,.1);cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s}
+.dtile:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(20,40,80,.18);background:rgba(255,255,255,.86)}
+.dtile.soon,.dtile.locked{cursor:default}
+.dtile.soon:hover,.dtile.locked:hover{transform:none;box-shadow:0 4px 14px rgba(20,40,80,.1);background:rgba(255,255,255,.76)}
+.dtile.soon .dt-head,.dtile.soon .dt-desc{opacity:.5}
+.dtile.locked .dt-head,.dtile.locked .dt-desc{opacity:.55;filter:grayscale(.5)}
+.dt-head{display:flex;align-items:center;gap:11px}
+.dt-ico{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;border:1px solid rgba(255,255,255,.7)}
+.dt-txt{flex:1;min-width:0}
+.dt-name{font-size:14px;font-weight:700;color:var(--navy);line-height:1.25}
+.dt-pill{display:inline-flex;align-items:center;gap:3px;margin-top:4px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:20px;border:1px solid}
+.dt-pill i{font-size:10px}
+.dt-pill.live{color:#15803d;background:#f0fdf4;border-color:#bbf7d0}
+.dt-pill.new{color:#c2410c;background:#fff7ed;border-color:#fed7aa}
+.dt-pill.soon,.dt-pill.lock{color:#4a5778;background:#f4f6fb;border-color:var(--border)}
+.dt-pill.prot{color:#6d28d9;background:#ede9fe;border-color:#ddd6fe}
+.dt-pill.prev{color:#c2410c;background:#fff7ed;border-color:#fed7aa}
+.dt-arrow{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+.dt-arrow i{font-size:12px}
+.dtile:hover .dt-arrow{background:#DC6428}
+.dt-desc{font-size:11.5px;color:var(--text2);line-height:1.5;margin-top:9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dtile .req-btn{margin-top:10px}
+.drill-grid.show>.dtile{opacity:0;translate:0 16px;scale:.97;animation:catRise .5s cubic-bezier(.2,.8,.2,1) forwards}
+@media(prefers-reduced-motion:reduce){.drill-grid.show>.dtile{animation:none;opacity:1;translate:0 0;scale:1}}
+.dept-card[data-dept]:focus-visible{outline:2px solid #DC6428;outline-offset:2px}
+.dept-card.active{background:rgba(20,40,80,.92);border-color:rgba(20,40,80,.9)}
+.dept-card.active .dept-name{color:#fff}
+.dept-card.active .dept-sub{color:rgba(255,255,255,.65)}
+.dept-card.active .dept-icon{background:rgba(255,255,255,.14)!important}
+.dept-panel{margin-bottom:48px}
 .prod-band .product-card{background:rgba(255,255,255,.74);backdrop-filter:blur(10px) saturate(130%);-webkit-backdrop-filter:blur(10px) saturate(130%);border:1px solid rgba(255,255,255,.85);box-shadow:0 4px 16px rgba(20,40,80,.1),inset 0 1px 0 rgba(255,255,255,.8)}
 .prod-band .product-card:hover{background:rgba(255,255,255,.85);box-shadow:0 14px 32px rgba(20,40,80,.18),inset 0 1px 0 rgba(255,255,255,.9);border-color:rgba(255,255,255,.95)}
 .prod-band .pc-divider{background:rgba(20,40,80,.08)}
@@ -503,12 +545,17 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     </div>
 
     <div class="cat-panel" id="cat-panel"><div><div class="cat-inner">
+    <div class="drill-bar">
+      <button type="button" class="drill-back" onclick="prodBack()"><i class="ti ti-arrow-left"></i> Back</button>
+      <div class="drill-crumb" id="prod-crumb"></div>
+      <a class="drill-open" id="prod-open" href="#" style="display:none"></a>
+    </div>
 
     <!-- ORCHARDS -->
     <div class="product-grid cat-grid" id="grid-orchards">
 
     <!-- GRAPES — LIVE -->
-    <div class="product-card" id="pc-grapes" onclick="window.location='daltex_grapes.html'">
+    <div class="product-card" id="pc-grapes" data-prod="grapes">
       <span class="pc-badge badge-live"><i class="ti ti-circle-dot" style="font-size:9px"></i> Live</span>
       <div class="pc-header">
         <div class="pc-icon" style="background:#f0fdf4">🍇</div>
@@ -534,7 +581,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     </div>
 
     <!-- CITRUS -->
-    <div class="product-card" id="pc-citrus" onclick="window.location='citrus_hub.html'">
+    <div class="product-card" id="pc-citrus" data-prod="citrus">
       <span class="pc-badge badge-live"><i class="ti ti-circle-dot" style="font-size:9px"></i> Live</span>
       <div class="pc-header">
         <div class="pc-icon" style="background:#fff7ed">🍊</div>
@@ -559,7 +606,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     </div>
 
     <!-- MANGO -->
-    <div class="product-card" id="pc-mango" onclick="window.location='mango_hub.html'">
+    <div class="product-card" id="pc-mango" data-prod="mango">
       <span class="pc-badge badge-live"><i class="ti ti-circle-dot" style="font-size:9px"></i> Live</span>
       <div class="pc-header">
         <div class="pc-icon" style="background:#fffbeb">🥭</div>
@@ -585,7 +632,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     </div>
 
     <!-- POMEGRANATE -->
-    <div class="product-card" id="pc-pomegranate" onclick="window.location='pom_hub.html'">
+    <div class="product-card" id="pc-pomegranate" data-prod="pomegranate">
       <span class="pc-badge badge-live"><i class="ti ti-circle-dot" style="font-size:9px"></i> Live</span>
       <div class="pc-header">
         <div class="pc-icon" style="background:#fdf2f8">🍎</div>
@@ -616,7 +663,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     <div class="product-grid cat-grid" id="grid-pivot">
 
     <!-- SWEET POTATOES (access key: potatoes) -->
-    <div class="product-card" id="pc-potatoes" onclick="window.location='sweet_potato_shipments.html'">
+    <div class="product-card" id="pc-potatoes" data-prod="potatoes">
       <span class="pc-badge badge-live"><i class="ti ti-circle-dot" style="font-size:9px"></i> Live</span>
       <div class="pc-header">
         <div class="pc-icon" style="background:#fbeee6">🍠</div>
@@ -642,21 +689,166 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 
     </div><!-- /grid-pivot -->
 
+    <!-- A product's dashboards (filled by the drill-down script) -->
+    <div class="product-grid cat-grid drill-grid" id="grid-dash"></div>
+
     </div></div></div><!-- /cat-panel -->
   </div><!-- /prod-band -->
   <script>
-  function pickCat(k){
-    var panel=document.getElementById('cat-panel'),hint=document.getElementById('cat-hint');
-    var cur=panel.dataset.k||'';
-    ['orchards','pivot'].forEach(function(x){var b=document.getElementById('cat-'+x);b.classList.remove('active');b.setAttribute('aria-expanded','false');});
-    if(cur===k){panel.classList.remove('open');panel.dataset.k='';if(hint)hint.style.display='';return;}
-    panel.dataset.k=k; if(hint)hint.style.display='none';
-    var b=document.getElementById('cat-'+k);b.classList.add('active');b.setAttribute('aria-expanded','true');
-    panel.classList.remove('open');
-    ['orchards','pivot'].forEach(function(x){document.getElementById('grid-'+x).classList.toggle('show',x===k);});
-    void panel.offsetWidth;
-    requestAnimationFrame(function(){panel.classList.add('open');});
-  }
+  /* Homepage drill-down: Orchards/Pivot → products → dashboards, and
+     Departments → dashboards. Dashboard lists mirror the hub pages. Access uses
+     window.__DAL_ACC (set by checkAnalyticsAccess); if it isn't known yet the
+     cards open normally and each dashboard page's own gate still applies. */
+  (function(){
+    var CAT_NAME={orchards:'Orchards',pivot:'Pivot'};
+    var DASH={
+      grapes:{name:'Grapes',hub:'daltex_grapes.html',items:[
+        {k:'shipments',n:'Shipments',ic:'📦',bg:'#f0fdf4',st:'live',href:'grapes_overview_branded.html',d:'Full export shipment analysis — markets, farms, varieties, clients, carton types and data explorer.'},
+        {k:'qc',n:'Quality Control',ic:'🔬',bg:'#fef2f2',st:'live',href:'daltex_qc.html',d:'Major & minor defect rates, reason breakdowns, Pareto, heatmaps and root-cause analysis.'},
+        {k:'harvest',n:'Harvest Funnel',ic:'🌱',bg:'#f0fdf4',st:'live',href:'daltex_harvest_funnel.html',d:'From vine to shipment — harvest volumes, packhouse throughput, exportable output and shipped tonnage.'},
+        {k:'budget',n:'Labor Budget',ic:'💰',bg:'#f4f6fb',st:'live',href:'labor_budget.html?product=Grapes',d:'Labor budget vs actual — cost per feddan, buckets, operations and monthly tracking.'}]},
+      citrus:{name:'Citrus',hub:'citrus_hub.html',items:[
+        {k:'shipments',n:'Shipments',ic:'📦',bg:'#f0fdf4',st:'live',href:'citrus_overview.html',d:'Full export shipment analysis — markets, farms, categories, varieties, clients and carton types.'},
+        {k:'qc',n:'Quality Control',ic:'🔬',bg:'#eff6ff',st:'soon',d:'Container inspection results — defect analysis, benchmarking, Pareto and heatmaps.'},
+        {k:'harvest',n:'Harvest Funnel',ic:'🌱',bg:'#f0fdf4',st:'live',href:'citrus_harvest_funnel.html',d:'Harvest to packhouse to export conversion and budget vs actual, with a season compare mode.'},
+        {k:'budget',n:'Labor Budget',ic:'💰',bg:'#fef2f2',st:'live',href:'labor_budget.html?product=Citrus',d:'Labor budget vs actual — cost per feddan, buckets, operations and monthly tracking.'}]},
+      mango:{name:'Mango',hub:'mango_hub.html',items:[
+        {k:'shipments',n:'Shipments',ic:'📦',bg:'#f0fdf4',st:'live',href:'mango_overview.html',d:'Full export shipment analysis — markets, farms, varieties, clients and carton types.'},
+        {k:'qc',n:'Quality Control',ic:'🔬',bg:'#eff6ff',st:'new',href:'mango_qc.html',d:'Container inspection results — defect analysis across 5 sections, benchmarking, Pareto and heatmaps.'},
+        {k:'harvest',n:'Harvest Funnel',ic:'🌱',bg:'#f0fdf4',st:'soon',d:'Harvest to packhouse to export conversion and budget vs actual.'},
+        {k:'budget',n:'Labor Budget',ic:'💰',bg:'#fef2f2',st:'live',href:'labor_budget.html?product=Mango',d:'Labor budget vs actual — cost per feddan, buckets, operations and monthly tracking.'}]},
+      pomegranate:{name:'Pomegranate',hub:'pom_hub.html',items:[
+        {k:'shipments',n:'Shipments',ic:'📦',bg:'#f0fdf4',st:'live',href:'pom_overview.html',d:'Full export shipment analysis — markets, farms, varieties, clients and carton types.'},
+        {k:'qc',n:'Quality Control',ic:'🔬',bg:'#eff6ff',st:'new',href:'pom_qc.html',d:'Container inspection results — 4 sections with Critical / Major / Minor severity, Pareto and heatmaps.'},
+        {k:'harvest',n:'Harvest Funnel',ic:'🌱',bg:'#f0fdf4',st:'soon',d:'Harvest to packhouse to export conversion and budget vs actual.'},
+        {k:'budget',n:'Labor Budget',ic:'💰',bg:'#fef2f2',st:'live',href:'labor_budget.html?product=Pomegranate',d:'Labor budget vs actual — cost per feddan, buckets, operations and monthly tracking.'}]},
+      potatoes:{name:'Sweet Potatoes',hub:null,items:[
+        {k:'shipments',n:'Shipments',ic:'📦',bg:'#f0fdf4',st:'live',href:'sweet_potato_shipments.html',d:'Sweet potato export shipments, container tracking and market performance.'},
+        {k:'qc',n:'Quality Control',ic:'🔬',bg:'#eff6ff',st:'soon',d:'Container inspection results and defect analysis.'},
+        {k:'harvest',n:'Harvest Funnel',ic:'🌱',bg:'#f0fdf4',st:'soon',d:'Harvest to packhouse to export conversion tracking.'}]}
+    };
+    var DEPTS={
+      finance:{name:'Finance',hub:'finance_hub.html',acc:'finance',items:[
+        {k:'budget',n:'Orchards · Labor Budget',ic:'👷',bg:'#f0fdf4',st:'live',href:'labor_budget.html',d:'Labor cost budget vs actual across all products — buckets, farms, varieties and operations.'},
+        {k:'board_review',n:'Budget 2026 · Board Review',ic:'📊',bg:'#eef2fb',st:'protected',href:'budget-2026-board-review.html',d:'FY26 plan vs FY25 actual — P&L, mix, cost base, red flags and board asks. Opens to a passphrase prompt.'},
+        {k:'board_review',n:'Budget 2027 · Board Review',ic:'📊',bg:'#eef2fb',st:'protected',href:'budget-2027/index.html',d:'FY27 plan vs FY26 YTD — P&L, mix, cost base, red flags and drill-through. Opens to a passphrase prompt.'}]},
+      pm:{name:'Project Management',hub:'project_management_hub.html',items:[
+        {n:'Procurement',ic:'📦',bg:'#eef2fb',st:'live',sub:'procurement',d:'Inventory value, movement and stock health across all sites — on-hand, inbound/outbound and more.'},
+        {n:'Projects',ic:'🏗️',bg:'#f4f6fb',st:'soon',d:'Project timelines, milestones and delivery tracking.'}]},
+      procurement:{name:'Procurement',parent:'pm',hub:'procurement_hub.html',items:[
+        {n:'Main Inventory Tracking',ic:'📊',bg:'#eef2fb',st:'live',href:'inventory_tracking.html',d:'On-hand value, inbound/outbound by category, site, brand and department, movement tiers and drill-through.'}]},
+      ops:{name:'Operations',hub:null,items:[
+        {n:'Cooling Room Monitor',ic:'❄️',bg:'#f5f3ff',st:'preview',href:'cooling_room_monitor.html',d:'Cooling room conditions and lot sizes across the packhouse.'}]}
+    };
+    var PILL={live:['Live','live'],new:['New','new'],soon:['Coming soon','soon'],protected:['Protected','prot'],preview:['Preview','prev']};
+
+    function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    function acc(){return window.__DAL_ACC;}
+    function canOpen(key,k){
+      var a=acc(); if(!a||a.admin||!key||!k) return true;
+      try{ return (a.dbs(key)||[]).indexOf(k)>-1; }catch(e){ return true; }
+    }
+    function tile(it,i,key,ctx){
+      var soon=it.st==='soon', locked=!soon&&!canOpen(key,it.k);
+      var p=PILL[it.st]||PILL.live;
+      var tag=(soon||locked)?'div':(it.sub?'button':'a');
+      var a='class="dtile'+(soon?' soon':'')+(locked?' locked':'')+'" style="animation-delay:'+(i*90)+'ms"';
+      if(tag==='a') a+=' href="'+esc(it.href)+'"';
+      if(tag==='button') a+=' type="button" onclick="deptDrill(\''+it.sub+'\')"';
+      var pill=locked?'<span class="dt-pill lock"><i class="ti ti-lock"></i> No access</span>':'<span class="dt-pill '+p[1]+'">'+p[0]+'</span>';
+      var h='<'+tag+' '+a+'><div class="dt-head"><div class="dt-ico" style="background:'+it.bg+'">'+it.ic+'</div>'
+        +'<div class="dt-txt"><div class="dt-name">'+esc(it.n)+'</div>'+pill+'</div>'
+        +(tag!=='div'?'<div class="dt-arrow"><i class="ti ti-arrow-right"></i></div>':'')+'</div>'
+        +'<div class="dt-desc">'+esc(it.d)+'</div>';
+      if(locked){
+        var rk=key+'-'+it.k, ac=acc(), sent=!!(ac&&ac.requested&&ac.requested.has&&ac.requested.has(rk));
+        h+='<button type="button" class="req-btn'+(sent?' sent':'')+'" data-req="'+esc(rk)+'" data-name="'+esc(ctx+' · '+it.n)+'">'
+          +(sent?'<i class="ti ti-check" style="font-size:12px"></i>Already requested':'<i class="ti ti-send" style="font-size:12px"></i>Request access')+'</button>';
+      }
+      return h+'</'+tag+'>';
+    }
+    function renderTiles(grid,items,key,ctx){
+      grid.classList.remove('show');
+      grid.innerHTML=items.map(function(it,i){return tile(it,i,key,ctx);}).join('');
+      void grid.offsetWidth; grid.classList.add('show');
+    }
+    function setBar(prefix,parts,hub){
+      var c=document.getElementById(prefix+'-crumb'), o=document.getElementById(prefix+'-open');
+      c.innerHTML=parts.map(function(t,i){return '<span class="'+(i<parts.length-1?'up':'')+'">'+esc(t)+'</span>';}).join('<span class="sep">›</span>');
+      if(hub){o.href=hub;o.innerHTML='Open full page <i class="ti ti-arrow-up-right"></i>';o.style.display='';}
+      else{o.style.display='none';}
+    }
+    function onReq(e){
+      var b=e.target.closest('.req-btn[data-req]'); if(!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var a=acc(); if(!a||!a.userId||b.classList.contains('sent')) return;
+      if(typeof requestAccess==='function') requestAccess(b.dataset.req,b.dataset.name,a.userId,b);
+    }
+
+    /* ── Products ── */
+    var ps={cat:null,prod:null};
+    function showCatLevel(){
+      ps.prod=null;
+      var g=document.getElementById('grid-dash'); g.classList.remove('show'); g.innerHTML='';
+      ['orchards','pivot'].forEach(function(x){document.getElementById('grid-'+x).classList.toggle('show',x===ps.cat);});
+      setBar('prod',[CAT_NAME[ps.cat]],null);
+    }
+    window.pickCat=function(k){
+      var panel=document.getElementById('cat-panel');
+      if(ps.cat===k&&ps.prod){showCatLevel();return;}
+      ['orchards','pivot'].forEach(function(x){var b=document.getElementById('cat-'+x);b.classList.remove('active');b.setAttribute('aria-expanded','false');});
+      if(ps.cat===k){panel.classList.remove('open');ps.cat=null;return;}
+      ps.cat=k;
+      var b=document.getElementById('cat-'+k); b.classList.add('active'); b.setAttribute('aria-expanded','true');
+      panel.classList.remove('open'); showCatLevel(); void panel.offsetWidth;
+      requestAnimationFrame(function(){panel.classList.add('open');});
+    };
+    function drillProduct(p){
+      var d=DASH[p]; if(!d) return;
+      ps.prod=p;
+      ['orchards','pivot'].forEach(function(x){document.getElementById('grid-'+x).classList.remove('show');});
+      renderTiles(document.getElementById('grid-dash'),d.items,p,d.name);
+      setBar('prod',[CAT_NAME[ps.cat],d.name],d.hub);
+    }
+    window.prodBack=function(){ if(ps.prod) showCatLevel(); else if(ps.cat) window.pickCat(ps.cat); };
+
+    var cp=document.getElementById('cat-panel');
+    cp.addEventListener('click',function(e){
+      var c=e.target.closest('.product-card'); if(!c||!cp.contains(c)) return;
+      if(e.target.closest('button,a')||c.classList.contains('locked')) return;
+      drillProduct(c.dataset.prod);
+    });
+    document.getElementById('grid-dash').addEventListener('click',onReq);
+    cp.querySelectorAll('.product-card').forEach(function(c){
+      c.setAttribute('tabindex','0'); c.setAttribute('role','button');
+      c.addEventListener('keydown',function(e){if(e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click();}});
+    });
+
+    /* ── Departments ── */
+    var ds={k:null,sub:null};
+    function renderDept(k){
+      var d=DEPTS[k];
+      renderTiles(document.getElementById('dept-grid'),d.items,d.acc,d.name);
+      setBar('dept',d.parent?[DEPTS[d.parent].name,d.name]:[d.name],d.hub);
+    }
+    window.pickDept=function(k){
+      var panel=document.getElementById('dept-panel');
+      if(ds.k===k&&ds.sub){ds.sub=null;renderDept(k);return;}
+      document.querySelectorAll('.dept-card[data-dept]').forEach(function(c){c.classList.remove('active');c.setAttribute('aria-expanded','false');});
+      if(ds.k===k){panel.classList.remove('open');ds.k=null;return;}
+      ds.k=k; ds.sub=null;
+      var c=document.querySelector('.dept-card[data-dept="'+k+'"]'); c.classList.add('active'); c.setAttribute('aria-expanded','true');
+      panel.classList.remove('open'); renderDept(k); void panel.offsetWidth;
+      requestAnimationFrame(function(){panel.classList.add('open');});
+    };
+    window.deptDrill=function(sub){ ds.sub=sub; renderDept(sub); };
+    window.deptBack=function(){ if(ds.sub){ds.sub=null;renderDept(ds.k);} else if(ds.k) window.pickDept(ds.k); };
+    document.getElementById('dept-grid').addEventListener('click',onReq);
+    document.querySelectorAll('.dept-card[data-dept]').forEach(function(c){
+      c.setAttribute('tabindex','0'); c.setAttribute('role','button'); c.setAttribute('aria-expanded','false'); c.setAttribute('aria-controls','dept-panel');
+      c.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();c.click();}});
+    });
+  })();
   </script>
 
   <!-- DEPARTMENTS -->
@@ -667,13 +859,13 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     </div>
   </div>
 
-  <div class="dept-grid">
+  <div class="dept-grid" style="margin-bottom:0">
     <div class="dept-card">
       <div class="dept-icon" style="background:#eff6ff"><i class="ti ti-truck" style="color:#2563eb;font-size:20px"></i></div>
       <div><div class="dept-name">Logistics</div><div class="dept-sub">Shipping & containers</div></div>
       <span class="dept-badge">Soon</span>
     </div>
-    <div class="dept-card" onclick="window.location='finance_hub.html'" style="cursor:pointer;opacity:1;align-items:flex-start" onmouseover="this.style.boxShadow='var(--shadow2)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='';this.style.transform=''">
+    <div class="dept-card" data-dept="finance" onclick="pickDept('finance')" style="cursor:pointer;opacity:1;align-items:flex-start" onmouseover="this.style.boxShadow='var(--shadow2)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='';this.style.transform=''">
       <div class="dept-icon" style="background:#f0fdf4"><i class="ti ti-currency-dollar" style="color:#16a34a;font-size:20px"></i></div>
       <div style="flex:1;min-width:0"><div class="dept-name">Finance</div><div class="dept-sub">Budget vs actual · Labor</div></div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
@@ -681,7 +873,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
         <span class="dept-badge" style="background:#f0fdf4;color:#16a34a;border-color:#bbf7d0;margin-left:0">Live</span>
       </div>
     </div>
-    <div class="dept-card" onclick="window.location='project_management_hub.html'" style="cursor:pointer;opacity:1;align-items:flex-start" onmouseover="this.style.boxShadow='var(--shadow2)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='';this.style.transform=''">
+    <div class="dept-card" data-dept="pm" onclick="pickDept('pm')" style="cursor:pointer;opacity:1;align-items:flex-start" onmouseover="this.style.boxShadow='var(--shadow2)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='';this.style.transform=''">
       <div class="dept-icon" style="background:#eef2fb"><i class="ti ti-clipboard-list" style="color:#142850;font-size:20px"></i></div>
       <div style="flex:1;min-width:0"><div class="dept-name">Project Management</div><div class="dept-sub">Procurement · Inventory</div></div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
@@ -694,7 +886,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       <div><div class="dept-name">HR</div><div class="dept-sub">Workforce analytics</div></div>
       <span class="dept-badge">Soon</span>
     </div>
-    <div class="dept-card" onclick="window.location='cooling_room_monitor.html'" style="cursor:pointer;opacity:1;align-items:flex-start" onmouseover="this.style.boxShadow='var(--shadow2)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='';this.style.transform=''">
+    <div class="dept-card" data-dept="ops" onclick="pickDept('ops')" style="cursor:pointer;opacity:1;align-items:flex-start" onmouseover="this.style.boxShadow='var(--shadow2)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='';this.style.transform=''">
       <div class="dept-icon" style="background:#f5f3ff"><i class="ti ti-building" style="color:#7c3aed;font-size:20px"></i></div>
       <div style="flex:1;min-width:0"><div class="dept-name">Operations</div><div class="dept-sub">Cooling Room Monitor</div></div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
@@ -712,6 +904,16 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       <span class="dept-badge">Soon</span>
     </div>
   </div>
+
+  <!-- Department dashboards (filled by the drill-down script) -->
+  <div class="cat-panel dept-panel" id="dept-panel"><div><div class="cat-inner">
+    <div class="drill-bar">
+      <button type="button" class="drill-back" onclick="deptBack()"><i class="ti ti-arrow-left"></i> Back</button>
+      <div class="drill-crumb" id="dept-crumb"></div>
+      <a class="drill-open" id="dept-open" href="#" style="display:none"></a>
+    </div>
+    <div class="product-grid cat-grid drill-grid" id="dept-grid"></div>
+  </div></div></div>
 
 
   <!-- AI DASHBOARD BUILDER — STANDALONE SECTION -->
@@ -1871,6 +2073,8 @@ updateDate();
         wsRole=meta.role||meta.user_role||'';
       }
       var isAdmin=(wsRole.toLowerCase()==='admin');
+      // Shared with the homepage drill-down so dashboard cards match hub access.
+      window.__DAL_ACC={admin:isAdmin,userId:userId,requested:alreadyRequested,dbs:function(){return [];}};
 
       if(isAdmin){
         // Admin — show everything + admin buttons
@@ -1944,6 +2148,7 @@ updateDate();
         return cfg.products||[];
       }
       var allowedProds=_allowedProds(cfg);
+      window.__DAL_ACC.dbs=function(p){return _dbsFor(cfg,p);};
       // Color the Grapes dashboard chips green by the user's grapes-accessible dashboards
       colorGrapesChips(allowedProds.indexOf('grapes')>-1?_dbsFor(cfg,'grapes'):[]);
 
