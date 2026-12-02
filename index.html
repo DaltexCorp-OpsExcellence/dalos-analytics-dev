@@ -902,11 +902,14 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     };
     window.deptDrill=function(sub){ ds.sub=sub; renderDept(sub); };
     window.deptBack=function(){ if(ds.sub){ds.sub=null;renderDept(ds.k);} else if(ds.k) window.pickDept(ds.k); };
+    function wireDept(){   /* 2026-12-02: this script sits above the department cards/grid, so wire them once the page is parsed (was a TypeError: dept-grid null) */
     document.getElementById('dept-grid').addEventListener('click',onReq);
     document.querySelectorAll('.dept-card[data-dept]').forEach(function(c){
       c.setAttribute('tabindex','0'); c.setAttribute('role','button'); c.setAttribute('aria-expanded','false'); c.setAttribute('aria-controls','dept-panel');
       c.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();c.click();}});
     });
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wireDept);else wireDept();
   })();
   </script>
 
