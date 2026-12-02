@@ -1,0 +1,41 @@
+/* DalOS Analytics — shared glass card treatment.
+   Linked just before </head> on the homepage and every hub, after each page's own
+   <style>, so these rules win. The tinted canvas gives the frosted cards something
+   to blur; without it, backdrop-filter on a flat background reads as plain white. */
+
+html body{
+  background:
+    radial-gradient(900px 560px at 88% 22%, rgba(220,100,40,.20), transparent 62%),
+    radial-gradient(860px 640px at 4% 80%, rgba(37,99,235,.18), transparent 62%),
+    radial-gradient(700px 500px at 50% 55%, rgba(124,58,237,.08), transparent 65%),
+    linear-gradient(135deg, #e6ecfa 0%, #dde5f5 55%, #ebe4f7 100%);
+  background-attachment: fixed;
+}
+
+/* Cards: dashboards (hubs), products and departments (homepage) */
+html body .dash-card,
+html body .product-card,
+html body .dept-card{
+  background: rgba(255,255,255,.5);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255,255,255,.82);
+  box-shadow: 0 8px 26px rgba(20,40,80,.10), inset 0 1px 0 rgba(255,255,255,.75);
+}
+html body .dash-card:hover,
+html body .product-card:hover{
+  background: rgba(255,255,255,.72);
+  border-color: rgba(255,255,255,.95);
+  box-shadow: 0 14px 34px rgba(20,40,80,.17), inset 0 1px 0 rgba(255,255,255,.9);
+}
+
+/* Card internals that were solid white / grey */
+html body .dc-footer{
+  background: rgba(255,255,255,.35);
+  border-top-color: rgba(20,40,80,.07);
+}
+html body .dc-tag{
+  background: rgba(255,255,255,.6);
+  border-color: rgba(255,255,255,.85);
+}
+html body .dc-icon{ border: 1px solid rgba(255,255,255,.7); }
