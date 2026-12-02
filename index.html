@@ -227,7 +227,10 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .dept-name{font-size:13px;font-weight:600;color:var(--navy)}
 .dept-sub{font-size:11px;color:var(--text3);margin-top:2px}
 .dept-badge{margin-left:auto;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;background:#f4f6fb;color:#8a95b0;border:1px solid var(--border);flex-shrink:0}
-.dept-card[data-dept]{flex-wrap:wrap;row-gap:8px}
+/* 2026-12-02: one layout for every department card — icon + text top-aligned, status badge on its own row under the text */
+.dept-card{align-items:flex-start!important;align-content:space-between;flex-wrap:wrap;row-gap:8px}
+.dept-card>div:not(.dept-icon):not(.dept-badges){flex:1 1 calc(100% - 52px);min-width:0}
+.dept-card>.dept-badge{margin-left:52px}
 .dept-badges{display:flex;flex-direction:row;gap:5px;flex-basis:100%;padding-left:52px}  /* 2026-12-02: badges on their own row so they never cover the title (was a right-hand column: "Operations" hid under Preview) */
 .cat-grid .pc-counts{flex-wrap:nowrap;white-space:nowrap}  /* 2026-12-02: keep "1 Live · 2 Coming Soon" on one line (the dot was wrapping alone) */
 .badge-new{background:#DC6428;color:#fff;border-color:#DC6428}
@@ -570,7 +573,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     <div class="hero-title">Welcome to<br><span style="color:#fff">Dal</span><span style="color:#DC6428">OS</span><span style="color:#fff"> Analytics</span></div>
     <div class="hero-sub">Your central hub for data-driven decisions across products, operations, and departments. Select a product or department below to explore its dashboards.</div>
     <div class="hero-stats">
-      <div class="hstat"><div class="hstat-val">3</div><div class="hstat-lbl">Live Products</div></div>
+      <div class="hstat"><div class="hstat-val" id="h-live-products">5</div><div class="hstat-lbl">Live Products</div></div>
       <div class="hstat"><div class="hstat-val">4</div><div class="hstat-lbl">Products Planned</div></div>
       <div class="hstat"><div class="hstat-val" id="h-nw-top">—</div><div class="hstat-lbl">Season NW</div></div>
       <div class="hstat"><div class="hstat-val">2025/26</div><div class="hstat-lbl">Active Season</div></div>
@@ -2502,5 +2505,7 @@ updateDate();
   if(new Date()>expires){document.querySelectorAll('.badge-new').forEach(function(b){b.remove();});}
 })();
 </script>
+<script>/* 2026-12-02: Live Products = product tiles with at least one live dashboard (was hard-coded 3) */
+(function(){try{var n=0;var names={};document.querySelectorAll('.pc-name').forEach(function(e){var c=e.closest('[class*="card"]');if(c&&c.querySelector('.pc-count.live'))names[e.textContent.trim()]=1;});n=Object.keys(names).length;if(n)document.getElementById('h-live-products').textContent=n;}catch(e){}})();</script>
 </body>
 </html>
