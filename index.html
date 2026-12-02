@@ -537,14 +537,14 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       </div>
     </div>
 
-    <!-- POTATOES -->
-    <div class="product-card" id="pc-potatoes" onclick="window.location='potato_shipments.html'">
+    <!-- SWEET POTATOES (access key: potatoes) -->
+    <div class="product-card" id="pc-potatoes" onclick="window.location='sweet_potato_shipments.html'">
       <span class="pc-badge badge-live"><i class="ti ti-circle-dot" style="font-size:9px"></i> Live</span>
       <div class="pc-header">
-        <div class="pc-icon" style="background:#f5efe4">🥔</div>
+        <div class="pc-icon" style="background:#fbeee6">🍠</div>
         <div class="pc-info">
-          <div class="pc-name">Potatoes</div>
-          <div class="pc-desc">Potato export shipments, container tracking and market performance.</div>
+          <div class="pc-name">Sweet Potatoes</div>
+          <div class="pc-desc">Sweet potato export shipments, container tracking and market performance.</div>
           <div class="pc-counts">
             <span class="pc-count live"><i class="ti ti-circle-dot"></i>1 Live</span>
             <span class="pc-count"><i class="ti ti-clock"></i>2 Coming Soon</span>
@@ -1318,7 +1318,7 @@ const smDbSt={};smDbs.forEach(d=>smDbSt[d]=true);
 const smProds=['grapes','citrus','mango','pomegranate','potatoes','finance','operations'];
 // ── per-product-per-dashboard access state ──
 // smAccess[product] = {shipments:bool, qc:bool, harvest:bool, budget:bool}
-const smProdLabels={grapes:'Grapes',citrus:'Citrus',mango:'Mango',pomegranate:'Pomegranate',potatoes:'Potatoes',finance:'Finance (Dept)',operations:'Project Management'};
+const smProdLabels={grapes:'Grapes',citrus:'Citrus',mango:'Mango',pomegranate:'Pomegranate',potatoes:'Sweet Potatoes',finance:'Finance (Dept)',operations:'Project Management'};
 let smAccess={};
 function smBlankAccess(){var o={};smProds.forEach(function(p){o[p]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false};});return o;}
 /* Which dashboard columns apply to a given product (finance=budget only, operations=inventory only, else the 4 grapes-style). */
@@ -1811,7 +1811,7 @@ updateDate();
           citrus:{id:'pc-citrus',name:'Citrus'},
           mango:{id:'pc-mango',name:'Mango'},
           pomegranate:{id:'pc-pomegranate',name:'Pomegranate'},
-          potatoes:{id:'pc-potatoes',name:'Potatoes'}
+          potatoes:{id:'pc-potatoes',name:'Sweet Potatoes'}
         };
         allCards.forEach(function(c){c.style.display='';c.classList.add('locked');c.onclick=null;});
         Object.keys(cardMap2).forEach(function(prod){
@@ -1858,7 +1858,7 @@ updateDate();
         citrus:{id:'pc-citrus',name:'Citrus'},
         mango:{id:'pc-mango',name:'Mango'},
         pomegranate:{id:'pc-pomegranate',name:'Pomegranate'},
-        potatoes:{id:'pc-potatoes',name:'Potatoes'}
+        potatoes:{id:'pc-potatoes',name:'Sweet Potatoes'}
       };
 
       // Show all cards first, then lock/dim the ones not permitted

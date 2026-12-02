@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8"></script>
+<!-- access key "potatoes" is reused for sweet potatoes (it is the product slot in the Analytics access manager) -->
 <script>window.__DALOS_ACCESS_CHECK={fn:'has_dashboard_access',args:{p_product:'potatoes',p_dashboard:'shipments'}};</script>
 <script src="gate.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Potato Shipments · Daltex</title>
+<title>Sweet Potato Shipments · Daltex</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -20,7 +21,7 @@
 <link rel="stylesheet" href="citrus_dash.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-/* ---- potato-specific additions on top of citrus_dash.css ---- */
+/* ---- sweet-potato-specific additions on top of citrus_dash.css ---- */
 [hidden]{display:none!important}
 .tab-pane{display:none}.tab-pane.on{display:block}
 .demo-banner{display:none;align-items:center;gap:10px;background:var(--amber-bg);border:1px solid var(--amber-br);color:#92400e;border-radius:var(--r2);padding:10px 14px;margin-bottom:14px;font-size:12px;line-height:1.5}
@@ -35,6 +36,7 @@
 .st-Shipped{background:var(--blue-bg);color:var(--blue)}
 .st-Returned{background:var(--red-bg);color:var(--red)}
 .st-Planned{background:var(--bg2);color:var(--text2)}
+.st-Loaded{background:var(--amber-bg);color:var(--amber)}
 .claim-flag{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:var(--red);background:var(--red-bg);padding:1px 7px;border-radius:20px;white-space:nowrap}
 .mono{font-family:var(--mono)}
 .lead-row{grid-template-columns:22px minmax(120px,200px) 1fr 130px}
@@ -120,11 +122,11 @@
 <div class="shell">
   <div class="topbar">
     <div style="display:flex;align-items:center;gap:0;min-width:0">
-      <a href="index.html" style="display:flex;align-items:center;gap:8px;text-decoration:none"><div class="logo-icon">🥔</div><span style="font-size:16px;font-weight:700;letter-spacing:-.3px;margin-left:8px;white-space:nowrap;color:#fff">Dal<span style="color:#DC6428">OS</span> <span style="color:#fff">Analytics</span></span></a>
+      <a href="index.html" style="display:flex;align-items:center;gap:8px;text-decoration:none"><div class="logo-icon">🍠</div><span style="font-size:16px;font-weight:700;letter-spacing:-.3px;margin-left:8px;white-space:nowrap;color:#fff">Dal<span style="color:#DC6428">OS</span> <span style="color:#fff">Analytics</span></span></a>
       <div class="logo-divider"></div>
       <a class="tb-link" href="index.html"><i class="ti ti-arrow-left" style="font-size:12px"></i>Home</a>
       <span style="color:rgba(255,255,255,.2);margin:0 8px;font-size:14px">/</span>
-      <span style="font-size:12px;font-weight:600;color:rgba(255,255,255,.9);white-space:nowrap">Potato Shipments</span>
+      <span style="font-size:12px;font-weight:600;color:rgba(255,255,255,.9);white-space:nowrap">Sweet Potato Shipments</span>
     </div>
     <div style="display:flex;align-items:center;gap:8px">
       <div class="tbadge tbadge-warn" id="season-badge"><i class="ti ti-clock" style="font-size:11px"></i> <span>Season</span></div>
@@ -144,9 +146,9 @@
     <div class="tab" data-tab="extract"><i class="ti ti-database"></i>Data Explorer</div>
   </div>
   <div class="main"><div class="page">
-    <div class="page-header"><div><div class="page-title">Potato Shipments <span id="pt-title">— Overview</span></div><div class="page-subtitle" id="page-sub">Loading season data…</div></div></div>
+    <div class="page-header"><div><div class="page-title">Sweet Potato Shipments <span id="pt-title">— Overview</span></div><div class="page-subtitle" id="page-sub">Loading season data…</div></div></div>
 
-    <div class="demo-banner" id="demo-banner"><i class="ti ti-flask"></i><div id="demo-text"><b>Demo data.</b> No potato shipments are in DalOS Vision yet, so this dashboard is showing generated sample containers. They are not stored anywhere. The page switches to live data automatically once potato shipments are saved in Vision.</div></div>
+    <div class="demo-banner" id="demo-banner"><i class="ti ti-flask"></i><div id="demo-text"><b>Sample data preview.</b> Everything on this page is generated sample data, not real shipments. <a href="sweet_potato_shipments.html" style="color:inherit;font-weight:700">Switch to live data</a>.</div></div>
 
     <div class="fbar"><div class="fbar-top">
       <span class="fbar-label"><i class="ti ti-sliders-horizontal"></i> Filters</span><div class="fbar-sep"></div>
@@ -223,7 +225,7 @@
       <div class="panel"><div class="p-title">Routes</div><div class="p-sub">Departure port → destination · transit = ETD → ETA</div><div class="dtbl-wrap"><table class="dtbl" id="lg-routes"></table></div></div>
       <div class="grid2" style="grid-template-columns:1fr 1fr">
         <div class="panel" style="margin-bottom:0"><div class="p-title">Shipping lines</div><div class="p-sub">Click a line for its analysis</div><div class="dtbl-wrap"><table class="dtbl" id="lg-lines"></table></div></div>
-        <div class="panel" style="margin-bottom:0"><div class="p-title">Vessels</div><div class="p-sub">Every vessel carrying potato containers</div><div class="dtbl-wrap" style="max-height:420px;overflow:auto"><table class="dtbl" id="lg-vessels"></table></div></div>
+        <div class="panel" style="margin-bottom:0"><div class="p-title">Vessels</div><div class="p-sub">Every vessel carrying sweet potato containers</div><div class="dtbl-wrap" style="max-height:420px;overflow:auto"><table class="dtbl" id="lg-vessels"></table></div></div>
       </div>
       <div style="height:14px"></div>
       <div class="grid3">
@@ -285,8 +287,9 @@ var TODAY=new Date(); TODAY.setHours(0,0,0,0);
 
 /* ================= helpers ================= */
 var PAL=['#142850','#DC6428','#2563EB','#16a34a','#6d28d9','#0891b2','#e0466b','#d97706','#5a7cc2','#c9a227','#0e7490','#9333ea'];
-var VAR_COL={'Spunta':'#c9a227','Cara':'#DC6428','Diamant':'#142850','Lady Rosetta':'#e0466b','Hermes':'#6d28d9','Mondial':'#2563EB','Valor':'#16a34a'};
-var STATUS_COL={Delivered:'#16a34a',Shipped:'#2563EB',Returned:'#dc2626',Planned:'#8a95b0'};
+var VAR_COL={'Bellevue':'#DC6428','Beauregard':'#142850','Covington':'#c9a227','Evangeline':'#6d28d9','Orleans':'#16a34a'};
+var STATUS_COL={Delivered:'#16a34a',Shipped:'#2563EB',Returned:'#dc2626',Planned:'#8a95b0',Loaded:'#d97706'};
+var LEAD_GRADE='Class 1',LEAD_LABEL='Class 1',GRADE_DIM='cls';
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function ws_(s){return (s==null?'':String(s)).replace(/\s+/g,' ').trim();}
 function num(v){return parseFloat(v)||0;}
@@ -311,7 +314,11 @@ function uniq(a){var s={},o=[];a.forEach(function(x){if(x!=null&&x!==''&&!s[x]){
 var TODAY_S=iso(TODAY), YEST_S=addDays(TODAY_S,-1);
 
 /* ================= dimensions ================= */
-function sourceOf(r){var f=ws_(r.farm_source);if(!f)return '';return /outsourc|grower|external/i.test(f)?'Outsource':'Daltex farms';}
+// Source = Vision's "Farm Type" (Daltex Farms / Supplier / Purchase); old rows without it fall back to the farm name.
+function sourceOf(r){var t=ws_(r.farm_type);if(t)return t;var f=ws_(r.farm_source);if(!f)return '';return /outsourc|grower|external|supplier/i.test(f)?'Supplier':'Daltex Farms';}
+function isDaltex(s){return /daltex/i.test(s||'');}
+// Vision does not capture a shipping status for sweet potatoes, so rows without one count as "Loaded".
+function statusOf(r){return ws_(r.shipping_status)||'Loaded';}
 var DIMS={
   market:{col:'receiving_country',label:'Market',plural:'Markets',icon:'ti-map-pin'},
   farm:{col:'farm_source',label:'Farm',plural:'Farms',icon:'ti-building'},
@@ -320,16 +327,18 @@ var DIMS={
   subclient:{col:'subclient',label:'Sub client',plural:'Sub clients',icon:'ti-user'},
   package:{col:'carton_type',label:'Package',plural:'Packages',icon:'ti-package'},
   size:{col:'size',label:'Size grade',plural:'Size grades',icon:'ti-ruler-measure'},
-  cls:{col:'daltex_class',label:'Class',plural:'Classes',icon:'ti-award'},
+  cls:{col:'daltex_class',label:'Grade',plural:'Grades',icon:'ti-award'},
+  station:{col:'pack_house',label:'Station',plural:'Stations',icon:'ti-building-warehouse'},
+  shiptype:{col:'shipment_type',label:'Shipment type',plural:'Shipment types',icon:'ti-truck'},
   line:{col:'shipping_line',label:'Shipping line',plural:'Shipping lines',icon:'ti-ship'},
   port:{col:'departure_port',label:'Departure port',plural:'Departure ports',icon:'ti-anchor'},
   dest:{col:'receiving_port',label:'Receiving port',plural:'Receiving ports',icon:'ti-anchor'},
-  status:{col:'shipping_status',label:'Status',plural:'Statuses',icon:'ti-progress'},
+  status:{fn:statusOf,label:'Status',plural:'Statuses',icon:'ti-progress'},
   source:{fn:sourceOf,label:'Source',plural:'Sources',icon:'ti-plant'},
   vessel:{col:'vessel',label:'Vessel',plural:'Vessels',icon:'ti-ship'}
 };
 function dv(r,dim){var d=DIMS[dim];return d.fn?d.fn(r):ws_(r[d.col]);}
-function dimColor(dim,name,i){if(dim==='variety'&&VAR_COL[name])return VAR_COL[name];if(dim==='status'&&STATUS_COL[name])return STATUS_COL[name];if(dim==='source')return name==='Outsource'?'#DC6428':'#142850';return PAL[i%PAL.length];}
+function dimColor(dim,name,i){if(dim==='variety'&&VAR_COL[name])return VAR_COL[name];if(dim==='status'&&STATUS_COL[name])return STATUS_COL[name];if(dim==='source')return isDaltex(name)?'#142850':(/purchase/i.test(name)?'#d97706':'#DC6428');return PAL[i%PAL.length];}
 function aggBy(rows,dim,val){var o={};rows.forEach(function(r){var k=dv(r,dim);if(!k)return;o[k]=(o[k]||0)+(val?val(r):num(r.net_weight));});return o;}
 function groupBy(rows,dim){var o={};rows.forEach(function(r){var k=dv(r,dim);if(!k)return;(o[k]=o[k]||[]).push(r);});return o;}
 function netOf(rows){return sum(rows,function(r){return num(r.net_weight);});}
@@ -353,9 +362,9 @@ function demoRows(){
     'Spain':[['Patatas del Levante SL',[null]]],'Belgium':[['Flanders Veg NV',[null]]]};
   var LINES=[['MSC','MSCU'],['Maersk','MSKU'],['CMA CGM','CMAU'],['Hapag-Lloyd','HLXU'],['Arkas','ARKU']];
   var VESSELS={'MSC':['MSC Aurora','MSC Lucia','MSC Rhiannon'],'Maersk':['Maersk Kensington','Maersk Elba'],'CMA CGM':['CMA CGM Tage','CMA CGM Rhone'],'Hapag-Lloyd':['Cairo Express','Bremen Express'],'Arkas':['Arkas Ege','Mehmet Bey']};
-  var VARS=[['Spunta',30],['Cara',18],['Diamant',16],['Lady Rosetta',10],['Hermes',8],['Mondial',10],['Valor',8]];
-  var SIZES=['35/55','40/60','45/70','50/80','55+','35+','40+','45/80'];
-  var PACKS=[['25 kg bag',40,25],['10 kg bag',18,10],['15 kg bag',10,15],['30 kg bag',8,30],['5 kg bag',8,5],['Big bag',8,1250],['2.5 kg bag',8,2.5]];
+  var VARS=[['Bellevue',70],['Beauregard',14],['Covington',8],['Evangeline',5],['Orleans',3]];
+  var SIZES=['150-300','300-450','150-600','400-600','100-900','150+'];
+  var PACKS=[['Carton',55,6],['Jumbo bag',20,1000],['Benz (carton bin)',15,400],['Basket',10,10]];
   var FARMS=[['Nour',26],['Salma',20],['El Khair',16],['Hana',14],['East Owinat (outsource)',14],['Toshka Growers (outsource)',10]];
   var PORTS_OUT=[['Damietta',40],['Alexandria',35],['Port Said',15],['Sokhna',10]];
   var AGENTS=['Nile Logistics','Delta Forwarding','Orient Shipping Agency'];
@@ -388,9 +397,11 @@ function demoRows(){
           shipping_status:status,shipping_line:line[0],vessel:vessel,departure_port:outPort,receiving_country:country,receiving_port:port,
           client:client,subclient:sub,agent:agent,shipper:'Daltex Corp',
           variety:variety,size:pick(SIZES),carton_type:pack[0],daltex_class:rnd()<0.82?'Class 1':'Class 2',brand:rnd()<0.7?'Daltex':'Dalfresh',
+          farm_type:/outsource/.test(farm)?(rnd()<0.6?'Supplier':'Purchase'):'Daltex Farms',pack_house:ctIdx%3?'Salma':'Kafr El Zayat',shipment_type:'container',
+          pivot:String(10+Math.floor(rnd()*60)),sector:'Bahary',ship_season:'Winter',package_weight:bagKg/1000,truck_no:'TR-'+(100+ctIdx),permit_no:'P-'+(5000+ctIdx),work_order:'WO-'+(8000+ctIdx),
           farm_source:farm,traceability_code:'PT26-'+farm.slice(0,3).toUpperCase()+'-'+String(100+Math.floor(rnd()*900)),
-          carton_count:bags,pallet_count:bagKg>=1250?0:Math.max(1,Math.round(20*share)),carton_net_weight:bagKg/1000,
-          net_weight:+net.toFixed(3),gross_weight:+(net*(bagKg>=1250?1.004:1.012)).toFixed(3),
+          carton_count:bags,pallet_count:bagKg>=400?0:Math.max(1,Math.round(20*share)),carton_net_weight:bagKg/1000,
+          net_weight:+net.toFixed(3),gross_weight:+(net*(bagKg>=400?1.004:1.012)).toFixed(3),
           has_claim:!!(claim&&first),claim_value:claim&&first?Math.round(800+rnd()*6000):null,claim_currency:claim&&first?'USD':null,
           claim_notes:claim&&first?pick(['Soft rot found on arrival in ~4% of bags','Greening above tolerance on 2 pallets','Temperature log excursion during transit','Size out of spec (under 35 mm) in sampled bags','Sprouting observed in 3% of sampled bags']):null,
           season_year:'2026/27',created_at:ld+'T15:00:00Z'
@@ -403,22 +414,41 @@ function demoRows(){
 
 /* ================= data load ================= */
 var ROWS=[],DEMO=false,SEASON='',ALLCT=[];
+// Live rows come from the get_sweet_potato_shipments() RPC: sweet potatoes are stored in shipments_v2
+// as product_id='other_crops' + raw_data Crop='CROP_SWEET_POTATO'. shipments_v2 is not readable by
+// signed-in users, so the function returns non-deleted rows only to people with Analytics access key
+// potatoes/shipments (reused for sweet potatoes), with Vision's codes resolved to names.
 function fetchLive(){
   var H={apikey:SB_KEY,Authorization:'Bearer '+(window.__DALOS_TOKEN||SB_KEY)};
-  var base=SB_URL+'/rest/v1/shipments_v2?product_id=eq.'+PRODUCT+'&deleted_at=is.null&select=*&order=id.asc';
+  var base=SB_URL+'/rest/v1/rpc/get_sweet_potato_shipments?select=*&order=id.asc';
   var PAGE=1000,out=[];   // PostgREST caps each response at 1000 rows → page through
-  function page(off){return fetch(base+'&limit='+PAGE+'&offset='+off,{headers:H}).then(function(r){if(!r.ok)throw new Error('Supabase '+r.status);return r.json();}).then(function(rows){out=out.concat(rows);return rows.length===PAGE&&off<200000?page(off+PAGE):out;});}
+  function page(off){return fetch(base+'&limit='+PAGE+'&offset='+off,{headers:H}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error('Supabase '+r.status+(t?' · '+t.slice(0,160):''));});return r.json();}).then(function(rows){out=out.concat(rows);return rows.length===PAGE&&off<200000?page(off+PAGE):out;});}
   return page(0);
 }
 function load(){
-  var forceDemo=/[?&]demo=1/.test(location.search);
-  (forceDemo?Promise.resolve([]):fetchLive())
-    .then(function(rows){if(rows&&rows.length){ROWS=rows;DEMO=false;}else{ROWS=demoRows();DEMO=true;}boot();})
-    .catch(function(e){console.warn('Potato shipments: live data unavailable —',e.message);ROWS=demoRows();DEMO=true;boot('Could not reach live data ('+e.message+').');});
+  // ?demo=1 previews the layout with generated sample data; everything else is live.
+  if(/[?&]demo=1/.test(location.search)){ROWS=demoRows();DEMO=true;boot();return;}
+  fetchLive()
+    .then(function(rows){if(rows&&rows.length){ROWS=rows;DEMO=false;boot();}else showEmpty('none');})
+    .catch(function(e){console.warn('Sweet potato shipments: live data unavailable —',e.message);showEmpty('error',e.message);});
+}
+function showEmpty(kind,msg){
+  var b=document.getElementById('src-badge');
+  document.querySelectorAll('.tab-pane,.fbar,#tabs').forEach(function(el){el.style.display='none';});
+  document.querySelector('#season-badge span').textContent='Season —';
+  var none=kind==='none';
+  b.className='tbadge '+(none?'tbadge-live':'tbadge-warn');b.innerHTML=none?'<span class="live-dot"></span> Live · 0 containers':'⚠ Offline';
+  document.getElementById('page-sub').textContent=none?'Connected to DalOS Vision · no sweet potato shipments saved yet':'Could not load sweet potato shipments';
+  var box=document.createElement('div');box.className='panel';box.style.cssText='padding:44px 24px;text-align:center';
+  box.innerHTML=none
+    ?'<div style="font-size:40px;margin-bottom:10px">🍠</div><div style="font-size:15px;font-weight:700;color:var(--navy);margin-bottom:6px">No sweet potato shipments yet</div><div style="font-size:12px;color:var(--text3);max-width:520px;margin:0 auto 16px;line-height:1.6">This dashboard reads live sweet potato shipments from DalOS Vision. As soon as a sweet potato container is saved there, it appears here on the next page load.</div><a class="fbtn btn-ghost" style="display:inline-flex" href="?demo=1'+esc(location.hash)+'"><i class="ti ti-flask" style="font-size:12px"></i> Preview with sample data</a>'
+    :'<div style="color:var(--red);font-weight:700;font-size:14px;margin-bottom:6px">Could not load sweet potato shipments</div><div style="font-size:12px;color:var(--text3);line-height:1.6">'+esc(msg||'Unknown error')+'<br>Make sure you are signed in and have access to Sweet Potatoes → Shipments, then reload.</div>';
+  document.querySelector('.page').appendChild(box);
 }
 
 /* ================= containers ================= */
-var CT_FIELDS=['loading_date','etd','eta','arrival_date','shipping_status','shipping_line','vessel','departure_port','receiving_country','receiving_port','client','subclient','agent','shipper','booking_no','invoice_no','brand'];
+var CT_FIELDS=['loading_date','etd','eta','arrival_date','shipping_status','shipping_line','vessel','departure_port','receiving_country','receiving_port','country2','client','subclient','agent','shipper','booking_no','invoice_no','brand',
+  'pack_house','shipment_type','truck_no','permit_no','work_order','sector','ship_season'];
 function containersOf(rows){
   var g={};
   rows.forEach(function(r){
@@ -437,7 +467,9 @@ function containersOf(rows){
     c.sizes=uniq(c.lines.map(function(l){return ws_(l.size);}));
     c.transit=daysBetween(c.etd,c.eta);c.dwell=daysBetween(c.loading_date,c.etd);
     c.door=c.arrival_date?daysBetween(c.etd,c.arrival_date):null;
-    c.c1=sum(c.lines,function(l){return /1/.test(l.daltex_class||'')&&!/2/.test(l.daltex_class||'')?num(l.net_weight):0;});
+    c.shipping_status=c.shipping_status||'Loaded';
+    c.grades=uniq(c.lines.map(function(l){return ws_(l.daltex_class);}));
+    c.c1=c1Of(c.lines);
     return c;
   });
 }
@@ -446,11 +478,11 @@ function journey(c){
   if(!c.etd||!c.eta)return c.loading_date?0.15:0;
   return Math.max(0.05,Math.min(0.97,(TODAY-d8(c.etd))/(d8(c.eta)-d8(c.etd))));
 }
-function isC1(r){var c=r.daltex_class||'';return /1/.test(c)&&!/2/.test(c);}
+function isC1(r){return dv(r,GRADE_DIM)===LEAD_GRADE;}
 function c1Of(rows){return sum(rows,function(r){return isC1(r)?num(r.net_weight):0;});}
 
 /* ================= filters ================= */
-var FDIMS=['status','market','client','variety','package','size','farm','source','line','port'];
+var FDIMS=['status','market','client','variety','cls','package','size','farm','source','station','shiptype','line','port'];
 var F={from:'',to:''},DEF={from:'',to:''};FDIMS.forEach(function(k){F[k]=[];});
 function buildFilters(){
   var lds=ROWS.map(function(r){return r.loading_date;}).filter(Boolean).sort();
@@ -593,6 +625,10 @@ function matrix(hostId,rows,rDim,cDim,opts){
     +rk.map(function(a){var t=0;return '<tr'+dimAttr(rDim,a)+'><td class="name">'+esc(a)+'</td>'+ck.map(function(c){var x=m[a+'¦'+c]||0;t+=x;ct[c]+=x;var al=mx?x/mx:0;return '<td class="num'+(x?'':' zero')+'" style="background:rgba(20,40,80,'+(al*0.6).toFixed(3)+');color:'+(al>.5?'#fff':'var(--navy)')+'">'+(x?fmtT(x):'·')+'</td>';}).join('')+'<td class="num">'+fmtT(t)+'</td></tr>';}).join('')
     +'</tbody><tfoot><tr><td>Total</td>'+ck.map(function(c){return '<td class="num">'+fmtT(ct[c])+'</td>';}).join('')+'<td class="num">'+fmtT(sum(ck,function(c){return ct[c];}))+'</td></tr></tfoot></table>';
 }
+function srcBoxes(obj,tot,subFn){
+  return sortE(obj).map(function(e,i){var c=dimColor('source',e[0],i),dal=isDaltex(e[0]);
+    return '<div class="src-box clickable"'+dimAttr('source',e[0])+' style="background:'+(dal?'#eff3fb':'#fff7f1')+';border-color:'+(dal?'#cdd3e3':'#f4c9af')+'"><div class="src-val" style="color:'+c+'">'+fmtP(pct(e[1],tot))+'</div><div class="src-lbl" style="color:'+c+'">'+esc(e[0])+'</div><div class="src-sub">'+subFn(e[0])+'</div></div>';}).join('')||'<div class="d-empty">No data</div>';
+}
 function panel(title,sub,inner){return '<div class="panel"><div class="p-title">'+title+'</div><div class="p-sub">'+sub+'</div>'+inner+'</div>';}
 
 /* ================= entity stats (one row per dimension value) ================= */
@@ -620,9 +656,9 @@ function renderOverview(rows,cts){
   var cls=aggBy(rows,'cls');
   document.getElementById('ov-kpis').innerHTML=[
     kcard('Total net weight',fmtT(net),'T',pill(fmtK(bags)+' bags','kp-nv')+pill(fmtT(sum(cts,function(c){return c.gross;}))+'T gross','kp-nt'),Object.keys(mk).length+' markets · '+Object.keys(vars).length+' varieties · '+rows.length+' lines','var(--navy)',100),
-    kcard('Containers loaded',cts.length,'',pill(transit.length+' in transit','kp-nv')+pill(deliv.length+' delivered','kp-up'),'Avg '+fmtT(cts.length?net/cts.length:0)+' T and '+fmtN(cts.length?bags/cts.length:0)+' bags per container','var(--blue)',pct(deliv.length,cts.length)),
+    kcard('Containers loaded',cts.length,'',(function(){var ld=cts.filter(function(c){return c.shipping_status==='Loaded';}).length;return (ld?pill(ld+' loaded','kp-or'):'')+(transit.length||!ld?pill(transit.length+' in transit','kp-nv'):'')+(deliv.length||!ld?pill(deliv.length+' delivered','kp-up'):'');})(),'Avg '+fmtT(cts.length?net/cts.length:0)+' T and '+fmtN(cts.length?bags/cts.length:0)+' bags per container','var(--blue)',pct(deliv.length,cts.length)),
     kcard('Loaded yesterday',yCts.length,'containers',pill(fmtT(yNet)+'T','kp-or')+pill(fmtN(sum(yCts,function(c){return c.bags;}))+' bags','kp-nt'),fmtD(YEST_S)+(yCts.length?' · '+uniq(yCts.map(function(c){return c.receiving_country;})).join(', '):' · no loadings'),'var(--orange)',pct(yNet,net)*5),
-    kcard('Class 1 share',fmtP(pct(c1,net)).replace('%',''),'%',pill(fmtT(c1)+'T Class 1','kp-nt'),sortE(cls).map(function(e){return e[0]+' '+fmtT(e[1])+'T';}).join(' · ')||'—','var(--navy)',pct(c1,net)),
+    kcard(esc(LEAD_LABEL)+' share',fmtP(pct(c1,net)).replace('%',''),'%',pill(fmtT(c1)+'T '+LEAD_LABEL,'kp-nt'),sortE(aggBy(rows,GRADE_DIM)).slice(0,4).map(function(e){return esc(e[0])+' '+fmtT(e[1])+'T';}).join(' · ')||'—','var(--navy)',pct(c1,net)),
     kcard('Top market',esc(topM[0]),'',pill(fmtP(pct(topM[1],net))+' share','kp-or')+pill(fmtT(topM[1])+'T','kp-nt'),'Lead variety: '+esc(topV[0])+' ('+fmtP(pct(topV[1],net))+')','var(--orange)',pct(topM[1],net),topM[0]!=='—'?['market',topM[0]]:null),
     kcard('Claims',claims.length,'containers',pill(fmtN(sum(claims,function(c){return c.claimV;}))+' USD','kp-dn'),fmtP(pct(claims.length,cts.length))+' of containers · avg transit '+avgTr.toFixed(1)+' days','var(--red)',pct(claims.length,cts.length))
   ].join('');
@@ -636,9 +672,9 @@ function renderOverview(rows,cts){
   ].join('');
   document.getElementById('ov-weekly').innerHTML=weeklySvg(weeks,[{name:'Net',vals:wk}],['var(--navy)'],{cum:true});
   donut(document.getElementById('ov-donut'),vars,'variety',fmtT(net),'tonnes');
-  var d=src['Daltex farms']||0,o=src['Outsource']||0,st=d+o;
-  document.getElementById('ov-src').innerHTML='<div class="src-box clickable"'+dimAttr('source','Daltex farms')+' style="background:#eff3fb;border-color:#cdd3e3"><div class="src-val" style="color:var(--navy)">'+fmtP(pct(d,st))+'</div><div class="src-lbl" style="color:var(--navy)">Daltex farms</div><div class="src-sub">'+fmtT(d)+' T</div></div>'
-    +'<div class="src-box clickable"'+dimAttr('source','Outsource')+' style="background:var(--orange-lt);border-color:#f4c9af"><div class="src-val" style="color:var(--orange)">'+fmtP(pct(o,st))+'</div><div class="src-lbl" style="color:var(--orange)">Outsource</div><div class="src-sub">'+fmtT(o)+' T</div></div>';
+  var st=sum(Object.values(src),function(v){return v;}),d=sum(Object.keys(src).filter(isDaltex),function(k){return src[k];});
+  document.getElementById('ov-src').style.gridTemplateColumns='repeat('+Math.min(3,Math.max(1,Object.keys(src).length))+',1fr)';
+  document.getElementById('ov-src').innerHTML=srcBoxes(src,st,function(k){return fmtT(src[k])+' T';});
   var sc={};cts.forEach(function(c){var s=c.shipping_status||'Planned';sc[s]=(sc[s]||0)+1;});var se=sortE(sc);
   document.getElementById('ov-status').innerHTML=se.map(function(e){return '<div class="status-seg clickable st-'+esc(e[0])+'"'+dimAttr('status',e[0])+' style="flex:'+e[1]+'">'+(e[1]/(cts.length||1)>=.08?Math.round(pct(e[1],cts.length))+'%':'')+'</div>';}).join('');
   document.getElementById('ov-status-leg').innerHTML=se.map(function(e){return '<div class="sl-item clickable"'+dimAttr('status',e[0])+'><div class="sl-dot" style="background:'+(STATUS_COL[e[0]]||'#8a95b0')+'"></div>'+esc(e[0]==='Shipped'?'In transit':e[0])+' · '+e[1]+'</div>';}).join('');
@@ -658,8 +694,8 @@ function renderOverview(rows,cts){
   if(transit.length)ins.push(['nt','ti-ship','On the water','<b>'+transit.length+'</b> containers ('+fmtT(sum(transit,function(c){return c.net;}))+'T) are in transit. Next arrival: <b>'+esc(next.no)+'</b> to '+esc(next.receiving_port||next.receiving_country||'—')+' on <b>'+fmtD(next.eta)+'</b>.']);
   if(claims.length){var cm={};claims.forEach(function(c){cm[c.receiving_country]=(cm[c.receiving_country]||0)+1;});ins.push(['dn','ti-alert-triangle','Claims','<b>'+claims.length+'</b> containers carry a claim worth <b>'+fmtN(sum(claims,function(c){return c.claimV;}))+' USD</b> ('+fmtP(pct(claims.length,cts.length))+' claim rate). Most affected market: <b>'+esc(top1(cm))+'</b>.']);}
   var worstC1=vs.filter(function(v){return v.net>20;}).sort(function(a,b){return a.c1-b.c1;})[0];
-  if(worstC1)ins.push(['wn','ti-award','Grade watch','<b>'+esc(worstC1.name)+'</b> has the lowest Class 1 share at <b>'+fmtP(worstC1.c1)+'</b> (overall '+fmtP(pct(c1,net))+').']);
-  if(st)ins.push(['nt','ti-plant','Supply source','Daltex farms supply <b>'+fmtP(pct(d,st))+'</b> of volume; the leading farm is <b>'+esc((fs.sort(function(a,b){return b.net-a.net;})[0]||{}).name||'—')+'</b>.']);
+  if(worstC1)ins.push(['wn','ti-award','Grade watch','<b>'+esc(worstC1.name)+'</b> has the lowest '+esc(LEAD_LABEL)+' share at <b>'+fmtP(worstC1.c1)+'</b> (overall '+fmtP(pct(c1,net))+').']);
+  if(st)ins.push(['nt','ti-plant','Supply source','Daltex Farms supply <b>'+fmtP(pct(d,st))+'</b> of volume; the leading farm is <b>'+esc((fs.sort(function(a,b){return b.net-a.net;})[0]||{}).name||'—')+'</b>.']);
   document.getElementById('ins-count').textContent=ins.length+' insights';
   document.getElementById('ins-body').innerHTML=ins.map(function(x){return '<div class="ir"><div class="ir-icon '+x[0]+'"><i class="ti '+x[1]+'"></i></div><div><div class="ir-label '+x[0]+'">'+x[2]+'</div><div class="ir-text">'+x[3]+'</div></div></div>';}).join('');
 }
@@ -726,8 +762,8 @@ function wireContainers(){
   document.getElementById('ct-search').oninput=function(){CT.q=this.value.trim().toLowerCase();renderAll();};
   document.querySelectorAll('#ct-status button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#ct-status button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');CT.status=b.dataset.s;renderAll();};});
   document.querySelectorAll('#ct-view button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#ct-view button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');CT.view=b.dataset.v;renderAll();};});
-  document.getElementById('ct-csv').onclick=function(){downloadCSV('potato_containers'+(DEMO?'_DEMO':'')+'.csv',ctExportRows());};
-  document.getElementById('ct-xlsx').onclick=function(){downloadXLSX('potato_containers'+(DEMO?'_DEMO':'')+'.xlsx','Containers',ctExportRows());};
+  document.getElementById('ct-csv').onclick=function(){downloadCSV('sweet_potato_containers'+(DEMO?'_DEMO':'')+'.csv',ctExportRows());};
+  document.getElementById('ct-xlsx').onclick=function(){downloadXLSX('sweet_potato_containers'+(DEMO?'_DEMO':'')+'.xlsx','Containers',ctExportRows());};
 }
 
 /* ================= DIMENSION TABS ================= */
@@ -757,7 +793,7 @@ function renderDim(dim,rows){
     {k:'net',l:'Net (T)',num:true,v:function(e){return e.net;},f:fmtT},
     {k:'share',l:'Share',num:true,v:function(e){return e.share;},f:fmtP},
     {k:'perCt',l:'T / container',num:true,v:function(e){return e.perCt;},f:fmtT},
-    {k:'c1',l:'Class 1',num:true,v:function(e){return e.c1;},f:fmtP},
+    {k:'c1',l:esc(LEAD_LABEL),num:true,v:function(e){return e.c1;},f:fmtP},
     {k:'transit',l:'Avg transit',num:true,v:function(e){return e.transit;},f:function(v){return v==null?'—':v.toFixed(1)+' d';}},
     {k:'claims',l:'Claims',num:true,v:function(e){return e.claims;},f:function(v,e){return v?'<span style="color:var(--red)">'+v+'</span><span class="sub">'+fmtN(e.claimV)+' USD</span>':'0';}},
     {k:'mom',l:'14-day trend',num:true,v:function(e){return e.mom;},f:momCell},
@@ -782,20 +818,21 @@ function renderDimExtra(dim,rows,es){
       {k:'lines',l:'Shipping lines',v:function(e){return uniq(e.rows.map(function(r){return ws_(r.shipping_line);})).join(', ');}},{k:'first',l:'First loading',v:function(e){return e.first;},f:fmtD},{k:'net',l:'Net (T)',num:true,v:function(e){return e.net;},f:fmtT}],es,{k:'net',dir:-1},function(e){return dimAttr('market',e.name);});
   } else if(dim==='farm'){
     var src=entityStats(rows,'source');
-    html='<div class="grid2" style="grid-template-columns:1fr 2fr"><div class="panel" style="margin-bottom:0"><div class="p-title">Daltex farms vs outsource</div><div class="p-sub">Supply source split · click to drill in</div><div class="src-grid" style="grid-template-columns:1fr">'
-      +src.sort(function(a,b){return b.net-a.net;}).map(function(s){var dal=s.name!=='Outsource';return '<div class="src-box clickable"'+dimAttr('source',s.name)+' style="background:'+(dal?'#eff3fb':'var(--orange-lt)')+';border-color:'+(dal?'#cdd3e3':'#f4c9af')+'"><div class="src-val" style="color:'+(dal?'var(--navy)':'var(--orange)')+'">'+fmtP(s.share)+'</div><div class="src-lbl" style="color:'+(dal?'var(--navy)':'var(--orange)')+'">'+esc(s.name)+'</div><div class="src-sub">'+fmtT(s.net)+' T · '+s.count('farm')+' farms · Class 1 '+fmtP(s.c1)+' · '+s.claims+' claims</div></div>';}).join('')
+    var srcObj={},srcBy={};src.forEach(function(s){srcObj[s.name]=s.net;srcBy[s.name]=s;});
+    html='<div class="grid2" style="grid-template-columns:1fr 2fr"><div class="panel" style="margin-bottom:0"><div class="p-title">Supply source</div><div class="p-sub">Daltex Farms vs supplier / purchase (Vision\'s Farm Type) · click to drill in</div><div class="src-grid" style="grid-template-columns:1fr">'
+      +srcBoxes(srcObj,netOf(rows),function(k){var s=srcBy[k];return fmtT(s.net)+' T · '+s.count('farm')+' farms · '+esc(LEAD_LABEL)+' '+fmtP(s.c1)+' · '+s.claims+' claims';})
       +'</div></div><div class="panel" style="margin-bottom:0"><div class="p-title">Farm × variety</div><div class="p-sub">Net tonnes supplied per variety</div><div class="dtbl-wrap" id="mx1"></div></div></div><div style="height:14px"></div>'
-      +panel('Farm × market','Where each farm\'s potatoes end up','<div class="dtbl-wrap" id="mx2"></div>')
+      +panel('Farm × market','Where each farm\'s sweet potatoes end up','<div class="dtbl-wrap" id="mx2"></div>')
       +panel('Traceability lots','Every lot code shipped · click a row to open its container','<input class="ex-search" id="lot-q" placeholder="Search lot code, farm, variety, container…" style="margin-bottom:10px;width:100%"><div class="dtbl-wrap" style="max-height:440px;overflow:auto"><table class="dtbl" id="dx1"></table></div>');
     h.innerHTML=html;matrix('mx1',rows,'farm','variety');matrix('mx2',rows,'farm','market');
     var lotQ=LOTQ;var lots=rows.filter(function(r){return !lotQ||[r.traceability_code,r.farm_source,r.variety,r.container_number,r.size].join(' ').toLowerCase().indexOf(lotQ)>-1;});
-    table('dx1',[{k:'t',l:'Lot code',cls:'mono',v:function(r){return r.traceability_code;}},{k:'f',l:'Farm',cls:'name',v:function(r){return r.farm_source;}},{k:'v',l:'Variety',v:function(r){return r.variety;}},{k:'s',l:'Size',v:function(r){return r.size;}},{k:'c',l:'Class',v:function(r){return r.daltex_class;}},
+    table('dx1',[{k:'t',l:'Lot #',cls:'mono',v:function(r){return r.traceability_code;}},{k:'f',l:'Farm',cls:'name',v:function(r){return r.farm_source;}},{k:'pv',l:'Pivot',v:function(r){return r.pivot;}},{k:'v',l:'Variety',v:function(r){return r.variety;}},{k:'s',l:'Size',v:function(r){return r.size;}},{k:'c',l:'Grade',v:function(r){return r.daltex_class;}},
       {k:'ct',l:'Container',cls:'mono',v:function(r){return r.container_number;}},{k:'d',l:'Loaded',v:function(r){return r.loading_date;},f:fmtD},{k:'m',l:'Market',v:function(r){return r.receiving_country;}},{k:'b',l:'Bags',num:true,v:function(r){return int_(r.carton_count);},f:fmtN},{k:'n',l:'Net (T)',num:true,v:function(r){return num(r.net_weight);},f:fmtT}],
       lots,{k:'d',dir:-1},function(r){return ' data-ctno="'+esc(r.container_number||'')+'"';});
     var q=document.getElementById('lot-q');q.value=LOTQ;q.oninput=function(){LOTQ=this.value.trim().toLowerCase();var p=q.selectionStart;renderAll();var q2=document.getElementById('lot-q');if(q2){q2.focus();q2.setSelectionRange(p,p);}};
   } else if(dim==='variety'){
     html=panel('Variety × size grade','Net tonnes · darker = more volume','<div class="dtbl-wrap" id="mx1"></div>')
-      +'<div class="grid2" style="grid-template-columns:1fr 1fr"><div class="chart-card"><div class="cc-title">Class 1 share by variety</div><div class="cc-sub">% of each variety\'s net weight graded Class 1</div><div class="bar-list" id="bx1"></div></div><div class="chart-card"><div class="cc-title">Claim rate by variety</div><div class="cc-sub">% of containers carrying the variety with a claim</div><div class="bar-list" id="bx2"></div></div></div>'
+      +'<div class="grid2" style="grid-template-columns:1fr 1fr"><div class="chart-card"><div class="cc-title">'+esc(LEAD_LABEL)+' share by variety</div><div class="cc-sub">% of each variety\'s net weight graded '+esc(LEAD_LABEL)+'</div><div class="bar-list" id="bx1"></div></div><div class="chart-card"><div class="cc-title">Claim rate by variety</div><div class="cc-sub">% of containers carrying the variety with a claim</div><div class="bar-list" id="bx2"></div></div></div>'
       +panel('Variety × market','Net tonnes per destination','<div class="dtbl-wrap" id="mx2"></div>');
     h.innerHTML=html;matrix('mx1',rows,'variety','size',{sortCols:true});matrix('mx2',rows,'variety','market');
     var o1={},o2={};es.forEach(function(e){o1[e.name]=e.c1;o2[e.name]=pct(e.claims,e.ctn);});
@@ -881,13 +918,14 @@ function renderClaims(rows,cts){
 }
 
 /* ================= DATA EXPLORER ================= */
-var EX_ALL=[['container_number','Container'],['loading_date','Loading date'],['week','Week (Sat start)'],['shipping_status','Status'],['etd','ETD'],['eta','ETA'],['arrival_date','Arrival'],['receiving_country','Market'],['receiving_port','Receiving port'],['departure_port','Departure port'],
-  ['client','Client'],['subclient','Sub client'],['agent','Agent'],['shipper','Shipper'],['variety','Variety'],['size','Size grade'],['carton_type','Package'],['daltex_class','Class'],['brand','Brand'],['farm_source','Farm'],['source','Source'],['traceability_code','Lot code'],
-  ['carton_count','Bags'],['pallet_count','Pallets'],['carton_net_weight','T per bag'],['net_weight','Net (T)'],['gross_weight','Gross (T)'],['shipping_line','Shipping line'],['vessel','Vessel'],['booking_no','Booking'],['invoice_no','Invoice'],
+var EX_ALL=[['container_number','Container'],['shipment_type','Shipment type'],['loading_date','Loading date'],['week','Week (Sat start)'],['shipping_status','Status'],['etd','ETD'],['eta','ETA'],['arrival_date','Arrival'],['receiving_country','Market'],['country2','Country 2'],['receiving_port','Receiving port'],['departure_port','Departure port'],
+  ['client','Client'],['subclient','Sub client'],['agent','Agent'],['shipper','Shipper'],['pack_house','Station'],['sector','Sector'],['ship_season','Season (Vision)'],['variety','Variety'],['crop_type','Crop type'],['size','Size'],['size_mm','Size (mm)'],['carton_type','Package'],['package_weight','Package weight (T)'],['op_type','Operation type'],['daltex_class','Grade'],['brand','Brand'],
+  ['farm_source','Farm'],['source','Farm type'],['pivot','Pivot'],['traceability_code','Lot #'],['jumbo_colour','Jumbo colour'],['sack_colour','Sack colour'],
+  ['carton_count','Bags'],['pallet_count','Pallets'],['carton_net_weight','T per bag'],['net_weight','Net (T)'],['gross_weight','Gross / Pascol (T)'],['shipping_line','Shipping line'],['vessel','Vessel'],['truck_no','Truck no.'],['booking_no','Booking'],['invoice_no','Invoice'],['permit_no','Permit no.'],['work_order','Work order'],
   ['has_claim','Claim'],['claim_value','Claim value'],['claim_currency','Currency'],['claim_notes','Claim notes'],['season_year','Season']];
-var EX_NUM={carton_count:1,pallet_count:1,carton_net_weight:1,net_weight:1,gross_weight:1,claim_value:1};
+var EX_NUM={carton_count:1,pallet_count:1,carton_net_weight:1,package_weight:1,net_weight:1,gross_weight:1,claim_value:1};
 var EX={q:'',page:0,per:100,sort:'loading_date',dir:-1,show:{}};
-['container_number','loading_date','shipping_status','eta','receiving_country','client','variety','size','carton_type','daltex_class','farm_source','carton_count','net_weight','shipping_line','vessel','has_claim'].forEach(function(k){EX.show[k]=1;});
+['container_number','shipment_type','loading_date','receiving_country','client','pack_house','variety','size','carton_type','daltex_class','farm_source','source','traceability_code','carton_count','net_weight','gross_weight','invoice_no'].forEach(function(k){EX.show[k]=1;});
 function exVal(r,k){if(k==='week')return weekStartSat(r.loading_date);if(k==='source')return sourceOf(r);var v=r[k];if(v===true)return 'Yes';if(v===false)return '';return v;}
 function exRows(rows){
   var cols=EX_ALL.map(function(c){return c[0];});
@@ -914,8 +952,8 @@ function wireExtract(){
   document.getElementById('ex-pager').addEventListener('change',function(e){if(e.target.id==='ex-per'){EX.per=+e.target.value;EX.page=0;renderAll();}});
   document.getElementById('ex-colbtn').onclick=function(){var c=document.getElementById('ex-cols');c.hidden=!c.hidden;};
   document.getElementById('ex-cols').addEventListener('click',function(e){var c=e.target.closest('[data-col]');if(!c)return;var k=c.dataset.col;if(EX.show[k])delete EX.show[k];else EX.show[k]=1;if(!exCols().length)EX.show[k]=1;renderAll();});
-  document.getElementById('ex-csv').onclick=function(){downloadCSV('potato_shipment_lines'+(DEMO?'_DEMO':'')+'.csv',exExport());};
-  document.getElementById('ex-xlsx').onclick=function(){downloadXLSX('potato_shipment_lines'+(DEMO?'_DEMO':'')+'.xlsx','Shipment lines',exExport());};
+  document.getElementById('ex-csv').onclick=function(){downloadCSV('sweet_potato_shipment_lines'+(DEMO?'_DEMO':'')+'.csv',exExport());};
+  document.getElementById('ex-xlsx').onclick=function(){downloadXLSX('sweet_potato_shipment_lines'+(DEMO?'_DEMO':'')+'.xlsx','Shipment lines',exExport());};
   document.getElementById('ex-copy').onclick=function(){var t=exExport().map(function(r){return r.map(function(v){return v==null?'':String(v).replace(/\t|\n/g,' ');}).join('\t');}).join('\n');var b=this,o=b.innerHTML;
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.innerHTML='<i class="ti ti-check" style="font-size:12px"></i> Copied';setTimeout(function(){b.innerHTML=o;},1400);}).catch(function(){b.innerHTML='Copy failed';setTimeout(function(){b.innerHTML=o;},1400);});};
 }
@@ -949,7 +987,7 @@ function openDrill(dim,val,fresh){
     +'<div class="dk"><div class="v">'+fmtT(net)+'</div><div class="l">Net weight (T)</div><div class="s">'+fmtP(pct(net,tot))+' of selection</div></div>'
     +'<div class="dk" style="border-left-color:var(--blue)"><div class="v">'+cts.length+'</div><div class="l">Containers</div><div class="s">'+rs.length+' lines · '+fmtT(cts.length?net/cts.length:0)+' T each</div></div>'
     +'<div class="dk" style="border-left-color:var(--orange)"><div class="v">'+fmtK(bagsOf(rs))+'</div><div class="l">Bags</div><div class="s">'+fmtN(sum(rs,function(r){return int_(r.pallet_count);}))+' pallets</div></div>'
-    +'<div class="dk" style="border-left-color:var(--green)"><div class="v">'+fmtP(pct(c1,net))+'</div><div class="l">Class 1</div><div class="s">'+fmtT(c1)+' T Class 1</div></div>'
+    +'<div class="dk" style="border-left-color:var(--green)"><div class="v">'+fmtP(pct(c1,net))+'</div><div class="l">'+esc(LEAD_LABEL)+'</div><div class="s">'+fmtT(c1)+' T '+esc(LEAD_LABEL)+'</div></div>'
     +'<div class="dk" style="border-left-color:#5a7cc2"><div class="v">'+(tr!=null?tr.toFixed(1):'—')+'</div><div class="l">Avg transit (days)</div><div class="s">'+cts.filter(function(c){return c.shipping_status==='Shipped';}).length+' in transit now</div></div>'
     +'<div class="dk" style="border-left-color:var(--red)"><div class="v">'+claims.length+'</div><div class="l">Claims</div><div class="s">'+fmtN(sum(claims,function(c){return c.claimV;}))+' USD</div></div>'
     +'</div>'
@@ -986,17 +1024,19 @@ function openContainer(key,list,fresh){
       +'<div class="dk"><div class="v">'+fmtT(c.net)+'</div><div class="l">Net weight (T)</div><div class="s">Gross '+fmtT(c.gross)+' T · tare '+fmtN((c.gross-c.net)*1000)+' kg</div></div>'
       +'<div class="dk" style="border-left-color:var(--orange)"><div class="v">'+fmtN(c.bags)+'</div><div class="l">Bags</div><div class="s">'+esc(c.packs.join(', '))+'</div></div>'
       +'<div class="dk" style="border-left-color:var(--blue)"><div class="v">'+fmtN(c.pallets)+'</div><div class="l">Pallets</div><div class="s">'+c.lines.length+' shipment line'+(c.lines.length>1?'s':'')+'</div></div>'
-      +'<div class="dk" style="border-left-color:var(--green)"><div class="v">'+fmtP(pct(c.c1,c.net))+'</div><div class="l">Class 1</div><div class="s">'+esc(c.sizes.join(', '))+'</div></div>'
+      +'<div class="dk" style="border-left-color:var(--green)"><div class="v">'+fmtP(pct(c.c1,c.net))+'</div><div class="l">'+esc(LEAD_LABEL)+'</div><div class="s">'+esc(c.grades.join(', ')||c.sizes.join(', '))+'</div></div>'
     +'</div>'
     +(c.claim?'<div class="cd-claim"><i class="ti ti-alert-triangle"></i><div><b>Claim · '+fmtN(c.claimV)+' '+esc(c.claimCur||'')+'</b><br>'+esc(c.claimNotes||'No notes')+'</div></div>':'')
-    +'<div class="cd-info">'+f('Booking no.',c.booking_no,1)+f('Invoice no.',c.invoice_no,1)+f('Shipping line',c.shipping_line)+f('Vessel',c.vessel)
-      +f('Departure port',c.departure_port)+f('Receiving port',c.receiving_port)+f('Market',c.receiving_country)+f('Client',c.client)
-      +f('Sub client',c.subclient)+f('Agent',c.agent)+f('Shipper',c.shipper)+f('Brand',c.brand)+'</div>'
+    +'<div class="cd-info">'+f('Shipment type',c.shipment_type?c.shipment_type.charAt(0).toUpperCase()+c.shipment_type.slice(1):null)+f('Station',c.pack_house)+f('Invoice no.',c.invoice_no,1)+f('Truck no.',c.truck_no,1)
+      +f('Permit no.',c.permit_no,1)+f('Work order',c.work_order,1)+f('Booking no.',c.booking_no,1)+f('Vessel',c.vessel)
+      +f('Shipping line',c.shipping_line)+f('Departure port',c.departure_port)+f('Receiving port',c.receiving_port)+f('Market',c.receiving_country)
+      +f('Country 2',c.country2)+f('Client',c.client)+f('Sub client',c.subclient)+f('Agent',c.agent)
+      +f('Sector',c.sector)+f('Season',c.ship_season)+f('Shipper',c.shipper)+f('Brand',c.brand)+'</div>'
     +'<div class="d-sec-title"><i class="ti ti-chart-bar"></i>Load composition</div><div class="cd-mix">'+vm.map(function(e,i){return '<i style="width:'+pct(e[1],c.net)+'%;background:'+dimColor('variety',e[0],i)+'" title="'+esc(e[0])+'"></i>';}).join('')+'</div>'
     +'<div class="cd-legend">'+vm.map(function(e,i){return '<span class="clickable"'+dimAttr('variety',e[0])+'><b style="background:'+dimColor('variety',e[0],i)+'"></b>'+esc(e[0])+' · '+fmtT(e[1])+'T ('+Math.round(pct(e[1],c.net))+'%)</span>';}).join('')+'</div>'
-    +'<div class="d-sec-title"><i class="ti ti-list-details"></i>Shipment lines</div><div class="dtbl-wrap"><table class="dtbl" style="min-width:900px"><thead><tr><th>Variety</th><th>Size grade</th><th>Package</th><th>Class</th><th>Farm</th><th>Lot code</th><th class="num">Bags</th><th class="num">kg / bag</th><th class="num">Pallets</th><th class="num">Net (T)</th><th class="num">Gross (T)</th></tr></thead><tbody>'
-    +c.lines.map(function(l){var b=int_(l.carton_count);return '<tr style="cursor:default"><td class="name">'+esc(l.variety||'—')+'</td><td>'+esc(l.size||'—')+'</td><td>'+esc(l.carton_type||'—')+'</td><td>'+esc(l.daltex_class||'—')+'</td><td>'+esc(l.farm_source||'—')+'<span class="sub">'+esc(sourceOf(l))+'</span></td><td class="mono" style="font-size:11px">'+esc(l.traceability_code||'—')+'</td><td class="num">'+fmtN(b)+'</td><td class="num">'+(b?(num(l.net_weight)*1000/b).toFixed(1):'—')+'</td><td class="num">'+fmtN(int_(l.pallet_count))+'</td><td class="num">'+fmtT(num(l.net_weight))+'</td><td class="num">'+fmtT(num(l.gross_weight))+'</td></tr>';}).join('')
-    +'</tbody><tfoot><tr><td colspan="6">Container total</td><td class="num">'+fmtN(c.bags)+'</td><td class="num">'+(c.bags?(c.net*1000/c.bags).toFixed(1):'—')+'</td><td class="num">'+fmtN(c.pallets)+'</td><td class="num">'+fmtT(c.net)+'</td><td class="num">'+fmtT(c.gross)+'</td></tr></tfoot></table></div>'
+    +'<div class="d-sec-title"><i class="ti ti-list-details"></i>Shipment lines</div><div class="dtbl-wrap"><table class="dtbl" style="min-width:1000px"><thead><tr><th>Variety</th><th>Size</th><th>Package</th><th>Grade</th><th>Farm</th><th>Pivot</th><th>Lot #</th><th class="num">Bags</th><th class="num">kg / bag</th><th class="num">Pallets</th><th class="num">Net (T)</th><th class="num">Gross (T)</th></tr></thead><tbody>'
+    +c.lines.map(function(l){var b=int_(l.carton_count);return '<tr style="cursor:default"><td class="name">'+esc(l.variety||'—')+(l.crop_type?'<span class="sub">'+esc(l.crop_type)+'</span>':'')+'</td><td>'+esc(l.size||'—')+(l.size_mm?'<span class="sub">'+esc(l.size_mm)+' mm</span>':'')+'</td><td>'+esc(l.carton_type||'—')+(l.op_type?'<span class="sub">'+esc(l.op_type)+'</span>':'')+'</td><td>'+esc(l.daltex_class||'—')+'</td><td>'+esc(l.farm_source||'—')+'<span class="sub">'+esc(sourceOf(l))+'</span></td><td>'+esc(l.pivot||'—')+'</td><td class="mono" style="font-size:11px">'+esc(l.traceability_code||'—')+'</td><td class="num">'+fmtN(b)+'</td><td class="num">'+(b?(num(l.net_weight)*1000/b).toFixed(1):'—')+'</td><td class="num">'+fmtN(int_(l.pallet_count))+'</td><td class="num">'+fmtT(num(l.net_weight))+'</td><td class="num">'+fmtT(num(l.gross_weight))+'</td></tr>';}).join('')
+    +'</tbody><tfoot><tr><td colspan="7">Container total</td><td class="num">'+fmtN(c.bags)+'</td><td class="num">'+(c.bags?(c.net*1000/c.bags).toFixed(1):'—')+'</td><td class="num">'+fmtN(c.pallets)+'</td><td class="num">'+fmtT(c.net)+'</td><td class="num">'+fmtT(c.gross)+'</td></tr></tfoot></table></div>'
     +(list.length>1?'<div style="font-size:10.5px;color:var(--text3);margin-top:12px">Container '+(idx+1)+' of '+list.length+' · use ← → keys to step through</div>':'');
   showModal('<i class="ti ti-container" style="color:var(--orange)"></i><span class="mono">'+esc(c.no)+'</span> '+stChip(st)+(c.claim?' <span class="claim-flag"><i class="ti ti-alert-triangle"></i>Claim</span>':'')+(DEMO?' <span class="pill" style="background:var(--amber-bg);color:var(--amber)">Demo</span>':''),
     (c.departure_port||'—')+' → '+(c.receiving_port||'—')+', '+(c.receiving_country||'—')+' · '+(c.client||'—')+(c.subclient?' / '+c.subclient:''),body,
@@ -1026,14 +1066,18 @@ function renderAll(){
   else if(TAB==='claims')renderClaims(rows,cts);
   else if(TAB==='extract')renderExtract(rows);
 }
-function boot(err){
+function boot(){
+  // The grade carrying the most volume plays the role "Class 1" plays for other fruits. Sweet potato
+  // rows in Vision have no grade, so fall back to the leading size. Set before any container math.
+  GRADE_DIM=Object.keys(aggBy(ROWS,'cls')).length?'cls':'size';
+  LEAD_GRADE=top1(aggBy(ROWS,GRADE_DIM));
+  LEAD_LABEL=(GRADE_DIM==='size'?'Size ':'')+LEAD_GRADE;
   ALLCT=containersOf(ROWS);
   var lds=ROWS.map(function(r){return r.loading_date;}).filter(Boolean).sort();
   SEASON=(ROWS.filter(function(r){return r.season_year;})[0]||{}).season_year||(lds.length?(function(){var d=d8(lds[0]),y=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1;return y+'/'+String(y+1).slice(2);})():'');
   document.querySelector('#season-badge span').textContent='Season '+SEASON;
   var b=document.getElementById('src-badge');
-  if(DEMO){b.className='tbadge tbadge-demo';b.innerHTML='<i class="ti ti-flask" style="font-size:11px"></i> Demo data';document.getElementById('demo-banner').classList.add('show');
-    if(err)document.getElementById('demo-text').insertAdjacentHTML('beforeend',' <i style="font-style:normal;opacity:.8">'+esc(err)+'</i>');}
+  if(DEMO){b.className='tbadge tbadge-demo';b.innerHTML='<i class="ti ti-flask" style="font-size:11px"></i> Sample data';document.getElementById('demo-banner').classList.add('show');}
   else b.innerHTML='<span class="live-dot"></span> Live · '+ALLCT.length+' containers';
   document.getElementById('page-sub').textContent='Season '+SEASON+(lds.length?' · '+fmtD(lds[0])+' – '+fmtD(lds[lds.length-1]):'')+' · '+ALLCT.length+' containers · '+ROWS.length+' lines · '+uniq(ROWS.map(function(r){return r.receiving_country;})).length+' markets';
   buildFilters();wireContainers();wireExtract();
