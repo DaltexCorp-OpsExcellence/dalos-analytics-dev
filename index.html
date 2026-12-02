@@ -226,6 +226,9 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .dept-name{font-size:13px;font-weight:600;color:var(--navy)}
 .dept-sub{font-size:11px;color:var(--text3);margin-top:2px}
 .dept-badge{margin-left:auto;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;background:#f4f6fb;color:#8a95b0;border:1px solid var(--border);flex-shrink:0}
+.dept-card[data-dept]{flex-wrap:wrap;row-gap:8px}
+.dept-badges{display:flex;flex-direction:row;gap:5px;flex-basis:100%;padding-left:52px}  /* 2026-12-02: badges on their own row so they never cover the title (was a right-hand column: "Operations" hid under Preview) */
+.cat-grid .pc-counts{flex-wrap:nowrap;white-space:nowrap}  /* 2026-12-02: keep "1 Live · 2 Coming Soon" on one line (the dot was wrapping alone) */
 .badge-new{background:#DC6428;color:#fff;border-color:#DC6428}
 
 /* ── RECENT ACTIVITY ── */
@@ -924,7 +927,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     <div class="dept-card" data-dept="finance" onclick="pickDept('finance')" style="cursor:pointer;opacity:1;align-items:flex-start" onmouseover="this.style.boxShadow='var(--shadow2)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='';this.style.transform=''">
       <div class="dept-icon" style="background:#f0fdf4"><i class="ti ti-currency-dollar" style="color:#16a34a;font-size:20px"></i></div>
       <div style="flex:1;min-width:0"><div class="dept-name">Finance</div><div class="dept-sub">Budget vs actual · Labor</div></div>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
+      <div class="dept-badges">
         <span class="dept-badge badge-new" style="margin-left:0">New</span>
         <span class="dept-badge" style="background:#f0fdf4;color:#16a34a;border-color:#bbf7d0;margin-left:0">Live</span>
       </div>
@@ -932,7 +935,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     <div class="dept-card" data-dept="pm" onclick="pickDept('pm')" style="cursor:pointer;opacity:1;align-items:flex-start" onmouseover="this.style.boxShadow='var(--shadow2)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='';this.style.transform=''">
       <div class="dept-icon" style="background:#eef2fb"><i class="ti ti-clipboard-list" style="color:#142850;font-size:20px"></i></div>
       <div style="flex:1;min-width:0"><div class="dept-name">Project Management</div><div class="dept-sub">Procurement · Inventory</div></div>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
+      <div class="dept-badges">
         <span class="dept-badge badge-new" style="margin-left:0">New</span>
         <span class="dept-badge" style="background:#f0fdf4;color:#16a34a;border-color:#bbf7d0;margin-left:0">Live</span>
       </div>
@@ -945,7 +948,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     <div class="dept-card" data-dept="ops" onclick="pickDept('ops')" style="cursor:pointer;opacity:1;align-items:flex-start" onmouseover="this.style.boxShadow='var(--shadow2)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='';this.style.transform=''">
       <div class="dept-icon" style="background:#f5f3ff"><i class="ti ti-building" style="color:#7c3aed;font-size:20px"></i></div>
       <div style="flex:1;min-width:0"><div class="dept-name">Operations</div><div class="dept-sub">Cooling Room Monitor</div></div>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
+      <div class="dept-badges">
         <span class="dept-badge" style="background:#fff7ed;color:#c2410c;border-color:#fed7aa;margin-left:0">Preview</span>
       </div>
     </div>
