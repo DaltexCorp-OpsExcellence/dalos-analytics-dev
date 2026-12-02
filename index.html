@@ -283,8 +283,54 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 }
 
 /* ── ACCESS SIDE PANEL ── */
-.access-panel{position:fixed;top:0;right:-480px;width:460px;max-width:100vw;height:100vh;background:#fff;border-left:1px solid var(--border);box-shadow:-4px 0 24px rgba(20,40,80,.1);z-index:400;display:flex;flex-direction:column;transition:right .3s cubic-bezier(.4,0,.2,1);font-family:var(--font)}
+.access-panel{position:fixed;top:0;right:-1180px;width:1140px;max-width:100vw;height:100vh;background:#fff;border-left:1px solid var(--border);box-shadow:-4px 0 24px rgba(20,40,80,.1);z-index:400;display:flex;flex-direction:column;transition:right .3s cubic-bezier(.4,0,.2,1);font-family:var(--font)}
 .access-panel.open{right:0}
+/* ── ACCESS SPLIT VIEW (option B) ── */
+.ap-split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;padding:16px;background:var(--bg);overflow:hidden}
+.ap-left{display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.ap-right{background:#fff;border:1px solid var(--border);border-radius:12px;padding:22px;overflow-y:auto;min-height:0;box-shadow:var(--shadow)}
+.ap-listbox{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:6px}
+.ap-lr{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--border);background:#fff;cursor:pointer;text-align:left;font-family:var(--font)}
+.ap-lr:hover{background:#fafbfd}
+.ap-lr.sel{background:#eff3fb;box-shadow:inset 3px 0 0 #DC6428}
+.ap-lr .nm{display:block;font-size:13px;font-weight:600;color:var(--navy)}
+.ap-lr .sb{display:block;font-size:11px;color:var(--text2);margin-top:1px}
+.ap-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ap-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.ap-b-admin{background:#142850;color:#fff}
+.ap-b-assigned{background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0}
+.ap-b-hub{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa}
+.ap-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.ap-fact{background:var(--bg);border-radius:8px;padding:10px 12px}
+.ap-fl{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text2)}
+.ap-fv{font-size:13px;font-weight:600;color:var(--navy);margin-top:3px}
+.ap-note{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:8px;margin-bottom:16px;font-size:13px}
+.ap-tabs{display:inline-flex}
+.ap-tab{font:600 12px var(--font);border:1px solid var(--border);background:#fff;color:var(--text2);padding:7px 14px;cursor:pointer}
+.ap-tab:first-child{border-radius:8px 0 0 8px}.ap-tab:last-child{border-radius:0 8px 8px 0;border-left:0}
+.ap-tab.on{background:#142850;border-color:#142850;color:#fff}
+.ap-grid{display:grid;grid-template-columns:1.4fr repeat(4,minmax(0,1fr)) 48px;gap:6px;align-items:center;text-align:center;font-size:11px;color:var(--text2)}
+.ap-cell{height:30px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text3);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;font-family:var(--font)}
+.ap-cell.y{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
+.ap-cell.na{background:#fff;border-style:dashed;color:#c5ccdc;font-size:11px;font-weight:500}
+.ap-editing .ap-cell:not(.na){cursor:pointer;outline:1px dashed #DC6428;outline-offset:1px}
+.ap-dr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
+.ap-tg{width:42px;height:24px;border-radius:999px;border:0;background:#e2e6f0;position:relative;cursor:default}
+.ap-tg::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.ap-tg.on{background:#16a34a}.ap-tg.on::after{left:21px}
+.ap-editing .ap-tg{cursor:pointer;outline:1px dashed #DC6428;outline-offset:2px}
+.ap-btn{min-height:38px;padding:0 16px;border-radius:8px;font:700 13px var(--font);cursor:pointer}
+.ap-btn.pri{background:#142850;color:#fff;border:1px solid #142850}
+.ap-btn.sec{background:#fff;color:#142850;border:1px solid var(--border)}
+.ap-btn.dng{background:#fff;color:#dc2626;border:1px solid #fecaca}
+.ap-btn.org{background:#DC6428;color:#fff;border:1px solid #DC6428}
+.ap-btn:disabled{opacity:.6;cursor:wait}
+.ap-scope{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.ap-scope>div{border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--navy)}
+.ap-act{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:12px;color:var(--text2)}
+.ap-act .t{margin-left:auto;font-family:var(--mono);font-size:11px}
+@media (max-width:820px){.ap-split{grid-template-columns:1fr;overflow-y:auto}.ap-left,.ap-right{overflow:visible}.ap-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 .access-overlay{display:none;position:fixed;inset:0;background:rgba(14,31,61,.18);z-index:300}
 .access-overlay.open{display:block}
 .ap-head{padding:18px 20px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:var(--navy)}
@@ -305,6 +351,16 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .atags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .atag{font-size:10px;padding:2px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--border);color:var(--text2);font-weight:500}
 .atag.warn{background:#fef3c7;border-color:#fde68a;color:#92400e}
+.atag.admin{background:#142850;border-color:#142850;color:#fff}
+.atag.hub{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+.ap-search{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--border);border-radius:8px;background:#fff;margin-bottom:8px}
+.ap-search i{color:var(--text3);font-size:14px}
+.ap-search input{flex:1;border:0;outline:0;font-size:13px;font-family:var(--font);color:var(--navy);background:transparent}
+.ap-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.ap-chip{font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--text2);cursor:pointer;font-family:var(--font)}
+.ap-chip.on{background:#142850;border-color:#142850;color:#fff}
+.abtn-assign{font-size:11px;font-weight:600;padding:4px 9px;border-radius:6px;border:1px solid #DC6428;background:#fff;color:#DC6428;cursor:pointer;font-family:var(--font);white-space:nowrap}
+.abtn-assign:hover{background:#DC6428;color:#fff}
 .abtns{display:flex;gap:4px;flex-shrink:0;margin-top:1px}
 .abtn-sm{width:26px;height:26px;border-radius:6px;border:1px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text3);transition:.15s}
 .abtn-sm:hover{background:var(--bg);color:var(--navy)}
@@ -975,16 +1031,26 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     </div>
     <button class="ap-close" onclick="closePanel()"><i class="ti ti-x"></i></button>
   </div>
-  <div class="ap-body" id="ap-body">
-    <button class="ap-share-btn" onclick="openModal()"><i class="ti ti-plus" style="font-size:15px"></i>Share access with someone</button>
-    <!-- Pending requests -->
-    <div id="ap-pending-wrap" style="display:none">
-      <div class="ap-sect" id="ap-pending-label" style="color:#92400e"><i class="ti ti-clock" style="font-size:11px;margin-right:4px"></i>Pending requests</div>
-      <div id="ap-pending-list"></div>
+  <div class="ap-body ap-split" id="ap-body">
+    <div class="ap-left">
+      <button class="ap-share-btn" onclick="openModal()"><i class="ti ti-plus" style="font-size:15px"></i>Share access with someone</button>
+      <!-- Pending requests -->
+      <div id="ap-pending-wrap" style="display:none">
+        <div class="ap-sect" id="ap-pending-label" style="color:#92400e;margin-top:0"><i class="ti ti-clock" style="font-size:11px;margin-right:4px"></i>Pending requests</div>
+        <div id="ap-pending-list"></div>
+      </div>
+      <!-- People who can open Analytics -->
+      <div class="ap-sect" id="ap-sect-label">Loading…</div>
+      <div class="ap-search"><i class="ti ti-search"></i><input type="text" id="ap-search-input" placeholder="Search by name, email or role…" oninput="apRender()" aria-label="Search users"></div>
+      <div class="ap-chips" id="ap-chips">
+        <button class="ap-chip on" data-f="all" onclick="apSetFilter(this)">All</button>
+        <button class="ap-chip" data-f="admin" onclick="apSetFilter(this)">Admins</button>
+        <button class="ap-chip" data-f="assigned" onclick="apSetFilter(this)">Assigned</button>
+        <button class="ap-chip" data-f="hub" onclick="apSetFilter(this)">Hub only</button>
+      </div>
+      <div class="ap-listbox"><div id="ap-user-list"><div style="text-align:center;padding:24px 0;color:var(--text3);font-size:13px"><i class="ti ti-loader-2" style="font-size:20px;display:block;margin:0 auto 8px;animation:spin 1s linear infinite"></i>Loading users…</div></div></div>
     </div>
-    <!-- Active access -->
-    <div class="ap-sect" id="ap-sect-label">Loading…</div>
-    <div id="ap-user-list"><div style="text-align:center;padding:24px 0;color:var(--text3);font-size:13px"><i class="ti ti-loader-2" style="font-size:20px;display:block;margin:0 auto 8px;animation:spin 1s linear infinite"></i>Loading users…</div></div>
+    <div class="ap-right" id="ap-detail"><div style="text-align:center;padding:60px 0;color:var(--text3);font-size:13px">Select a person to see their access.</div></div>
   </div>
 </div>
 
@@ -1162,64 +1228,277 @@ function getUserJwt(){
 }
 function sbH(){return {apikey:SB_ANON,Authorization:'Bearer '+getUserJwt(),'Content-Type':'application/json'};}
 
-// ── PANEL: load only users with Analytics permissions ──
+// ── PANEL (split view): everyone who can open DalOS Analytics ──
+// Mirrors has_analytics_access(): active admin OR a row in analytics_access.
+// Dashboard-level permissions (dal_analytics_permissions) are merged in per user.
+var _apEntries=[], _apFilter='all', _apSel=null, _apTab='p', _apEdit=false, _apDraft=null;
+var AP_PRODS=[['grapes','Grapes'],['citrus','Citrus'],['mango','Mango'],['pomegranate','Pomegranate'],['potatoes','Sweet Potatoes']];
+var AP_DBS=[['shipments','Shipments'],['qc','QC'],['harvest','Harvest'],['budget','Budget']];
+var AP_NA={potatoes:['budget']}; // no Sweet Potatoes budget dashboard
+var AP_DEPTS=[
+  {g:'Finance',p:'finance',k:'budget',n:'Orchards · Labor Budget',d:'Labor budget vs actual across all products'},
+  {g:'Finance',p:'finance',k:'board_review',n:'Budget Board Review',d:'Budget 2026 and 2027 board packs',tag:'Passphrase'},
+  {g:'Project Management · Procurement',p:'operations',k:'inventory',n:'Main Inventory Tracking',d:'On-hand value, inbound and outbound by site'},
+  {g:'Operations',incl:true,n:'Cooling Room Monitor',d:'Open to everyone who can open Analytics'}
+];
+var AP_STATUS={admin:['Admin · full access','ap-b-admin','#142850'],assigned:['Dashboards assigned','ap-b-assigned','#16a34a'],hub:['Hub only','ap-b-hub','#DC6428']};
+
+// Normalise a permission config (nested or legacy) into {product:[dashboards]} limited to valid keys
+function apAccessOf(p){
+  var out={}; if(!p) return out; var cfg=p.config||{};
+  var keys=AP_PRODS.map(function(x){return x[0];}).concat(['finance','operations']);
+  keys.forEach(function(k){
+    var valid=smProdDbs(k), list=[];
+    if(cfg.access&&typeof cfg.access==='object'){ list=cfg.access[k]||[]; }
+    else {
+      var prods=cfg.products||[], dbs=cfg.dashboards;
+      if(!prods.length||prods.indexOf(k)>-1){ list=dbs?dbs:valid; }
+    }
+    list=list.filter(function(d){return valid.indexOf(d)>-1;});
+    if(list.length) out[k]=list.slice();
+  });
+  return out;
+}
+function apCount(acc){var n=0;AP_PRODS.forEach(function(x){n+=(acc[x[0]]||[]).length;});return n;}
+function apDeptCount(acc){return ((acc.finance||[]).length)+((acc.operations||[]).length);}
+function apFmtDate(v){if(!v)return '—';var d=new Date(v);if(isNaN(d))return '—';return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
+
 async function loadPanelUsers(){
   var list=document.getElementById('ap-user-list');
-  var sect=document.getElementById('ap-sect-label');
   list.innerHTML='<div style="text-align:center;padding:24px 0;color:var(--text3);font-size:13px"><i class="ti ti-loader-2" style="font-size:20px;display:block;margin:0 auto 8px;animation:spin 1s linear infinite"></i>Loading…</div>';
   try{
-    // Join permissions with users
-    var res=await fetch(SB_URL+'/rest/v1/'+DAP+'?select=id,role,config,expires_at,user_id,users!dal_analytics_permissions_user_id_fkey(id,full_name,email,role)&order=users(full_name).asc',{headers:sbH()});
-    var perms=await res.json();
-    if(!Array.isArray(perms)){throw new Error(perms.message||'Failed to load');}
-    // Filter out expired
-    var now=new Date();
-    var active=perms.filter(function(p){return !p.expires_at||new Date(p.expires_at)>now;});
-    sect.textContent='Analytics access — '+active.length+' user'+(active.length!==1?'s':'');
-    if(!active.length){
-      list.innerHTML='<div style="text-align:center;padding:24px 0;color:var(--text3);font-size:13px">No users have been granted access yet.<br>Click <b>Share access</b> to add someone.</div>';
-      return;
-    }
-    list.innerHTML=active.map(function(p){
-      var u=p.users||{};
-      var name=u.full_name||u.email||'Unknown';
-      var initials=getInitials(name);
-      var col=getAvColor(name);
-      var role=p.role||'viewer';
-      var cfg=p.config||{};
-      var expiring=p.expires_at&&(new Date(p.expires_at)-now)<3*24*3600*1000;
-      var expDays=p.expires_at?Math.ceil((new Date(p.expires_at)-now)/86400000):null;
-      // Build per-product access tags (new format), fallback to legacy flat lists
-      var accTags='';
-      if(cfg.access&&typeof cfg.access==='object'){
-        accTags=Object.keys(cfg.access).filter(function(pr){return (cfg.access[pr]||[]).length;})
-          .map(function(pr){return '<span class="atag">'+escH(pr)+': '+escH((cfg.access[pr]||[]).join(', '))+'</span>';}).join('');
-      } else {
-        var prods=(cfg.products||[]);var dbs=(cfg.dashboards||[]);
-        accTags=prods.map(function(x){return '<span class="atag">'+escH(x)+'</span>';}).join('')
-          +dbs.map(function(x){return '<span class="atag">'+escH(x)+'</span>';}).join('');
-      }
-      var tags=accTags
-        +(expiring?'<span class="atag warn"><i class="ti ti-clock" style="font-size:9px"></i> Expires in '+expDays+' day'+(expDays!==1?'s':'')+'</span>':'');
-      return '<div class="arow'+(expiring?' expiring':'')+'" id="arow-'+p.id+'">'
-        +'<div class="aav" style="background:'+col[0]+';color:'+col[1]+'">'+initials+'</div>'
-        +'<div class="ainfo">'
-          +'<div class="aname">'+escH(name)+'</div>'
-          +'<div class="arole-lbl">'+escH(role.replace(/_/g,' '))+'</div>'
-          +'<div class="atags">'+(tags||'<span class="atag" style="color:var(--text3)">No products set</span>')+'</div>'
-        +'</div>'
-        +'<div class="abtns">'
-          +'<button class="abtn-sm" title="Edit access" onclick="editUserById(\''+p.id+'\')" ><i class="ti ti-edit"></i></button>'
-          +'<button class="abtn-sm del" title="Revoke Analytics access" onclick="revokeUser(\''+p.id+'\',\''+escH(name)+'\',\''+(p.user_id||'')+'\',\''+escH(u.email||'')+'\')" ><i class="ti ti-trash"></i></button>'
-        +'</div>'
-        +'</div>';
-    }).join('');
-    // Store perm data for editUserById lookup
+    var r=await Promise.all([
+      fetch(SB_URL+'/rest/v1/'+DAP+'?select=id,role,config,expires_at,user_id',{headers:sbH()}),
+      fetch(SB_URL+'/rest/v1/analytics_access?select=user_id,granted_at',{headers:sbH()}),
+      fetch(SB_URL+'/rest/v1/users?select=id,full_name,email,role,active,last_login&active=eq.true',{headers:sbH()})
+    ]);
+    var perms=await r[0].json(), aa=await r[1].json(), users=await r[2].json();
+    if(!Array.isArray(perms)) throw new Error(perms.message||'Failed to load permissions');
+    if(!Array.isArray(aa)) throw new Error(aa.message||'Failed to load hub access');
+    if(!Array.isArray(users)) throw new Error(users.message||'Failed to load users');
+    var now=new Date(), permBy={}, aaBy={};
+    perms.forEach(function(p){permBy[p.user_id]=p;});
+    aa.forEach(function(a){aaBy[a.user_id]=a;});
     window._permMap={};
-    active.forEach(function(p){window._permMap[p.id]=p;});
+    perms.forEach(function(p){var u=users.filter(function(x){return x.id===p.user_id;})[0]||{};window._permMap[p.id]=Object.assign({},p,{users:u});});
+    _apEntries=users.filter(function(u){
+      return (u.role||'').toLowerCase()==='admin'||aaBy[u.id]||permBy[u.id];
+    }).map(function(u){
+      var p=permBy[u.id]||null;
+      var expired=!!(p&&p.expires_at&&new Date(p.expires_at)<=now);
+      var isAdmin=(u.role||'').toLowerCase()==='admin';
+      var acc=expired?{}:apAccessOf(p);
+      var status=isAdmin?'admin':((apCount(acc)+apDeptCount(acc))?'assigned':'hub');
+      return {id:u.id,u:u,perm:p,expired:expired,acc:acc,hasHub:isAdmin||!!aaBy[u.id],hubAt:aaBy[u.id]&&aaBy[u.id].granted_at,status:status,name:u.full_name||u.email||'Unknown'};
+    }).sort(function(a,b){return a.name.localeCompare(b.name);});
+    if(!_apSel||!_apEntries.some(function(e){return e.id===_apSel;})){
+      var firstHub=_apEntries.filter(function(e){return e.status==='hub';})[0];
+      _apSel=(firstHub||_apEntries[0]||{}).id||null;
+    }
+    apRender(); apRenderDetail();
   }catch(e){
     list.innerHTML='<div style="text-align:center;padding:24px 0;color:#dc2626;font-size:13px">Failed to load: '+escH(e.message)+'</div>';
   }
+}
+
+function apSetFilter(btn){
+  _apFilter=btn.dataset.f;
+  document.querySelectorAll('#ap-chips .ap-chip').forEach(function(c){c.classList.toggle('on',c===btn);});
+  apRender();
+}
+
+function apRender(){
+  var list=document.getElementById('ap-user-list');
+  var sect=document.getElementById('ap-sect-label');
+  var q=((document.getElementById('ap-search-input')||{}).value||'').trim().toLowerCase();
+  var rows=_apEntries.filter(function(e){
+    if(_apFilter!=='all'&&e.status!==_apFilter) return false;
+    if(!q) return true;
+    return (e.name+' '+(e.u.email||'')+' '+(e.u.role||'')+' '+((e.perm&&e.perm.role)||'')).toLowerCase().indexOf(q)>-1;
+  });
+  sect.textContent='Can open DalOS Analytics — '+_apEntries.length+(rows.length!==_apEntries.length?' · showing '+rows.length:'');
+  if(!rows.length){
+    list.innerHTML='<div style="text-align:center;padding:24px 12px;color:var(--text3);font-size:13px">'+(_apEntries.length?'No users match your search.':'No users have access yet.')+'</div>';
+    return;
+  }
+  list.innerHTML=rows.map(function(e){
+    var col=getAvColor(e.name), st=AP_STATUS[e.status];
+    return '<button type="button" class="ap-lr'+(e.id===_apSel?' sel':'')+'" onclick="apPick(\''+e.id+'\')">'
+      +'<span class="aav" style="background:'+col[0]+';color:'+col[1]+';flex-shrink:0">'+getInitials(e.name)+'</span>'
+      +'<span style="flex:1;min-width:0"><span class="nm">'+escH(e.name)+'</span><span class="sb">'+escH((e.u.role||'').replace(/_/g,' '))+' · '+st[0]+'</span></span>'
+      +'<span class="ap-dot" style="background:'+st[2]+'" aria-hidden="true"></span>'
+      +'</button>';
+  }).join('');
+}
+
+function apPick(id){
+  if(_apEdit&&!confirm('Discard unsaved changes?')) return;
+  _apSel=id; _apEdit=false; _apDraft=null; apRender(); apRenderDetail();
+}
+function apSetTab(t){_apTab=t;apRenderDetail();}
+function apStartEdit(){var e=apCur();if(!e)return;_apEdit=true;_apDraft=JSON.parse(JSON.stringify(e.acc||{}));apRenderDetail();}
+function apCancelEdit(){_apEdit=false;_apDraft=null;apRenderDetail();}
+function apCur(){return _apEntries.filter(function(e){return e.id===_apSel;})[0];}
+function apTog(p,k){
+  if(!_apEdit||!_apDraft) return;
+  var l=_apDraft[p]||[], i=l.indexOf(k);
+  if(i>-1) l.splice(i,1); else l.push(k);
+  if(l.length) _apDraft[p]=l; else delete _apDraft[p];
+  apRenderDetail();
+}
+function apTogRow(p){
+  if(!_apEdit||!_apDraft) return;
+  var valid=AP_DBS.map(function(d){return d[0];}).filter(function(d){return (AP_NA[p]||[]).indexOf(d)<0;});
+  var l=_apDraft[p]||[];
+  _apDraft[p]=(l.length===valid.length)?[]:valid.slice();
+  if(!_apDraft[p].length) delete _apDraft[p];
+  apRenderDetail();
+}
+
+function apRenderDetail(){
+  var box=document.getElementById('ap-detail'); if(!box) return;
+  var e=apCur();
+  if(!e){box.innerHTML='<div style="text-align:center;padding:60px 0;color:var(--text3);font-size:13px">Select a person to see their access.</div>';return;}
+  var isA=e.status==='admin', st=AP_STATUS[e.status], cfg=(e.perm&&e.perm.config)||{};
+  var acc=_apEdit?_apDraft:e.acc, col=getAvColor(e.name);
+  var h='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">'
+    +'<div style="display:flex;gap:14px;align-items:center"><div style="width:52px;height:52px;border-radius:50%;background:#142850;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">'+getInitials(e.name)+'</div>'
+    +'<div><div style="font-size:20px;font-weight:800;letter-spacing:-.3px;color:var(--navy)">'+escH(e.name)+'</div><div style="font-size:13px;color:var(--text2)">'+escH(e.u.email||'')+'</div></div></div>'
+    +'<span class="ap-badge '+st[1]+'">'+st[0]+'</span></div>';
+  h+='<div class="ap-facts">'
+    +'<div class="ap-fact"><div class="ap-fl">Workspace role</div><div class="ap-fv">'+escH((e.u.role||'—').replace(/_/g,' '))+'</div></div>'
+    +'<div class="ap-fact"><div class="ap-fl">Analytics role</div><div class="ap-fv">'+escH(isA?'admin':((e.perm&&e.perm.role)||'—').replace(/_/g,' '))+'</div></div>'
+    +'<div class="ap-fact"><div class="ap-fl">Dashboards</div><div class="ap-fv" style="font-family:var(--mono)">'+(isA?'All':(apCount(acc)+apDeptCount(acc))+' dashboards')+'</div></div>'
+    +'<div class="ap-fact"><div class="ap-fl">Last active</div><div class="ap-fv" style="font-family:var(--mono);font-size:12px">'+apFmtDate(e.u.last_login)+'</div></div>'
+    +'</div>';
+  if(e.status==='hub'&&!_apEdit){
+    h+='<div class="ap-note" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412"><span><b>'+(e.expired?'Dashboard access expired.':'Can open the hub, but sees no dashboards.')+'</b> Assign products or departments to finish setup.</span><button class="ap-btn org" onclick="apStartEdit()">Assign dashboards</button></div>';
+  }
+  if(!e.hasHub&&!isA){
+    h+='<div class="ap-note" style="background:#fffbeb;border:1px solid #fde68a;color:#92400e"><span><b>No hub access row.</b> Saving dashboards here also grants hub access so they can open Analytics.</span></div>';
+  }
+  if(isA){
+    h+='<div class="ap-note" style="background:#eff3fb;color:#142850"><span>Admins see every product and department by role. Nothing to assign.</span></div>';
+  }
+  var pc=isA?'all':apCount(acc), dc=isA?'all':apDeptCount(acc);
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">'
+    +'<div class="ap-tabs"><button class="ap-tab'+(_apTab==='p'?' on':'')+'" onclick="apSetTab(\'p\')">Products <span style="font-family:var(--mono)">'+pc+'</span></button>'
+    +'<button class="ap-tab'+(_apTab==='d'?' on':'')+'" onclick="apSetTab(\'d\')">Departments <span style="font-family:var(--mono)">'+dc+'</span></button></div>'
+    +(_apEdit?'<span style="font-size:12px;color:#c2410c;font-weight:600">'+(_apTab==='p'?'Click a cell to toggle · click a product name for its whole row':'Click a switch to toggle')+'</span>':'')+'</div>';
+  h+='<div class="'+(_apEdit?'ap-editing':'')+'">';
+  if(_apTab==='p'){
+    h+='<div class="ap-grid"><span style="text-align:left">Product</span>'+AP_DBS.map(function(d){return '<span>'+d[1]+'</span>';}).join('')+'<span></span>';
+    AP_PRODS.forEach(function(pp){
+      var p=pp[0], have=isA?AP_DBS.map(function(d){return d[0];}):(acc[p]||[]), na=AP_NA[p]||[];
+      var total=AP_DBS.length-na.length, got=have.filter(function(d){return na.indexOf(d)<0;}).length;
+      h+='<span style="text-align:left;font-size:13px;font-weight:600;color:var(--navy);'+(_apEdit?'cursor:pointer':'')+'"'+(_apEdit?' onclick="apTogRow(\''+p+'\')"':'')+'>'+pp[1]+'</span>';
+      AP_DBS.forEach(function(d){
+        if(na.indexOf(d[0])>-1){h+='<span class="ap-cell na">n/a</span>';return;}
+        var y=have.indexOf(d[0])>-1;
+        h+='<span class="ap-cell'+(y?' y':'')+'" role="img" aria-label="'+(y?'Has access':'No access')+'"'+(_apEdit?' onclick="apTog(\''+p+'\',\''+d[0]+'\')"':'')+'>'+(y?'✓':'–')+'</span>';
+      });
+      h+='<span style="font-family:var(--mono);color:var(--navy);font-weight:600">'+got+'/'+total+'</span>';
+    });
+    h+='</div><div style="margin-top:10px;font-size:11px;color:var(--text2)"><i class="ti ti-info-circle"></i> Product <b>Budget</b> controls the budget card on each product. The Labor Budget page itself also needs <b>Finance → Labor Budget</b> on the Departments tab.</div>';
+  } else {
+    var g='';
+    AP_DEPTS.forEach(function(x){
+      if(x.g!==g){g=x.g;h+='<div class="ap-fl" style="margin:'+(h.indexOf('ap-dr')>-1?'16px':'4px')+' 0 4px">'+escH(g)+'</div>';}
+      var right;
+      if(x.incl) right='<span class="ap-badge" style="background:#eff3fb;color:#142850">Included</span>';
+      else{
+        var on=isA||((acc[x.p]||[]).indexOf(x.k)>-1);
+        right='<button type="button" class="ap-tg'+(on?' on':'')+'" aria-label="'+escH(x.n)+'" aria-pressed="'+on+'"'+(_apEdit?' onclick="apTog(\''+x.p+'\',\''+x.k+'\')"':' tabindex="-1"')+'></button>';
+      }
+      h+='<div class="ap-dr"><div><div style="font-size:13px;font-weight:600;color:var(--navy)">'+escH(x.n)
+        +(x.tag?' <span class="ap-badge" style="background:#ede9fe;color:#6d28d9;font-size:10px;padding:1px 7px;margin-left:4px">'+x.tag+'</span>':'')
+        +'</div><div style="font-size:12px;color:var(--text2)">'+escH(x.d)+'</div></div>'+right+'</div>';
+    });
+  }
+  h+='</div>';
+  if(!isA&&e.perm){
+    var f=cfg.filters||{}, tabs=cfg.tabs||smTabs;
+    var fl=function(v,all){return (!v||v==='all')?all:(Array.isArray(v)?v.join(', '):String(v));};
+    h+='<div class="ap-scope"><div><div class="ap-fl">Tabs</div><div style="margin-top:4px">'+escH(tabs.map(function(t){return t.charAt(0).toUpperCase()+t.slice(1);}).join(', '))+'</div></div>'
+      +'<div><div class="ap-fl">Filters · expiry</div><div style="margin-top:4px">'+escH(fl(f.farms,'All farms')+' · '+fl(f.markets,'All markets')+' · '+fl(f.varieties,'All varieties'))
+      +' · <span style="font-family:var(--mono)">'+(e.perm.expires_at?new Date(e.perm.expires_at).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'No expiry')+'</span></div></div></div>';
+  }
+  h+='<div style="margin-top:18px"><div class="ap-fl" style="margin-bottom:4px">Recent activity</div><div id="ap-act"><div class="ap-act">Loading…</div></div></div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:14px;border-top:1px solid var(--border)">';
+  if(_apEdit){
+    h+='<button class="ap-btn pri" id="ap-save" onclick="apSave()">Save changes</button><button class="ap-btn sec" onclick="apCancelEdit()">Cancel</button>';
+  } else if(!isA){
+    h+='<button class="ap-btn pri" onclick="apStartEdit()">Edit access</button>';
+    if(e.perm) h+='<button class="ap-btn sec" onclick="editUserById(\''+e.perm.id+'\')">Role, filters and expiry</button>'
+      +'<button class="ap-btn dng" onclick="revokeUser(\''+e.perm.id+'\',\''+escH(e.name)+'\',\''+e.id+'\',\''+escH(e.u.email||'')+'\')">Revoke dashboards</button>';
+    else if(e.hasHub) h+='<button class="ap-btn dng" onclick="apRevokeHub(\''+e.id+'\',\''+escH(e.name)+'\')">Remove hub access</button>';
+  }
+  h+='</div>';
+  box.innerHTML=h;
+  apLoadActivity(e);
+}
+
+async function apLoadActivity(e){
+  var box=document.getElementById('ap-act'); if(!box) return;
+  var items=[];
+  if(e.hubAt) items.push({c:'#DC6428',t:'Hub access granted',at:e.hubAt});
+  try{
+    var r=await fetch(SB_URL+'/rest/v1/dal_dashboard_views?user_id=eq.'+e.id+'&select=dashboard,viewed_at&order=viewed_at.desc&limit=4',{headers:sbH()});
+    var v=await r.json();
+    if(Array.isArray(v)) v.forEach(function(x){items.push({c:'#16a34a',t:'Opened '+String(x.dashboard||'dashboard').replace(/[_-]/g,' '),at:x.viewed_at});});
+  }catch(err){}
+  if(apCur()!==e) return; // selection changed while loading
+  items.sort(function(a,b){return new Date(b.at)-new Date(a.at);});
+  box.innerHTML=items.length?items.slice(0,5).map(function(i){return '<div class="ap-act"><span class="ap-dot" style="background:'+i.c+'"></span>'+escH(i.t)+'<span class="t">'+apFmtDate(i.at)+'</span></div>';}).join('')
+    :'<div class="ap-act">No recent activity.</div>';
+}
+
+async function apSave(){
+  var e=apCur(); if(!e||!_apDraft) return;
+  var btn=document.getElementById('ap-save'); if(btn){btn.disabled=true;btn.textContent='Saving…';}
+  var access={}, prods=[], dbsSet={};
+  Object.keys(_apDraft).forEach(function(p){var l=(_apDraft[p]||[]).filter(function(d){return smProdDbs(p).indexOf(d)>-1;});if(l.length){access[p]=l;prods.push(p);l.forEach(function(d){dbsSet[d]=true;});}});
+  var old=(e.perm&&e.perm.config)||{};
+  var config={access:access,products:prods,dashboards:Object.keys(dbsSet),
+    filters:old.filters||{farms:'all',markets:'all',varieties:'all'},tabs:old.tabs||smTabs.slice()};
+  try{
+    var res;
+    if(e.perm){
+      res=await fetch(SB_URL+'/rest/v1/'+DAP+'?id=eq.'+e.perm.id,{method:'PATCH',headers:Object.assign({},sbH(),{'Prefer':'return=minimal'}),
+        body:JSON.stringify({config:config,expires_at:e.expired?null:e.perm.expires_at})});
+    } else {
+      res=await fetch(SB_URL+'/rest/v1/'+DAP,{method:'POST',headers:Object.assign({},sbH(),{'Prefer':'return=minimal'}),
+        body:JSON.stringify({user_id:e.id,role:'viewer',config:config,expires_at:null})});
+    }
+    if(!res.ok){var err=await res.json().catch(function(){return {};});throw new Error(err.message||('HTTP '+res.status));}
+    if(!e.hasHub&&prods.length){
+      var me=(window.__DAL_ACC&&window.__DAL_ACC.userId)||null;
+      await fetch(SB_URL+'/rest/v1/analytics_access',{method:'POST',headers:Object.assign({},sbH(),{'Prefer':'return=minimal'}),
+        body:JSON.stringify({user_id:e.id,granted_by:me,note:'Granted from Access management'})}).catch(function(){});
+    }
+    if(e.u.email&&prods.length){
+      fetch(SB_URL+'/functions/v1/Send-access-request',{method:'POST',headers:{apikey:SB_ANON,'Content-Type':'application/json'},
+        body:JSON.stringify({type:e.perm?'update':'approval',userName:e.name,userEmail:e.u.email,role:(e.perm&&e.perm.role)||'viewer',
+          prodName:prods.join(', ')+' ('+Object.keys(dbsSet).join(', ')+')'})}).catch(function(){});
+    }
+    _apEdit=false; _apDraft=null;
+    await loadPanelUsers();
+  }catch(err){
+    alert('Failed to save: '+err.message);
+    if(btn){btn.disabled=false;btn.textContent='Save changes';}
+  }
+}
+
+// Hub-only user → remove their analytics_access row (they can no longer open the hub)
+async function apRevokeHub(userId,name){
+  if(!confirm('Remove DalOS Analytics hub access for '+name+'?\nThey will no longer be able to open DalOS Analytics.')) return;
+  var row=document.getElementById('arow-'+userId);
+  if(row){row.style.opacity='0.4';row.style.pointerEvents='none';}
+  try{
+    var res=await fetch(SB_URL+'/rest/v1/analytics_access?user_id=eq.'+userId,{method:'DELETE',headers:sbH()});
+    if(res.ok){setTimeout(loadPanelUsers,300);}
+    else{if(row){row.style.opacity='';row.style.pointerEvents='';}alert('Failed to remove access. Try again.');}
+  }catch(e){if(row){row.style.opacity='';row.style.pointerEvents='';}alert('Error: '+e.message);}
 }
 
 // ── PANEL: revoke — deletes from dal_analytics_permissions only ──
