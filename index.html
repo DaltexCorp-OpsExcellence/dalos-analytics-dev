@@ -801,7 +801,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       procurement:{name:'Procurement',parent:'pm',hub:'procurement_hub.html',items:[
         {n:'Main Inventory Tracking',ic:'📊',bg:'#eef2fb',st:'live',href:'inventory_tracking.html',d:'On-hand value, inbound/outbound by category, site, brand and department, movement tiers and drill-through.'}]},
       ops:{name:'Operations',hub:null,items:[
-        {n:'Cooling Room Monitor',ic:'❄️',bg:'#f5f3ff',st:'preview',href:'cooling_room_monitor.html',d:'Cooling room conditions and lot sizes across the packhouse.'}]}
+        {n:'Cooling Room Monitor',ic:'❄️',bg:'#f5f3ff',st:'live',href:'cooling_room_monitor.html',d:'Live bins, lots and days in room per packhouse — by class, size, variety and category, with alerts and transaction history.'}]}
     };
     var PILL={live:['Live','live'],new:['New','new'],soon:['Coming soon','soon'],protected:['Protected','prot'],preview:['Preview','prev']};
 
@@ -956,7 +956,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       <div class="dept-icon" style="background:#f5f3ff"><i class="ti ti-building" style="color:#7c3aed;font-size:20px"></i></div>
       <div style="flex:1;min-width:0"><div class="dept-name">Operations</div><div class="dept-sub">Cooling Room Monitor</div></div>
       <div class="dept-badges">
-        <span class="dept-badge" style="background:#fff7ed;color:#c2410c;border-color:#fed7aa;margin-left:0">Preview</span>
+        <span class="dept-badge" style="background:#f0fdf4;color:#16a34a;border-color:#bbf7d0;margin-left:0">Live</span>
       </div>
     </div>
     <div class="dept-card">
