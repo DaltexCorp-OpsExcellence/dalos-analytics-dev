@@ -161,6 +161,30 @@ tr.clickable:hover td{background:#eef3ff}
 tr.row-empty td{color:var(--text3)}
 .b-empty{background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
 @media(max-width:900px){.fbar .f{flex:1 1 140px}.fbar select,.fbar input{max-width:none;width:100%}.fbar .fend{margin-left:0;width:100%;justify-content:space-between}}
+/* size breakdown */
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg .btn{border:none;border-radius:0;box-shadow:none;padding:5px 10px}
+.szcrop{margin-bottom:20px}.szcrop:last-child{margin-bottom:0}
+.szcrop h4{font-size:12.5px;font-weight:700;color:var(--navy);margin:0 0 10px;display:flex;gap:10px;align-items:baseline}
+.szcrop h4 span{color:var(--text3);font-weight:600;font-size:11px}
+.szbars{display:flex;align-items:flex-end;gap:8px;height:190px;overflow-x:auto;padding:4px 2px 2px}
+.szcol{flex:1 0 38px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px;cursor:pointer;border-radius:6px}
+.szcol:hover .szstack{outline:2px solid var(--orange);outline-offset:1px}
+.szstack{width:100%;max-width:42px;display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden;min-height:2px}
+.szv{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--navy)}
+.szl{font-size:11px;color:var(--text2);font-weight:600;white-space:nowrap}
+.szleg{display:flex;gap:14px;font-size:11px;color:var(--text2);font-weight:600;margin-bottom:12px}
+.szleg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+table.mx{width:auto;min-width:100%}
+table.mx th,table.mx td{padding:7px 9px;white-space:nowrap}
+table.mx th.num,table.mx td.c,table.mx td.t{text-align:right;font-family:var(--mono)}
+table.mx td.c{cursor:pointer;color:var(--navy);font-weight:600;min-width:40px}
+table.mx td.c.z{color:#c3cad8;font-weight:400;cursor:default}
+table.mx td.c:not(.z):hover{outline:2px solid var(--orange);outline-offset:-2px}
+table.mx td.rh{font-weight:600;color:var(--navy);cursor:pointer;position:sticky;left:0;background:var(--white)}
+table.mx td.rh:hover{color:var(--orange)}
+table.mx tr.tot td{font-weight:700;color:var(--navy);background:var(--bg);border-top:1px solid var(--border)}
+table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
 #um-toast{position:fixed;top:64px;right:20px;z-index:450;max-width:320px;background:#fff;border:1px solid #f3d8c5;border-left:4px solid var(--orange);border-radius:12px;box-shadow:0 12px 32px rgba(14,31,61,.18);padding:14px 16px;font-size:12px;color:var(--text2)}
 </style>
 </head>
@@ -262,6 +286,16 @@ tr.row-empty td{color:var(--text3)}
       <div class="p-head"><div class="t" id="chart-t">In room by variety</div><div class="s" style="display:flex;align-items:center;gap:6px"><span id="chart-total"></span><button class="btn" data-m="bins" style="padding:3px 8px">Bins</button><button class="btn" data-m="net" style="padding:3px 8px">Net kg</button></div></div>
       <div class="bars" id="chart"></div>
     </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:20px">
+    <div class="p-head" style="flex-wrap:wrap;gap:10px"><div class="t" id="sz-t">Size breakdown — in room</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="seg"><button class="btn" data-sv="size">By size</button><button class="btn" data-sv="matrix">Size × Variety</button></span>
+        <span class="seg"><button class="btn" data-sm="bins">Bins</button><button class="btn" data-sm="net">Net kg</button></span>
+      </div></div>
+    <div id="sz-body"></div>
+    <div style="font-size:11px;color:var(--text3);margin-top:10px">Grouped by crop (sizes differ per crop). Follows the filters above · click a bar or cell to list those lots below.</div>
   </div>
 
   <div class="panel">
@@ -552,6 +586,7 @@ function render2D(){
    :'<tr><td colspan="6" style="color:var(--text3);text-align:center;padding:18px">No lots at 10+ days 🎉</td></tr>';
 
   drawChart();
+  drawSizes();
 
   // lot table follows the status filter, so emptied lots can be listed too (greyed)
   $('lot-body').innerHTML=VIEW.length?VIEW.slice().sort((a,b)=>(b.days??-1)-(a.days??-1)||(b.last||'').localeCompare(a.last||'')||natSort(a.code,b.code)||natSort(a.size,b.size)).map(l=>{
@@ -576,6 +611,62 @@ function drawChart(){
    :'<div style="color:var(--text3);margin:auto">No bins in the room</div>';
 }
 document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{METRIC=b.dataset.m;drawChart();}));
+
+// ---- size breakdown: By size (stacked 1+2 / class 2) and Size × Variety, per crop ----
+let SZV='size', SZM='bins';
+function drawSizes(){
+  document.querySelectorAll('[data-sv]').forEach(b=>b.classList.toggle('on',b.dataset.sv===SZV));
+  document.querySelectorAll('[data-sm]').forEach(b=>b.classList.toggle('on',b.dataset.sm===SZM));
+  const net=SZM==='net', unit=net?' kg':' bins', val=l=>net?l.net:l.bins;
+  const inRoom=VIEW.filter(l=>l.bins>0), crops=new Map();
+  inRoom.forEach(l=>{const c=l.crop||'—';if(!crops.has(c))crops.set(c,[]);crops.get(c).push(l);});
+  $('sz-t').textContent=(SZV==='matrix'?'Size × Variety':'Size breakdown')+' — in room';
+  if(!crops.size){$('sz-body').innerHTML='<div style="color:var(--text3);text-align:center;padding:18px">No bins in the room</div>';return;}
+  const cropList=[...crops.entries()].sort((a,b)=>b[1].reduce((s,l)=>s+val(l),0)-a[1].reduce((s,l)=>s+val(l),0));
+  let h='';
+  if(SZV==='size'){
+    h+='<div class="szleg">'+(net?'<span><i style="background:#DC6428"></i>Net kg</span>'
+      :'<span><i style="background:#142850"></i>1+2</span><span><i style="background:#16a34a"></i>Class 2</span><span><i style="background:#94a3b8"></i>Other</span>')+'</div>';
+    cropList.forEach(([crop,ls])=>{
+      const g=new Map();
+      ls.forEach(l=>{const s=l.size||'—';const o=g.get(s)||{b12:0,b2:0,oth:0,net:0,bins:0};
+        o.b12+=l.b12;o.b2+=l.b2;o.oth+=Math.max(0,l.bins-l.b12-l.b2);o.net+=l.net;o.bins+=l.bins;g.set(s,o);});
+      const sizes=[...g.keys()].sort(natSort), mx=Math.max(1,...sizes.map(s=>net?g.get(s).net:g.get(s).bins));
+      const tot=ls.reduce((a,l)=>a+val(l),0);
+      h+='<div class="szcrop"><h4>'+esc(crop)+'<span>'+fmt(tot)+unit+' · '+sizes.length+' sizes</span></h4><div class="szbars">'+sizes.map(s=>{
+        const o=g.get(s), v=net?o.net:o.bins, H=v/mx*100;
+        const segs=net?'<div style="flex:1;background:#DC6428"></div>'
+          :[['#142850',o.b12],['#16a34a',o.b2],['#94a3b8',o.oth]].filter(x=>x[1]>0).map(x=>'<div style="flex:'+x[1]+';background:'+x[0]+'"></div>').join('');
+        const tip=esc(crop)+' · size '+esc(s)+': '+fmt(v)+unit+(net?'':' (1+2 '+fmt(o.b12)+', class 2 '+fmt(o.b2)+')');
+        return '<div class="szcol" data-dc="'+esc(crop)+'" data-ds="'+esc(s)+'" title="'+tip+'"><div class="szv">'+fmt(v)+'</div><div class="szstack" style="height:'+H+'%">'+segs+'</div><div class="szl">'+esc(s)+'</div></div>';
+      }).join('')+'</div></div>';
+    });
+  }else{
+    cropList.forEach(([crop,ls])=>{
+      const sizes=[...new Set(ls.map(l=>l.size||'—'))].sort(natSort), vars=[...new Set(ls.map(l=>l.variety||'—'))];
+      const cell=new Map(); ls.forEach(l=>{const k=(l.variety||'—')+'\u0001'+(l.size||'—');cell.set(k,(cell.get(k)||0)+val(l));});
+      const rowT=v=>sizes.reduce((a,s)=>a+(cell.get(v+'\u0001'+s)||0),0), colT=s=>vars.reduce((a,v)=>a+(cell.get(v+'\u0001'+s)||0),0);
+      vars.sort((a,b)=>rowT(b)-rowT(a)||natSort(a,b));
+      const mx=Math.max(1,...cell.values()), tot=ls.reduce((a,l)=>a+val(l),0);
+      h+='<div class="szcrop"><h4>'+esc(crop)+'<span>'+fmt(tot)+unit+' · '+vars.length+' varieties × '+sizes.length+' sizes</span></h4><div style="overflow-x:auto"><table class="mx"><thead><tr><th>Variety / Size →</th>'
+        +sizes.map(s=>'<th class="num">'+esc(s)+'</th>').join('')+'<th class="num">Total</th></tr></thead><tbody>'
+        +vars.map(v=>'<tr><td class="rh" data-dc="'+esc(crop)+'" data-dv="'+esc(v)+'" title="List '+esc(v)+' lots">'+esc(v)+'</td>'+sizes.map(s=>{
+          const x=cell.get(v+'\u0001'+s)||0;
+          return x?'<td class="c" data-dc="'+esc(crop)+'" data-dv="'+esc(v)+'" data-ds="'+esc(s)+'" style="background:rgba(20,40,80,'+(0.06+0.5*x/mx).toFixed(2)+');'+(x/mx>0.6?'color:#fff':'')+'" title="'+esc(v)+' · size '+esc(s)+': '+fmt(x)+unit+'">'+fmt(x)+'</td>':'<td class="c z">·</td>';
+        }).join('')+'<td class="t">'+fmt(rowT(v))+'</td></tr>').join('')
+        +'<tr class="tot"><td>Total</td>'+sizes.map(s=>'<td class="t">'+fmt(colT(s))+'</td>').join('')+'<td class="t">'+fmt(tot)+'</td></tr></tbody></table></div></div>';
+    });
+  }
+  $('sz-body').innerHTML=h;
+  $('sz-body').querySelectorAll('[data-dc]').forEach(el=>el.addEventListener('click',()=>drill(el.dataset.dc,el.dataset.dv||'',el.dataset.ds||'')));
+}
+function drill(crop,variety,size){
+  F.crop=crop==='—'?'':crop;F.variety=variety==='—'?'':variety;F.size=size==='—'?'':size;
+  applyFilters();
+  $('lot-t').scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.querySelectorAll('[data-sv]').forEach(b=>b.addEventListener('click',()=>{SZV=b.dataset.sv;drawSizes();}));
+document.querySelectorAll('[data-sm]').forEach(b=>b.addEventListener('click',()=>{SZM=b.dataset.sm;drawSizes();}));
 
 // ================= 3D ROOM =================
 const C={over:{t:"#f06a6a",a:"#e02424",b:"#b81b1b",x:"#7f1d1d"},
