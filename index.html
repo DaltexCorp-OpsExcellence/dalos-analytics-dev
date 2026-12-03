@@ -541,7 +541,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
   </div>
   <div class="topbar-right">
     <span class="staging-badge" id="dalStgBadge" style="display:none"><span class="staging-dot"></span>Staging</span><script>if(location.pathname.indexOf("/dalos-analytics-dev/")===0){var _b=document.getElementById("dalStgBadge");if(_b)_b.style.display="inline-flex";}</script>
-    <div class="topbar-badge"><i class="ti ti-circle-dot" style="font-size:10px"></i> Season 2025/26</div>
+    <div class="topbar-badge"><i class="ti ti-circle-dot" style="font-size:10px"></i> Season 2026/27</div>
     <a id="usage-logs-btn" class="manage-access-btn" href="logs.html" title="Dashboard usage logs" style="display:none;text-decoration:none"><i class="ti ti-chart-histogram" style="font-size:13px"></i>Usage Logs</a>
     <script>
       /* Reveal the Usage Logs button only for the owner. Authoritative check via
@@ -576,7 +576,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       <div class="hstat"><div class="hstat-val" id="h-live-products">5</div><div class="hstat-lbl">Live Products</div></div>
       <div class="hstat"><div class="hstat-val">4</div><div class="hstat-lbl">Products Planned</div></div>
       <div class="hstat"><div class="hstat-val" id="h-nw-top">—</div><div class="hstat-lbl">Season NW</div></div>
-      <div class="hstat"><div class="hstat-val">2025/26</div><div class="hstat-lbl">Active Season</div></div>
+      <div class="hstat"><div class="hstat-val">2026/27</div><div class="hstat-lbl">Active Season</div></div>
     </div>
   </div>
 </div>
@@ -2221,6 +2221,18 @@ updateDate();
   }
 
   function H(){var tok=getToken();return {'apikey':SB_KEY,'Authorization':'Bearer '+tok,'Range':'0-99999'};}
+  /* 2026-12-03 (Tarek): hero Season NW = all products, active season 2026/27, from shipments_v2 (RPC get_shipment_v2_season_nw, total only).
+     The Grapes card below keeps its own 2025/26 figures (SID). */
+  var HERO_SID='3681f50e-8feb-4039-82b0-e1ee10cc4b81';
+  (async function heroNw(){
+    var el=document.getElementById('h-nw-top');
+    try{
+      var r=await fetch(SB_URL+'/rest/v1/rpc/get_shipment_v2_season_nw',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({p_season:HERO_SID})});
+      if(!r.ok)throw new Error(r.status);
+      var nw=Number(await r.json())||0;
+      if(el)el.textContent=nw>=1000?(nw/1000).toFixed(1)+'kT':nw.toFixed(1)+' T';
+    }catch(e){if(el)el.textContent='—';}
+  })();
   function set(id,v){var e=document.getElementById(id);if(e)e.textContent=v;}
   function num(v){var n=parseFloat(v);return isNaN(n)?0:n;}
 
@@ -2238,7 +2250,6 @@ updateDate();
         var topV=Object.entries(vars).sort((a,b)=>b[1]-a[1])[0];
         const wks=[...new Set(rows.map(r=>r.shipping_week).filter(Boolean))].sort((a,b)=>a-b);
         var nwTxt = nw>=1000?(nw/1000).toFixed(1)+'kT':nw.toFixed(1)+' T';
-        set('h-nw-top', nwTxt);
         set('h-nw2', nwTxt);
         set('h-ctr', ctrs);
         set('h-mkt', topM?topM[0]+' '+Math.round(topM[1]/nw*100)+'%':'—');
