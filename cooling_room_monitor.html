@@ -178,7 +178,7 @@ tr.clickable:hover td{background:#eef3ff}
     <div class="hstat"><div class="v" id="k-net">–</div><div class="l">Net weight in room (kg)</div></div>
     <div class="hstat"><div class="v alert" id="k-over">–</div><div class="l">Over 10 days</div></div>
     <div class="hstat"><div class="v" id="k-avg">–</div><div class="l">Avg days in room</div></div>
-    <div class="hstat"><div class="v cls" id="k-c1">–</div><div class="l">Class 1 shipped (bins)</div></div>
+    <div class="hstat"><div class="v cls" id="k-c2">–</div><div class="l">Class 2 in room (bins)</div></div>
   </div>
 </div></div>
 
@@ -211,10 +211,10 @@ tr.clickable:hover td{background:#eef3ff}
       </div>
       <div class="panel"><div class="p-head"><div class="t">Class — bins in room</div><div class="s">class 1+2 per bin</div></div>
         <div class="sum">
-          <div class="sumc"><div class="n" id="c-unsorted">–</div><div class="l">Unsorted (1+2)</div></div>
+          <div class="sumc"><div class="n" id="c-12">–</div><div class="l">1+2 in room</div></div>
           <div class="sumc"><div class="n" style="color:#15803d" id="c-c2">–</div><div class="l">Class 2 in room</div></div>
         </div>
-        <div class="kv" style="margin-top:4px"><span class="k">Class 1 shipped out</span><span class="v" id="c-c1out" style="color:#1d4ed8">–</span></div>
+        <div class="kv" id="c-c1-row" style="margin-top:4px;display:none"><span class="k">Class 1 in room</span><span class="v" id="c-c1" style="color:#1d4ed8">–</span></div>
       </div>
       <div class="panel" id="detail"><div class="p-head"><div class="t">Lot details</div></div>
         <div class="empty">Hover a crate stack for a quick summary, or click it (or any table row) for full transaction history.</div>
@@ -239,7 +239,7 @@ tr.clickable:hover td{background:#eef3ff}
     <div class="scrollx"><table><thead><tr>
       <th>Lot Code</th><th>Lot No</th><th>Crop</th><th>Variety</th><th>Size</th>
       <th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">First entry</th><th class="num">Days</th>
-      <th class="num">Cls 2 in</th><th class="num">Cls 1 out</th><th>Status</th>
+      <th class="num">1+2</th><th class="num">Cls 2</th><th>Status</th>
     </tr></thead><tbody id="lot-body"></tbody></table></div>
   </div>
 
@@ -418,16 +418,21 @@ function lotNo(v){
   if(/GMT[+-]\d{4}/.test(s)){const d=new Date(s);if(!isNaN(d))return d.getDate()+'-'+(d.getMonth()+1);}
   return s;
 }
+// class as typed in the sheet -> balance bucket ("1+2", "1", "2", or the raw text for anything else)
+function clsKey(c){const s=String(c==null?'':c).replace(/\s+/g,'').toLowerCase();
+  if(s==='1+2'||s==='2+1')return '1+2'; if(s==='1'||s==='2')return s; return s||'(blank)';}
 function buildLots(rows){
   const m=new Map();
   for(const r of rows){
     const k=r.packhouse+'|'+r.lot_id+'|'+(r.size||'');
     let l=m.get(k);
     if(!l){l={key:k,ph:r.packhouse,id:r.lot_id,code:r.lot_code||(r.packhouse+'_'+r.lot_id),size:r.size||'–',crop:null,variety:null,nos:new Set(),
-              tin:0,tout:0,netIn:0,netOut:0,c1Out:0,c2In:0,first:null,last:null,moves:[]};m.set(k,l);}
+              tin:0,tout:0,netIn:0,netOut:0,cls:{},first:null,last:null,moves:[]};m.set(k,l);}
     const b=+r.bins||0, w=r.net_weight_kg==null?0:+r.net_weight_kg;
-    if(r.movement_type==='IN'){l.tin+=b;l.netIn+=w;if(String(r.class).trim()==='2')l.c2In+=b;}
-    else {l.tout+=b;l.netOut+=w;if(String(r.class).trim()==='1')l.c1Out+=b;}
+    // per-class balance: every IN adds to its class, every OUT subtracts from it (either direction)
+    const ck=clsKey(r.class);
+    if(r.movement_type==='IN'){l.tin+=b;l.netIn+=w;l.cls[ck]=(l.cls[ck]||0)+b;}
+    else {l.tout+=b;l.netOut+=w;l.cls[ck]=(l.cls[ck]||0)-b;}
     if(r.movement_date){if(!l.first||r.movement_date<l.first)l.first=r.movement_date;if(!l.last||r.movement_date>l.last)l.last=r.movement_date;}
     // show the master-list name when the sheet spelling is mapped, else the raw sheet text
     const pc=r.product_id&&PROD_BY[r.product_id], vc=r.variety_id&&VAR_BY[r.variety_id];
@@ -438,7 +443,7 @@ function buildLots(rows){
   return [...m.values()].map(l=>{
     l.bins=l.tin-l.tout; l.net=l.netIn-l.netOut;
     l.days=(l.bins>0&&l.first)?dayDiff(TODAY,l.first):null;
-    l.unsorted=Math.max(0,l.bins-l.c2In);
+    l.b12=l.cls['1+2']||0; l.b2=l.cls['2']||0; l.b1=l.cls['1']||0;
     l.no=[...l.nos].join(', ')||'–';
     l.crop=l.crop||'–'; l.variety=l.variety||'–';
     return l;
@@ -450,12 +455,13 @@ function render2D(){
   const totBins=inRoom.reduce((a,l)=>a+l.bins,0), totNet=inRoom.reduce((a,l)=>a+l.net,0);
   const over=inRoom.filter(l=>l.days>=10), warn=inRoom.filter(l=>l.days>=7&&l.days<10);
   const avg=inRoom.length?(inRoom.reduce((a,l)=>a+l.days,0)/inRoom.length).toFixed(1):'–';
-  const totC1=LOTS.reduce((a,l)=>a+l.c1Out,0), totC2=inRoom.reduce((a,l)=>a+l.c2In,0), totUns=inRoom.reduce((a,l)=>a+l.unsorted,0);
+  const tot12=inRoom.reduce((a,l)=>a+l.b12,0), totC2=inRoom.reduce((a,l)=>a+l.b2,0), totC1=inRoom.reduce((a,l)=>a+l.b1,0);
   $('k-lots').textContent=inRoom.length;$('k-bins').textContent=fmt(totBins);$('k-net').textContent=fmt(totNet);
-  $('k-over').textContent=over.length;$('k-avg').textContent=avg;$('k-c1').textContent=fmt(totC1);
+  $('k-over').textContent=over.length;$('k-avg').textContent=avg;$('k-c2').textContent=fmt(totC2);
   $('s-lots').textContent=inRoom.length;$('s-bins').textContent=fmt(totBins);$('s-over').textContent=over.length;$('s-warn').textContent=warn.length;
   $('s-net').textContent=fmt(totNet)+' kg';$('s-netover').textContent=fmt(over.reduce((a,l)=>a+l.net,0))+' kg';
-  $('c-unsorted').textContent=fmt(totUns);$('c-c2').textContent=fmt(totC2);$('c-c1out').textContent=fmt(totC1);
+  $('c-12').textContent=fmt(tot12);$('c-c2').textContent=fmt(totC2);
+  $('c-c1').textContent=fmt(totC1); $('c-c1-row').style.display=LOTS.some(l=>'1' in l.cls)?'':'none';  // class 1 only if the sheet uses it
 
   $('alert-count').textContent=over.length+' lots · '+fmt(over.reduce((a,l)=>a+l.bins,0))+' bins · act now';
   $('alert-body').innerHTML=over.length?over.slice().sort((a,b)=>b.days-a.days).map(l=>
@@ -466,7 +472,7 @@ function render2D(){
 
   $('lot-body').innerHTML=inRoom.length?inRoom.slice().sort((a,b)=>b.days-a.days||a.code.localeCompare(b.code)).map(l=>{
    const s=stat(l.days);
-   return '<tr class="clickable'+(s==='over'?' row-over':'')+'" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td class="mono">'+esc(l.no)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">'+l.days+'</td><td class="num" style="color:#15803d">'+fmt(l.c2In)+'</td><td class="num" style="color:#1d4ed8">'+fmt(l.c1Out)+'</td><td><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span></td></tr>';
+   return '<tr class="clickable'+(s==='over'?' row-over':'')+'" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td class="mono">'+esc(l.no)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">'+l.days+'</td><td class="num">'+fmt(l.b12)+'</td><td class="num" style="color:#15803d">'+fmt(l.b2)+'</td><td><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span></td></tr>';
   }).join(''):'<tr><td colspan="12" style="color:var(--text3);text-align:center;padding:18px">No bins in the room right now.</td></tr>';
   document.querySelectorAll('tr.clickable').forEach(tr=>tr.addEventListener('click',()=>selectLot(+tr.dataset.i,true)));
 }
@@ -598,8 +604,9 @@ function showDetail(lot){const s=stat(lot.days),i=IDX[lot.key];
     kv('Status',lot.bins>0?'<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>':'Emptied')+
     kv('Variety',esc(lot.variety))+kv('Size',esc(lot.size))+kv('Lot No',esc(lot.no))+
     kv('Bins in room',fmt(lot.bins))+kv('Net weight',fmt(lot.net)+' kg')+
-    kv('Class 2 in room','<span style="color:#15803d">'+fmt(lot.c2In)+'</span>')+
-    kv('Class 1 shipped','<span style="color:#1d4ed8">'+fmt(lot.c1Out)+'</span>')+
+    kv('1+2 in room',fmt(lot.b12))+
+    kv('Class 2 in room','<span style="color:#15803d">'+fmt(lot.b2)+'</span>')+
+    ('1' in lot.cls?kv('Class 1 in room','<span style="color:#1d4ed8">'+fmt(lot.b1)+'</span>'):'')+
     kv('First entry',dstr(lot.first))+kv('Days in room',lot.days==null?'–':lot.days)+
     '<button class="btn" style="width:100%;margin-top:12px;background:var(--navy);color:#fff;border-color:var(--navy)" onclick="selectLot('+i+',true)">View transactions ▸</button>';}
 
@@ -616,8 +623,8 @@ function openTx(i){
         '<div class="mcell"><div class="n">'+fmt(l.net)+'</div><div class="l">Net weight (kg)</div></div>'+
         '<div class="mcell"><div class="n" style="color:'+sc+'">'+(l.days==null?'–':l.days)+'</div><div class="l">Days in room</div></div>'+
         '<div class="mcell"><div class="n">'+dstr(l.first)+'</div><div class="l">First entry</div></div>'+
-        '<div class="mcell"><div class="n" style="color:#1d4ed8">'+fmt(l.c1Out)+'</div><div class="l">Class 1 shipped</div></div>'+
-        '<div class="mcell"><div class="n" style="color:#15803d">'+fmt(l.c2In)+'</div><div class="l">Class 2 in room</div></div>'+
+        '<div class="mcell"><div class="n">'+fmt(l.b12)+'</div><div class="l">1+2 in room</div></div>'+
+        '<div class="mcell"><div class="n" style="color:#15803d">'+fmt(l.b2)+'</div><div class="l">Class 2 in room</div></div>'+
       '</div>'+
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px"><span class="msec">Transaction history</span>'+(l.bins>0?'<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>':'<span class="badge">Emptied</span>')+'</div>'+
       '<div class="scrollx"><table><thead><tr><th>Date</th><th>Movement</th><th>Class</th><th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">Bal. bins</th><th class="num">Bal. kg</th><th>Note</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
