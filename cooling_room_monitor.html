@@ -303,7 +303,7 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
     <div class="scrollx"><table><thead><tr>
       <th>Lot Code</th><th>Lot No</th><th>Crop</th><th>Variety</th><th>Size</th>
       <th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">First entry</th><th class="num">Days</th>
-      <th class="num">1+2</th><th class="num">Cls 2</th><th>Status</th>
+      <th class="num">1+2</th><th class="num">Cls 1</th><th class="num">Cls 2</th><th>Status</th>
     </tr></thead><tbody id="lot-body"></tbody></table></div>
   </div>
 
@@ -590,10 +590,10 @@ function render2D(){
 
   // lot table follows the status filter, so emptied lots can be listed too (greyed)
   $('lot-body').innerHTML=VIEW.length?VIEW.slice().sort((a,b)=>(b.days??-1)-(a.days??-1)||(b.last||'').localeCompare(a.last||'')||natSort(a.code,b.code)||natSort(a.size,b.size)).map(l=>{
-   if(l.bins<=0) return '<tr class="clickable row-empty" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td class="mono">'+esc(l.no)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">0</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">–</td><td class="num">'+fmt(l.b12)+'</td><td class="num">'+fmt(l.b2)+'</td><td><span class="badge b-empty">Emptied '+dstr(l.last)+'</span></td></tr>';
+   if(l.bins<=0) return '<tr class="clickable row-empty" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td class="mono">'+esc(l.no)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">0</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">–</td><td class="num">'+fmt(l.b12)+'</td><td class="num">'+fmt(l.b1)+'</td><td class="num">'+fmt(l.b2)+'</td><td><span class="badge b-empty">Emptied '+dstr(l.last)+'</span></td></tr>';
    const s=stat(l.days);
-   return '<tr class="clickable'+(s==='over'?' row-over':'')+'" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td class="mono">'+esc(l.no)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">'+l.days+'</td><td class="num">'+fmt(l.b12)+'</td><td class="num" style="color:#15803d">'+fmt(l.b2)+'</td><td><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span></td></tr>';
-  }).join(''):'<tr><td colspan="12" style="color:var(--text3);text-align:center;padding:18px">'+(LOTS.length?'No lots match these filters.':'No bins in the room right now.')+'</td></tr>';
+   return '<tr class="clickable'+(s==='over'?' row-over':'')+'" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td class="mono">'+esc(l.no)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">'+l.days+'</td><td class="num">'+fmt(l.b12)+'</td><td class="num" style="color:#2563EB">'+fmt(l.b1)+'</td><td class="num" style="color:#15803d">'+fmt(l.b2)+'</td><td><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span></td></tr>';
+  }).join(''):'<tr><td colspan="13" style="color:var(--text3);text-align:center;padding:18px">'+(LOTS.length?'No lots match these filters.':'No bins in the room right now.')+'</td></tr>';
   document.querySelectorAll('tr.clickable').forEach(tr=>tr.addEventListener('click',()=>selectLot(+tr.dataset.i,true)));
 }
 
@@ -626,18 +626,18 @@ function drawSizes(){
   let h='';
   if(SZV==='size'){
     h+='<div class="szleg">'+(net?'<span><i style="background:#DC6428"></i>Net kg</span>'
-      :'<span><i style="background:#142850"></i>1+2</span><span><i style="background:#16a34a"></i>Class 2</span><span><i style="background:#94a3b8"></i>Other</span>')+'</div>';
+      :'<span><i style="background:#142850"></i>1+2</span><span><i style="background:#2563EB"></i>Class 1</span><span><i style="background:#16a34a"></i>Class 2</span>'+(inRoom.some(l=>l.bins-l.b12-l.b1-l.b2>0)?'<span><i style="background:#94a3b8"></i>Other</span>':''))+'</div>';
     cropList.forEach(([crop,ls])=>{
       const g=new Map();
-      ls.forEach(l=>{const s=l.size||'—';const o=g.get(s)||{b12:0,b2:0,oth:0,net:0,bins:0};
-        o.b12+=l.b12;o.b2+=l.b2;o.oth+=Math.max(0,l.bins-l.b12-l.b2);o.net+=l.net;o.bins+=l.bins;g.set(s,o);});
+      ls.forEach(l=>{const s=l.size||'—';const o=g.get(s)||{b12:0,b1:0,b2:0,oth:0,net:0,bins:0};
+        o.b12+=l.b12;o.b1+=l.b1;o.b2+=l.b2;o.oth+=Math.max(0,l.bins-l.b12-l.b1-l.b2);o.net+=l.net;o.bins+=l.bins;g.set(s,o);});
       const sizes=[...g.keys()].sort(natSort), mx=Math.max(1,...sizes.map(s=>net?g.get(s).net:g.get(s).bins));
       const tot=ls.reduce((a,l)=>a+val(l),0);
       h+='<div class="szcrop"><h4>'+esc(crop)+'<span>'+fmt(tot)+unit+' · '+sizes.length+' sizes</span></h4><div class="szbars">'+sizes.map(s=>{
         const o=g.get(s), v=net?o.net:o.bins, H=v/mx*100;
         const segs=net?'<div style="flex:1;background:#DC6428"></div>'
-          :[['#142850',o.b12],['#16a34a',o.b2],['#94a3b8',o.oth]].filter(x=>x[1]>0).map(x=>'<div style="flex:'+x[1]+';background:'+x[0]+'"></div>').join('');
-        const tip=esc(crop)+' · size '+esc(s)+': '+fmt(v)+unit+(net?'':' (1+2 '+fmt(o.b12)+', class 2 '+fmt(o.b2)+')');
+          :[['#142850',o.b12],['#2563EB',o.b1],['#16a34a',o.b2],['#94a3b8',o.oth]].filter(x=>x[1]>0).map(x=>'<div style="flex:'+x[1]+';background:'+x[0]+'"></div>').join('');
+        const tip=esc(crop)+' · size '+esc(s)+': '+fmt(v)+unit+(net?'':' (1+2 '+fmt(o.b12)+', class 1 '+fmt(o.b1)+', class 2 '+fmt(o.b2)+')');
         return '<div class="szcol" data-dc="'+esc(crop)+'" data-ds="'+esc(s)+'" title="'+tip+'"><div class="szv">'+fmt(v)+'</div><div class="szstack" style="height:'+H+'%">'+segs+'</div><div class="szl">'+esc(s)+'</div></div>';
       }).join('')+'</div></div>';
     });
