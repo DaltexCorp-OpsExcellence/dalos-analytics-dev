@@ -712,7 +712,7 @@ function openTx(i){
         '<div class="mcell"><div class="n" style="color:#15803d">'+fmt(l.b2)+'</div><div class="l">Class 2 in room</div></div>'+
       '</div>'+
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px"><span class="msec">Transaction history</span>'+(l.bins>0?'<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>':'<span class="badge">Emptied</span>')+'</div>'+
-      '<div class="scrollx"><table><thead><tr><th>Date</th><th>Movement</th><th>Class</th><th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">Bal. bins</th><th class="num">Bal. kg</th><th>Note</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      '<div class="scrollx"><table><thead><tr><th>Date</th><th>Movement</th><th>Class</th><th class="num">Bins</th><th class="num">Net (kg)</th><th class="num" title="Bins of this lot still in the room after this movement">Bins in room</th><th class="num" title="Net kg of this lot still in the room after this movement">Kg in room</th><th>Note</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
       '<div style="font-size:11px;color:var(--text3);margin-top:12px;line-height:1.55">Days in room count from the <b>first entry</b> and do <b>not</b> reset when class 2 returns after sorting. Net weight = average weight per bin × bins, from the packhouse sheet.</div>'+
     '</div>';
   $('ov').classList.add('on');
