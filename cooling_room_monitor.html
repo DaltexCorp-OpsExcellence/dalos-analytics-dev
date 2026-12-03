@@ -147,6 +147,20 @@ tr.clickable:hover td{background:#eef3ff}
 .um-acts select{font-family:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:7px;color:var(--navy);max-width:220px}
 .btn.pri{background:var(--orange);color:#fff;border-color:var(--orange)}
 .btn:disabled{opacity:.5;cursor:wait}
+/* filter bar */
+.fbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin-bottom:20px}
+.fbar .f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fbar label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)}
+.fbar select,.fbar input{font-family:inherit;font-size:12.5px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--navy);min-width:112px;max-width:180px}
+.fbar input[type=date]{min-width:128px}
+.fbar .on{border-color:var(--orange);box-shadow:0 0 0 2px rgba(220,100,40,.15)}
+.fbar .fend{margin-left:auto;display:flex;align-items:center;gap:10px}
+.fcount{font-size:12px;color:var(--text2);white-space:nowrap}
+.fcount b{color:var(--navy);font-family:var(--mono)}
+.world .stack.fout .face{opacity:.1}
+tr.row-empty td{color:var(--text3)}
+.b-empty{background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
+@media(max-width:900px){.fbar .f{flex:1 1 140px}.fbar select,.fbar input{max-width:none;width:100%}.fbar .fend{margin-left:0;width:100%;justify-content:space-between}}
 #um-toast{position:fixed;top:64px;right:20px;z-index:450;max-width:320px;background:#fff;border:1px solid #f3d8c5;border-left:4px solid var(--orange);border-radius:12px;box-shadow:0 12px 32px rgba(14,31,61,.18);padding:14px 16px;font-size:12px;color:var(--text2)}
 </style>
 </head>
@@ -163,7 +177,6 @@ tr.clickable:hover td{background:#eef3ff}
   </div>
   <div class="tb-right">
     <span class="cr-badge" id="um-badge" style="display:none;cursor:pointer" onclick="showUnmapped()" title="Crop / variety names from the sheet that aren't mapped to the products list"></span>
-    <select id="ph-sel" class="cr-badge" style="cursor:pointer;font-family:inherit" title="Packhouse"><option value="">All packhouses</option></select>
     <span class="cr-badge" id="sync-badge" title="Last sync from the packhouse sheet"><i class="ti ti-refresh" style="font-size:11px"></i> <span id="sync-t">loading…</span></span>
   </div>
 </div>
@@ -183,6 +196,23 @@ tr.clickable:hover td{background:#eef3ff}
 </div></div>
 
 <div class="wrap">
+
+  <div class="panel fbar" id="fbar">
+    <div class="f"><label for="f-ph">Packhouse</label><select id="f-ph" data-f="ph"></select></div>
+    <div class="f"><label for="f-crop">Crop</label><select id="f-crop" data-f="crop"></select></div>
+    <div class="f"><label for="f-variety">Variety</label><select id="f-variety" data-f="variety"></select></div>
+    <div class="f"><label for="f-size">Size</label><select id="f-size" data-f="size"></select></div>
+    <div class="f"><label for="f-cls">Class</label><select id="f-cls" data-f="cls"></select></div>
+    <div class="f"><label for="f-status">Status</label><select id="f-status" data-f="status">
+      <option value="room">In room (all)</option><option value="ok">OK (under 7 days)</option><option value="warn">7–9 days</option>
+      <option value="over">Over 10 days</option><option value="empty">Emptied</option><option value="all">All lots</option></select></div>
+    <div class="f"><label for="f-type">Type</label><select id="f-type" data-f="type" title="Lots that had this movement (in the date range, if set)">
+      <option value="">Any</option><option value="IN">Had IN</option><option value="OUT">Had OUT</option></select></div>
+    <div class="f"><label for="f-from">Moved from</label><input type="date" id="f-from" data-f="from"></div>
+    <div class="f"><label for="f-to">to</label><input type="date" id="f-to" data-f="to"></div>
+    <div class="f"><label for="f-q">Search</label><input type="search" id="f-q" data-f="q" placeholder="Lot code / Lot No"></div>
+    <div class="fend"><span class="fcount" id="f-count"></span><button class="btn" id="f-reset">Reset</button></div>
+  </div>
 
   <div class="sec-h" id="room-h">3D storage view</div>
   <div class="gmain">
@@ -235,7 +265,7 @@ tr.clickable:hover td{background:#eef3ff}
   </div>
 
   <div class="panel">
-    <div class="p-head"><div class="t">Lot status — all lots in room</div><div class="s">days from first entry · click a row for transactions</div></div>
+    <div class="p-head"><div class="t" id="lot-t">Lot status — all lots in room</div><div class="s">days from first entry · click a row for transactions</div></div>
     <div class="scrollx"><table><thead><tr>
       <th>Lot Code</th><th>Lot No</th><th>Crop</th><th>Variety</th><th>Size</th>
       <th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">First entry</th><th class="num">Days</th>
@@ -394,8 +424,8 @@ async function afterMapping(){
   if(!r.ok) throw new Error('Saved, but re-linking rows failed: '+(await r.text()).slice(0,160));
   await loadRefs(); ROWS=await loadMovements();
   UNMAPPED=findUnmapped(ROWS);
-  LOTS=buildLots(PH?ROWS.filter(x=>x.packhouse===PH):ROWS); IDX={}; LOTS.forEach((l,i)=>IDX[l.key]=i);
-  render2D(); updateUnmappedBadge(false); renderUnmapped();
+  LOTS=buildLots(ROWS); IDX={}; LOTS.forEach((l,i)=>IDX[l.key]=i);
+  applyFilters(); updateUnmappedBadge(false); renderUnmapped();
 }
 
 async function loadMovements(){
@@ -450,8 +480,61 @@ function buildLots(rows){
   });
 }
 
+// ===== filters =====
+// Lot-level: packhouse, crop, variety, size, status, search. Class = lots that still hold
+// bins of that class (emptied lots: that ever had it). Type + date range = lots that had an
+// IN / OUT movement in that period; their balances stay the real totals.
+const F0={ph:'',crop:'',variety:'',size:'',cls:'',status:'room',type:'',from:'',to:'',q:''};
+let F=Object.assign({},F0,{ph:PH}), VIEW=[];
+const STATUS_OF=l=>l.bins>0?stat(l.days):'empty';
+function lotMatch(l,skip){
+  if(skip!=='ph'&&F.ph&&l.ph!==F.ph)return false;
+  if(skip!=='crop'&&F.crop&&l.crop!==F.crop)return false;
+  if(skip!=='variety'&&F.variety&&l.variety!==F.variety)return false;
+  if(skip!=='size'&&F.size&&l.size!==F.size)return false;
+  if(skip!=='cls'&&F.cls&&!(l.bins>0?(l.cls[F.cls]||0)>0:(F.cls in l.cls)))return false;
+  if(skip!=='status'){const s=STATUS_OF(l);
+    if(F.status==='room'&&s==='empty')return false;
+    if(!['room','all'].includes(F.status)&&s!==F.status)return false;}
+  if(skip!=='type'&&(F.type||F.from||F.to)&&!l.moves.some(m=>(!F.type||m.t===F.type)&&(!F.from||(m.d&&m.d>=F.from))&&(!F.to||(m.d&&m.d<=F.to))))return false;
+  if(skip!=='q'&&F.q){const q=F.q.toLowerCase();if(!(l.code.toLowerCase().includes(q)||l.no.toLowerCase().includes(q)))return false;}
+  return true;
+}
+const natSort=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
+function fillSelect(id,field,allLabel,vals,labelOf){
+  const el=$(id), cur=F[field];
+  if(cur&&!vals.includes(cur))vals.push(cur);           // keep the current pick even if nothing matches now
+  el.innerHTML='<option value="">'+allLabel+'</option>'+vals.map(v=>'<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(labelOf?labelOf(v):v)+'</option>').join('');
+}
+function buildFilterOptions(){
+  const opt=f=>LOTS.filter(l=>lotMatch(l,f));
+  fillSelect('f-ph','ph','All packhouses',[...new Set(opt('ph').map(l=>l.ph))].sort(natSort));
+  fillSelect('f-crop','crop','All crops',[...new Set(opt('crop').map(l=>l.crop))].sort(natSort));
+  fillSelect('f-variety','variety','All varieties',[...new Set(opt('variety').map(l=>l.variety))].sort(natSort));
+  fillSelect('f-size','size','All sizes',[...new Set(opt('size').map(l=>l.size))].sort(natSort));
+  const cl=new Set(); opt('cls').forEach(l=>Object.keys(l.cls).forEach(k=>{if(l.bins>0?l.cls[k]>0:true)cl.add(k);}));
+  fillSelect('f-cls','cls','All classes',[...cl].sort(natSort),k=>k==='1+2'?'1+2':k==='1'||k==='2'?'Class '+k:k);
+  $('f-status').value=F.status; $('f-type').value=F.type; $('f-from').value=F.from; $('f-to').value=F.to; $('f-q').value=F.q;
+  document.querySelectorAll('#fbar [data-f]').forEach(el=>el.classList.toggle('on',F[el.dataset.f]!==F0[el.dataset.f]&&!(el.dataset.f==='ph'&&!F.ph)));
+}
+function applyFilters(){
+  VIEW=LOTS.filter(l=>lotMatch(l));
+  buildFilterOptions();
+  const nRoom=LOTS.filter(l=>l.bins>0&&(!F.ph||l.ph===F.ph)).length;
+  $('f-count').innerHTML='Showing <b>'+VIEW.length+'</b> lot'+(VIEW.length===1?'':'s')+(F.status==='room'?' of <b>'+nRoom+'</b> in room':'');
+  $('room-h').textContent='3D storage view — '+(F.ph||(new Set(LOTS.map(l=>l.ph)).size===1?LOTS[0].ph:'all packhouses'));
+  const ST={room:'all lots in room',ok:'OK lots',warn:'lots at 7–9 days',over:'lots over 10 days',empty:'emptied lots',all:'all lots'};
+  $('lot-t').textContent='Lot status — '+ST[F.status];
+  render2D();
+  const vis=new Set(VIEW.map(l=>IDX[l.key]));                   // 3D: fade the stacks the filters hide
+  stacks.forEach((st,i)=>st&&st.classList.toggle('fout',!vis.has(i)));
+  try{const u=new URL(location.href);if(F.ph)u.searchParams.set('ph',F.ph);else u.searchParams.delete('ph');history.replaceState(null,'',u);}catch(_){}
+}
+document.querySelectorAll('#fbar [data-f]').forEach(el=>el.addEventListener(el.tagName==='INPUT'&&el.type==='search'?'input':'change',()=>{F[el.dataset.f]=el.value;applyFilters();}));
+$('f-reset').addEventListener('click',()=>{F=Object.assign({},F0);applyFilters();});
+
 function render2D(){
-  const inRoom=LOTS.filter(l=>l.bins>0);
+  const inRoom=VIEW.filter(l=>l.bins>0);
   const totBins=inRoom.reduce((a,l)=>a+l.bins,0), totNet=inRoom.reduce((a,l)=>a+l.net,0);
   const over=inRoom.filter(l=>l.days>=10), warn=inRoom.filter(l=>l.days>=7&&l.days<10);
   const avg=inRoom.length?(inRoom.reduce((a,l)=>a+l.days,0)/inRoom.length).toFixed(1):'–';
@@ -461,7 +544,7 @@ function render2D(){
   $('s-lots').textContent=inRoom.length;$('s-bins').textContent=fmt(totBins);$('s-over').textContent=over.length;$('s-warn').textContent=warn.length;
   $('s-net').textContent=fmt(totNet)+' kg';$('s-netover').textContent=fmt(over.reduce((a,l)=>a+l.net,0))+' kg';
   $('c-12').textContent=fmt(tot12);$('c-c2').textContent=fmt(totC2);
-  $('c-c1').textContent=fmt(totC1); $('c-c1-row').style.display=LOTS.some(l=>'1' in l.cls)?'':'none';  // class 1 only if the sheet uses it
+  $('c-c1').textContent=fmt(totC1); $('c-c1-row').style.display=VIEW.some(l=>'1' in l.cls)?'':'none';  // class 1 only if the sheet uses it
 
   $('alert-count').textContent=over.length+' lots · '+fmt(over.reduce((a,l)=>a+l.bins,0))+' bins · act now';
   $('alert-body').innerHTML=over.length?over.slice().sort((a,b)=>b.days-a.days).map(l=>
@@ -470,17 +553,19 @@ function render2D(){
 
   drawChart();
 
-  $('lot-body').innerHTML=inRoom.length?inRoom.slice().sort((a,b)=>b.days-a.days||a.code.localeCompare(b.code)).map(l=>{
+  // lot table follows the status filter, so emptied lots can be listed too (greyed)
+  $('lot-body').innerHTML=VIEW.length?VIEW.slice().sort((a,b)=>(b.days??-1)-(a.days??-1)||(b.last||'').localeCompare(a.last||'')||natSort(a.code,b.code)||natSort(a.size,b.size)).map(l=>{
+   if(l.bins<=0) return '<tr class="clickable row-empty" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td class="mono">'+esc(l.no)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">0</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">–</td><td class="num">'+fmt(l.b12)+'</td><td class="num">'+fmt(l.b2)+'</td><td><span class="badge b-empty">Emptied '+dstr(l.last)+'</span></td></tr>';
    const s=stat(l.days);
    return '<tr class="clickable'+(s==='over'?' row-over':'')+'" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td class="mono">'+esc(l.no)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">'+l.days+'</td><td class="num">'+fmt(l.b12)+'</td><td class="num" style="color:#15803d">'+fmt(l.b2)+'</td><td><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span></td></tr>';
-  }).join(''):'<tr><td colspan="12" style="color:var(--text3);text-align:center;padding:18px">No bins in the room right now.</td></tr>';
+  }).join(''):'<tr><td colspan="12" style="color:var(--text3);text-align:center;padding:18px">'+(LOTS.length?'No lots match these filters.':'No bins in the room right now.')+'</td></tr>';
   document.querySelectorAll('tr.clickable').forEach(tr=>tr.addEventListener('click',()=>selectLot(+tr.dataset.i,true)));
 }
 
 let METRIC='bins';
 const PAL=['#DC6428','#6d28d9','#2563EB','#16a34a','#d97706','#142850','#0891b2','#be185d'];
 function drawChart(){
-  const inRoom=LOTS.filter(l=>l.bins>0), g=new Map();
+  const inRoom=VIEW.filter(l=>l.bins>0), g=new Map();
   inRoom.forEach(l=>{const k=l.variety;g.set(k,(g.get(k)||0)+(METRIC==='net'?l.net:l.bins));});
   const bars=[...g.entries()].map(([c,v])=>({c,v})).sort((a,b)=>b.v-a.v).slice(0,10);
   const mx=Math.max(1,...bars.map(b=>b.v)), tot=bars.reduce((a,b)=>a+b.v,0);
@@ -642,16 +727,11 @@ scene.addEventListener('click',e=>{if(moved||e.target.closest('.stack,.ctrls,.le
   try{
     const [rows]=await Promise.all([loadMovements(),loadRefs(),checkAdmin()]);
     ROWS=rows; UNMAPPED=findUnmapped(rows); updateUnmappedBadge(true);
-    const phs=[...new Set(rows.map(r=>r.packhouse))].sort();
-    const sel=$('ph-sel');
-    phs.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;if(p===PH)o.selected=true;sel.appendChild(o);});
-    sel.onchange=()=>{const u=new URL(location.href);if(sel.value)u.searchParams.set('ph',sel.value);else u.searchParams.delete('ph');location.href=u.toString();};
-    const mine=PH?rows.filter(r=>r.packhouse===PH):rows;
-    LOTS=buildLots(mine); LOTS.forEach((l,i)=>IDX[l.key]=i);
+    // all packhouses are loaded; the filter bar decides what is shown (no page reload)
+    LOTS=buildLots(rows); LOTS.forEach((l,i)=>IDX[l.key]=i);
     const last=rows.reduce((a,r)=>r.synced_at>a?r.synced_at:a,'');
     $('sync-t').textContent=last?'Synced '+new Date(last).toLocaleString('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'No data synced yet';
-    $('room-h').textContent='3D storage view — '+(PH||(phs.length===1?phs[0]:'all packhouses'));
-    render2D(); build3D(); render();
+    build3D(); applyFilters(); render();
     if(!rows.length) $('detail').innerHTML='<div class="p-head"><div class="t">No data yet</div></div><div class="empty">Nothing has been synced from the packhouse sheets yet. Run “Sync now” in the tracker sheet.</div>';
   }catch(e){
     $('sync-t').textContent='Load failed';
