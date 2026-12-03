@@ -47,6 +47,13 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);-webkit-font
 .p-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .p-head .t{font-size:14px;font-weight:700;color:var(--navy)}
 .p-head .s{font-size:12px;color:var(--text3)}
+/* per-table search */
+.tqw{display:inline-flex;align-items:center;gap:6px}
+.tq{font-family:inherit;font-size:12px;padding:5px 9px;border:1px solid var(--border);border-radius:7px;width:170px;color:var(--navy);background:#fff}
+.tq:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 2px rgba(220,100,40,.15)}
+.tqc{font-size:11px;color:var(--text3);white-space:nowrap}
+.tq-hide{display:none!important}
+@media(max-width:700px){.tq{width:130px}}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:middle}
 .gmain{display:grid;grid-template-columns:1fr 300px;gap:20px;margin-bottom:20px}
 .grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;margin-bottom:20px}
@@ -285,7 +292,7 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
   <div class="sec-h">Reporting</div>
   <div class="grid2">
     <div class="panel">
-      <div class="p-head"><div class="t"><span class="dot" style="background:#dc2626"></span>Alerts — 10+ days in room</div><div class="s" id="alert-count"></div></div>
+      <div class="p-head"><div class="t"><span class="dot" style="background:#dc2626"></span>Alerts — 10+ days in room</div><div class="s" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="alert-count"></span><span class="tqw"><input type="search" class="tq" data-tq="alert-body" placeholder="Search alerts" aria-label="Search alerts"><span class="tqc" data-tqc="alert-body"></span></span></div></div>
       <div class="scrollx"><table><thead><tr><th>Lot Code</th><th>Crop / Variety</th><th>Size</th><th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">Days</th></tr></thead><tbody id="alert-body"></tbody></table></div>
     </div>
     <div class="panel">
@@ -299,13 +306,14 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span class="seg"><button class="btn" data-sv="size">By size</button><button class="btn" data-sv="matrix">Size × Variety</button></span>
         <span class="seg"><button class="btn" data-sm="bins">Bins</button><button class="btn" data-sm="net">Net kg</button></span>
+        <span class="tqw"><input type="search" class="tq" data-tq="sz-body" placeholder="Search sizes / varieties" aria-label="Search size breakdown"><span class="tqc" data-tqc="sz-body"></span></span>
       </div></div>
     <div id="sz-body"></div>
     <div style="font-size:11px;color:var(--text3);margin-top:10px">Grouped by crop · category (sizes differ per category). Follows the filters above · click a bar or cell to list those lots below.</div>
   </div>
 
   <div class="panel">
-    <div class="p-head"><div class="t" id="lot-t">Lot status — all lots in room</div><div class="s">days from first entry · click a row for transactions</div></div>
+    <div class="p-head"><div class="t" id="lot-t">Lot status — all lots in room</div><div class="s" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>days from first entry · click a row for transactions</span><span class="tqw"><input type="search" class="tq" data-tq="lot-body" placeholder="Search lot status" aria-label="Search lot status"><span class="tqc" data-tqc="lot-body"></span></span></div></div>
     <div class="scrollx"><table><thead><tr>
       <th>Lot Code</th><th>Lot No</th><th>Crop</th><th>Category</th><th>Variety</th><th>Size</th>
       <th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">First entry</th><th class="num">Days</th>
@@ -588,6 +596,25 @@ function applyFilters(){
 document.querySelectorAll('#fbar [data-f]').forEach(el=>el.addEventListener(el.tagName==='INPUT'&&el.type==='search'?'input':'change',()=>{F[el.dataset.f]=el.value;applyFilters();}));
 $('f-reset').addEventListener('click',()=>{F=Object.assign({},F0);applyFilters();});
 
+// ===== per-table search: hides rows (or size bars) of one table that don't contain every typed word.
+// Re-applied after each re-render, so it sticks while the main filters change.
+const TQ={};
+function runTQ(id){
+  const box=$(id); if(!box) return;
+  const words=(TQ[id]||'').toLowerCase().split(/\s+/).filter(Boolean);
+  let items;
+  if(id==='sz-body') items=[...box.querySelectorAll('table.mx tbody tr:not(.tot), .szcol')];
+  else items=[...box.rows].filter(r=>!r.querySelector('td[colspan]'));
+  let shown=0;
+  items.forEach(el=>{
+    const blk=el.closest('.szcrop'), txt=(el.textContent+' '+(blk?blk.querySelector('h4').textContent:'')+' '+(el.title||'')).toLowerCase();
+    const ok=words.every(w=>txt.includes(w)); el.classList.toggle('tq-hide',!ok); if(ok)shown++;});
+  if(id==='sz-body') box.querySelectorAll('.szcrop').forEach(b=>b.classList.toggle('tq-hide',!!words.length&&!b.querySelector('table.mx tbody tr:not(.tot):not(.tq-hide), .szcol:not(.tq-hide)')));
+  const c=document.querySelector('[data-tqc="'+id+'"]'); if(c) c.textContent=words.length?shown+' of '+items.length:'';
+  const inp=document.querySelector('[data-tq="'+id+'"]'); if(inp&&inp.value!==(TQ[id]||'')) inp.value=TQ[id]||'';
+}
+document.addEventListener('input',e=>{const t=e.target.closest&&e.target.closest('.tq');if(t){TQ[t.dataset.tq]=t.value;runTQ(t.dataset.tq);}});
+
 function render2D(){
   const inRoom=VIEW.filter(l=>l.bins>0);
   const totBins=inRoom.reduce((a,l)=>a+l.bins,0), totNet=inRoom.reduce((a,l)=>a+l.net,0);
@@ -616,6 +643,7 @@ function render2D(){
    return '<tr class="clickable'+(s==='over'?' row-over':'')+'" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td class="mono">'+esc(l.no)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.cat)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">'+l.days+'</td><td class="num">'+fmt(l.b12)+'</td><td class="num" style="color:#2563EB">'+fmt(l.b1)+'</td><td class="num" style="color:#15803d">'+fmt(l.b2)+'</td><td><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span></td></tr>';
   }).join(''):'<tr><td colspan="14" style="color:var(--text3);text-align:center;padding:18px">'+(LOTS.length?'No lots match these filters.':'No bins in the room right now.')+'</td></tr>';
   document.querySelectorAll('tr.clickable').forEach(tr=>tr.addEventListener('click',()=>selectLot(+tr.dataset.i,true)));
+  runTQ('alert-body'); runTQ('lot-body');
 }
 
 let METRIC='bins', CHG='variety';
@@ -684,6 +712,7 @@ function drawSizes(){
   }
   $('sz-body').innerHTML=h;
   $('sz-body').querySelectorAll('[data-dc]').forEach(el=>el.addEventListener('click',()=>drill(el.dataset.dc,el.dataset.dk||'',el.dataset.dv||'',el.dataset.ds||'')));
+  runTQ('sz-body');
 }
 function drill(crop,cat,variety,size){
   F.crop=crop==='—'?'':crop;F.cat=cat;F.variety=variety==='—'?'':variety;F.size=size==='—'?'':size;
@@ -827,10 +856,11 @@ function openTx(i){
         '<div class="mcell"><div class="n">'+fmt(l.b12)+'</div><div class="l">1+2 in room</div></div>'+
         '<div class="mcell"><div class="n" style="color:#15803d">'+fmt(l.b2)+'</div><div class="l">Class 2 in room</div></div>'+
       '</div>'+
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px"><span class="msec">Transaction history</span>'+(l.bins>0?'<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>':'<span class="badge">Emptied</span>')+'</div>'+
-      '<div class="scrollx"><table><thead><tr><th>Date</th><th>Movement</th><th>Class</th><th class="num">Bins</th><th class="num">Net (kg)</th><th class="num" title="Bins of this lot still in the room after this movement">Bins in room</th><th class="num" title="Net kg of this lot still in the room after this movement">Kg in room</th><th>Note</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px"><span class="msec">Transaction history</span><span style="display:flex;gap:8px;align-items:center"><span class="tqw"><input type="search" class="tq" data-tq="tx-body" placeholder="Search transactions" aria-label="Search transactions"><span class="tqc" data-tqc="tx-body"></span></span>'+(l.bins>0?'<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>':'<span class="badge">Emptied</span>')+'</span></div>'+
+      '<div class="scrollx"><table><thead><tr><th>Date</th><th>Movement</th><th>Class</th><th class="num">Bins</th><th class="num">Net (kg)</th><th class="num" title="Bins of this lot still in the room after this movement">Bins in room</th><th class="num" title="Net kg of this lot still in the room after this movement">Kg in room</th><th>Note</th></tr></thead><tbody id="tx-body">'+rows+'</tbody></table></div>'+
       '<div style="font-size:11px;color:var(--text3);margin-top:12px;line-height:1.55">Days in room count from the <b>first entry</b> and do <b>not</b> reset when class 2 returns after sorting. Net weight = average weight per bin × bins, from the packhouse sheet.</div>'+
     '</div>';
+  TQ['tx-body']='';
   $('ov').classList.add('on');
 }
 function closeTx(){$('ov').classList.remove('on');}
