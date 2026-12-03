@@ -7,7 +7,7 @@
 <script src="gate.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sweet Potato Shipments · Daltex</title>
+<title>Sweet Potato Shipments · DalOS</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -179,7 +179,7 @@
       <div class="grid3">
         <div class="chart-card"><div class="cc-title">Top clients</div><div class="cc-sub">Net weight by client</div><div class="bar-list" id="ov-client"></div></div>
         <div class="chart-card"><div class="cc-title">Package mix</div><div class="cc-sub">Net weight by bag type</div><div class="bar-list" id="ov-package"></div></div>
-        <div class="chart-card"><div class="cc-title">Shipping lines</div><div class="cc-sub">Net weight by carrier</div><div class="bar-list" id="ov-line"></div></div>
+        <div class="chart-card"><div class="cc-title">Packing stations</div><div class="cc-sub">Net weight by station</div><div class="bar-list" id="ov-line"></div></div>
       </div>
       <div class="panel"><div class="p-title">Latest containers</div><div class="p-sub">Most recently loaded · click a row for the full container record</div><div class="dtbl-wrap"><table class="dtbl" id="ov-latest"></table></div></div>
       <div class="insights-card"><div class="ins-header"><div class="ins-title"><i class="ti ti-bulb"></i>Auto Insights</div><span class="ins-badge" id="ins-count">insights</span></div><div id="ins-body"></div></div>
@@ -561,7 +561,7 @@ function weeklySvg(weeks,stacks,colors,opts){
   opts=opts||{};
   if(!weeks.length)return '<div class="d-empty">No data in range</div>';
   var tots=weeks.map(function(w){return sum(stacks,function(s){return s.vals[w]||0;});});
-  var max=Math.max.apply(null,tots.concat([1])),n=weeks.length,bW=n>20?16:26,gap=n>20?8:13,left=40,top=18,H=160,W=left+n*(bW+gap)+(opts.cum?44:18),svg='';
+  var max=Math.max.apply(null,tots.concat([1])),n=weeks.length,bW=n>20?16:26,gap=n>20?8:13,left=40,top=18,H=opts.h||160,W=left+n*(bW+gap)+(opts.cum?44:18),svg='';
   [0,.5,1].forEach(function(f){var y=top+(1-f)*(H-top);svg+='<line x1="'+left+'" y1="'+y+'" x2="'+(W-(opts.cum?30:0))+'" y2="'+y+'" stroke="var(--border)"'+(f?' stroke-dasharray="4,3"':'')+'/><text x="'+(left-6)+'" y="'+(y+4)+'" font-size="9" fill="var(--text3)" text-anchor="end" font-family="var(--mono)">'+Math.round(max*f)+'</text>';});
   var cum=0,cumTot=sum(tots,function(x){return x;})||1,pts=[];
   weeks.forEach(function(w,i){
@@ -670,7 +670,7 @@ function renderOverview(rows,cts){
     wsI('Peak loading day',fmtT(peak[1]),'T',peak[0]?fmtD(peak[0])+' · '+cts.filter(function(c){return c.loading_date===peak[0];}).length+' containers':'—',true),
     wsI('Peak week',fmtT(pw[1]),'T',pw[0]?'Wk of '+fmtD(pw[0])+' · '+fmtP(pct(pw[1],net))+' of volume':'—',true)
   ].join('');
-  document.getElementById('ov-weekly').innerHTML=weeklySvg(weeks,[{name:'Net',vals:wk}],['var(--navy)'],{cum:true});
+  document.getElementById('ov-weekly').innerHTML=weeklySvg(weeks,[{name:'Net',vals:wk}],['var(--navy)'],{cum:true,h:250});
   donut(document.getElementById('ov-donut'),vars,'variety',fmtT(net),'tonnes');
   var st=sum(Object.values(src),function(v){return v;}),d=sum(Object.keys(src).filter(isDaltex),function(k){return src[k];});
   document.getElementById('ov-src').style.gridTemplateColumns='repeat('+Math.min(3,Math.max(1,Object.keys(src).length))+',1fr)';
@@ -679,7 +679,7 @@ function renderOverview(rows,cts){
   document.getElementById('ov-status').innerHTML=se.map(function(e){return '<div class="status-seg clickable st-'+esc(e[0])+'"'+dimAttr('status',e[0])+' style="flex:'+e[1]+'">'+(e[1]/(cts.length||1)>=.08?Math.round(pct(e[1],cts.length))+'%':'')+'</div>';}).join('');
   document.getElementById('ov-status-leg').innerHTML=se.map(function(e){return '<div class="sl-item clickable"'+dimAttr('status',e[0])+'><div class="sl-dot" style="background:'+(STATUS_COL[e[0]]||'#8a95b0')+'"></div>'+esc(e[0]==='Shipped'?'In transit':e[0])+' · '+e[1]+'</div>';}).join('');
   barList('ov-market',mk,'market',{color:'var(--navy)'});barList('ov-farm',aggBy(rows,'farm'),'farm',{color:'var(--orange)'});barList('ov-size',aggBy(rows,'size'),'size',{color:'#5a7cc2'});
-  barList('ov-client',aggBy(rows,'client'),'client',{color:'#0891b2'});barList('ov-package',aggBy(rows,'package'),'package',{color:'#6d28d9'});barList('ov-line',aggBy(rows,'line'),'line',{color:'#16a34a'});
+  barList('ov-client',aggBy(rows,'client'),'client',{color:'#0891b2'});barList('ov-package',aggBy(rows,'package'),'package',{color:'#6d28d9'});barList('ov-line',aggBy(rows,'station'),'station',{color:'#16a34a'});
   table('ov-latest',[
     {k:'no',l:'Container',cls:'name mono',v:function(c){return c.no;},f:function(v,c){return esc(v)+(c.claim?' <span class="claim-flag"><i class="ti ti-alert-triangle"></i>Claim</span>':'');}},
     {k:'loading_date',l:'Loaded',v:function(c){return c.loading_date;},f:fmtD},{k:'m',l:'Market',v:function(c){return c.receiving_country;}},{k:'cl',l:'Client',v:function(c){return c.client;}},
