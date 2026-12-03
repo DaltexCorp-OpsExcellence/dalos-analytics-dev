@@ -235,7 +235,7 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
 
   <div class="panel fbar" id="fbar">
     <div class="fsearch"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input type="search" id="f-q" data-f="q" placeholder="Search anything — lot code, Lot No, crop, category, variety, size, class, packhouse, status, date, notes, bins…" aria-label="Search"></div>
+      <input type="search" id="f-q" data-f="q" placeholder="Search anything — lot code, crop, category, variety, size, class, packhouse, status, date, notes, bins…" aria-label="Search"></div>
     <div class="f"><label for="f-ph">Packhouse</label><select id="f-ph" data-f="ph"></select></div>
     <div class="f"><label for="f-crop">Crop</label><select id="f-crop" data-f="crop"></select></div>
     <div class="f"><label for="f-cat">Category</label><select id="f-cat" data-f="cat"></select></div>
@@ -315,7 +315,7 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
   <div class="panel">
     <div class="p-head"><div class="t" id="lot-t">Lot status — all lots in room</div><div class="s" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>days from first entry · click a row for transactions</span><span class="tqw"><input type="search" class="tq" data-tq="lot-body" placeholder="Search lot status" aria-label="Search lot status"><span class="tqc" data-tqc="lot-body"></span></span></div></div>
     <div class="scrollx"><table><thead><tr>
-      <th>Lot Code</th><th>Lot No</th><th>Crop</th><th>Category</th><th>Variety</th><th>Size</th>
+      <th>Lot Code</th><th>Crop</th><th>Category</th><th>Variety</th><th>Size</th>
       <th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">First entry</th><th class="num">Days</th>
       <th class="num">1+2</th><th class="num">Cls 1</th><th class="num">Cls 2</th><th>Status</th>
     </tr></thead><tbody id="lot-body"></tbody></table></div>
@@ -542,7 +542,7 @@ const STATUS_OF=l=>l.bins>0?stat(l.days):'empty';
 function hay(l){
   if(l._hay) return l._hay;
   const s=STATUS_OF(l);
-  const parts=[l.code,l.no,l.ph,l.crop,l.cat,l.variety,l.size,l.bins,fmt(l.bins),l.net,fmt(l.net),l.days==null?'':l.days+' days',
+  const parts=[l.code,l.ph,l.crop,l.cat,l.variety,l.size,l.bins,fmt(l.bins),l.net,fmt(l.net),l.days==null?'':l.days+' days',
     l.first,dstr(l.first),l.last,dstr(l.last),s==='empty'?'emptied':(LABT[s]||s),
     ...Object.keys(l.cls).map(k=>k==='1'||k==='2'?'class '+k+' cls '+k:k)];
   l.moves.forEach(m=>parts.push(m.d,dstr(m.d),m.t,m.cls,m.bins,m.net,fmt(m.net),m.note));
@@ -638,10 +638,10 @@ function render2D(){
 
   // lot table follows the status filter, so emptied lots can be listed too (greyed)
   $('lot-body').innerHTML=VIEW.length?VIEW.slice().sort((a,b)=>(b.days??-1)-(a.days??-1)||(b.last||'').localeCompare(a.last||'')||natSort(a.code,b.code)||natSort(a.size,b.size)).map(l=>{
-   if(l.bins<=0) return '<tr class="clickable row-empty" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td class="mono">'+esc(l.no)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.cat)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">0</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">–</td><td class="num">'+fmt(l.b12)+'</td><td class="num">'+fmt(l.b1)+'</td><td class="num">'+fmt(l.b2)+'</td><td><span class="badge b-empty">Emptied '+dstr(l.last)+'</span></td></tr>';
+   if(l.bins<=0) return '<tr class="clickable row-empty" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.cat)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">0</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">–</td><td class="num">'+fmt(l.b12)+'</td><td class="num">'+fmt(l.b1)+'</td><td class="num">'+fmt(l.b2)+'</td><td><span class="badge b-empty">Emptied '+dstr(l.last)+'</span></td></tr>';
    const s=stat(l.days);
-   return '<tr class="clickable'+(s==='over'?' row-over':'')+'" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td class="mono">'+esc(l.no)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.cat)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">'+l.days+'</td><td class="num">'+fmt(l.b12)+'</td><td class="num" style="color:#2563EB">'+fmt(l.b1)+'</td><td class="num" style="color:#15803d">'+fmt(l.b2)+'</td><td><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span></td></tr>';
-  }).join(''):'<tr><td colspan="14" style="color:var(--text3);text-align:center;padding:18px">'+(LOTS.length?'No lots match these filters.':'No bins in the room right now.')+'</td></tr>';
+   return '<tr class="clickable'+(s==='over'?' row-over':'')+'" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.cat)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">'+l.days+'</td><td class="num">'+fmt(l.b12)+'</td><td class="num" style="color:#2563EB">'+fmt(l.b1)+'</td><td class="num" style="color:#15803d">'+fmt(l.b2)+'</td><td><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span></td></tr>';
+  }).join(''):'<tr><td colspan="13" style="color:var(--text3);text-align:center;padding:18px">'+(LOTS.length?'No lots match these filters.':'No bins in the room right now.')+'</td></tr>';
   document.querySelectorAll('tr.clickable').forEach(tr=>tr.addEventListener('click',()=>selectLot(+tr.dataset.i,true)));
   runTQ('alert-body'); runTQ('lot-body');
 }
@@ -832,7 +832,7 @@ function showDetail(lot){const s=stat(lot.days),i=IDX[lot.key];
   $("detail").innerHTML=
     '<div class="p-head"><div class="t">'+esc(lot.code)+'</div><div class="s">'+esc(lot.ph)+' · '+esc(lot.crop)+'</div></div>'+
     kv('Status',lot.bins>0?'<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>':'Emptied')+
-    kv('Variety',esc(lot.variety))+kv('Size',esc(lot.size))+kv('Lot No',esc(lot.no))+
+    kv('Variety',esc(lot.variety))+kv('Size',esc(lot.size))+
     kv('Bins in room',fmt(lot.bins))+kv('Net weight',fmt(lot.net)+' kg')+
     kv('1+2 in room',fmt(lot.b12))+
     kv('Class 2 in room','<span style="color:#15803d">'+fmt(lot.b2)+'</span>')+
@@ -846,7 +846,7 @@ function openTx(i){
     return '<tr><td class="mono">'+dstr(m.d)+'</td><td><span class="'+(m.t==='IN'?'tx-in':'tx-out')+'">'+(m.t==='IN'?'▲ In':'▼ Out')+'</span></td><td><span class="clschip '+cl[0]+'">'+esc(cl[1])+'</span></td><td class="num">'+fmt(m.bins)+'</td><td class="num">'+fmt(m.net)+'</td><td class="num">'+fmt(bal)+'</td><td class="num">'+fmt(nbal)+'</td><td style="color:var(--text3)">'+esc(m.note)+'</td></tr>';}).join('');
   const sc=s==='over'?'#dc2626':s==='warn'?'#c2410c':'#15803d';
   $('modal').innerHTML=
-    '<div class="modal-h"><div><div class="mid">'+esc(l.code)+'</div><div class="msub">'+esc(l.ph)+' · '+esc(l.crop)+' · '+esc(l.variety)+' · Size '+esc(l.size)+' · Lot No '+esc(l.no)+'</div></div><button class="modal-x" onclick="closeTx()">✕</button></div>'+
+    '<div class="modal-h"><div><div class="mid">'+esc(l.code)+'</div><div class="msub">'+esc(l.ph)+' · '+esc(l.crop)+' · '+esc(l.variety)+' · Size '+esc(l.size)+'</div></div><button class="modal-x" onclick="closeTx()">✕</button></div>'+
     '<div class="modal-b">'+
       '<div class="mgrid">'+
         '<div class="mcell"><div class="n">'+fmt(l.bins)+'</div><div class="l">Bins in room</div></div>'+
