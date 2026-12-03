@@ -134,6 +134,20 @@ tr.clickable:hover td{background:#eef3ff}
 .cr-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.14);white-space:nowrap}
 .cr-badge-warn{background:rgba(220,100,40,.2);color:#ffb380;border-color:rgba(220,100,40,.3)}
 @media(max-width:640px){.cr-divider,.cr-back+span,.cr-back+span+span{display:none}.topbar{padding:0 12px}}
+/* name mapping (crop / variety crosswalk) — same flow as the harvest funnel */
+.cr-badge-ok{background:rgba(22,163,74,.18);color:#a7f3c4;border-color:rgba(22,163,74,.35)}
+.um-card{border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.um-raw{font-size:15px;font-weight:600;color:var(--navy)}
+.um-kind{font-size:11px;color:var(--text3);margin-left:8px}
+.um-meta{font-size:12px;color:var(--text3);margin:3px 0 6px}
+.um-sug{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--bg);border-radius:8px;margin-top:6px;font-size:13px}
+.um-pct{font-size:11px;padding:3px 8px;border-radius:20px;font-weight:600}
+.um-pct.hi{background:rgba(22,163,74,.12);color:#15803d}.um-pct.mid{background:rgba(217,119,6,.12);color:#b45309}
+.um-acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.um-acts select{font-family:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:7px;color:var(--navy);max-width:220px}
+.btn.pri{background:var(--orange);color:#fff;border-color:var(--orange)}
+.btn:disabled{opacity:.5;cursor:wait}
+#um-toast{position:fixed;top:64px;right:20px;z-index:450;max-width:320px;background:#fff;border:1px solid #f3d8c5;border-left:4px solid var(--orange);border-radius:12px;box-shadow:0 12px 32px rgba(14,31,61,.18);padding:14px 16px;font-size:12px;color:var(--text2)}
 </style>
 </head>
 <body>
@@ -148,6 +162,7 @@ tr.clickable:hover td{background:#eef3ff}
     <span style="font-size:12px;font-weight:600;color:rgba(255,255,255,.9);white-space:nowrap">Cooling Room Monitor</span>
   </div>
   <div class="tb-right">
+    <span class="cr-badge" id="um-badge" style="display:none;cursor:pointer" onclick="showUnmapped()" title="Crop / variety names from the sheet that aren't mapped to the products list"></span>
     <select id="ph-sel" class="cr-badge" style="cursor:pointer;font-family:inherit" title="Packhouse"><option value="">All packhouses</option></select>
     <span class="cr-badge" id="sync-badge" title="Last sync from the packhouse sheet"><i class="ti ti-refresh" style="font-size:11px"></i> <span id="sync-t">loading…</span></span>
   </div>
@@ -232,6 +247,10 @@ tr.clickable:hover td{background:#eef3ff}
 </div>
 
 <div class="ov" id="ov"><div class="modal" id="modal"></div></div>
+<div class="ov" id="um-ov"><div class="modal">
+  <div class="modal-h"><div><div class="mid" style="font-family:var(--font);font-size:16px"><i class="ti ti-alert-triangle" style="color:#ffb380"></i> Unmapped names</div><div class="msub">Crop / variety names typed in the packhouse sheets that aren't linked to the products list yet</div></div><button class="modal-x" onclick="closeUnmapped()">✕</button></div>
+  <div class="modal-b" id="um-body"></div>
+</div></div>
 
 <script>
 // ===== LIVE DATA — Supabase public.cooling_room_movements =====
@@ -256,11 +275,132 @@ const TODAY=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(ne
 const dayDiff=(a,b)=>Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/864e5);
 const PH=new URLSearchParams(location.search).get('ph')||'';
 
-let LOTS=[], IDX={};
+let LOTS=[], IDX={}, ROWS=[];
+let PRODUCTS=[], VARIETIES=[], PROD_BY={}, VAR_BY={}, IS_ADMIN=false;
+let UNMAPPED={crop:new Map(), variety:new Map()};
+
+async function sbGet(path){
+  const r=await fetch(SB+'/rest/v1/'+path,{headers:{apikey:ANON,Authorization:'Bearer '+ANON}});
+  if(!r.ok) throw new Error(r.status+': '+(await r.text()).slice(0,160));
+  return r.json();
+}
+async function loadRefs(){
+  const [p,v]=await Promise.all([
+    sbGet('products?select=id,name,raw_names,active&order=name.asc'),
+    sbGet('varieties?select=id,product_id,name,canonical_name,raw_names,active&order=name.asc&limit=5000')]);
+  PRODUCTS=p; VARIETIES=v; PROD_BY={}; VAR_BY={};
+  p.forEach(x=>PROD_BY[x.id]=x); v.forEach(x=>VAR_BY[x.id]=x);
+}
+async function checkAdmin(){
+  try{const r=await fetch(SB+'/rest/v1/rpc/is_power_user_or_admin',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+ANON,'Content-Type':'application/json'},body:'{}'});
+      IS_ADMIN=r.ok&&(await r.json())===true;}catch(_){IS_ADMIN=false;}
+}
+
+// ===== unmapped names (crop / variety crosswalk) =====
+// Rows keep the sheet's raw crop / variety text; the DB trigger links them to
+// products / varieties by name, canonical name or a mapped spelling (raw_names).
+// Anything it can't link shows up here for an admin to map or add.
+function findUnmapped(rows){
+  const U={crop:new Map(), variety:new Map()};
+  rows.forEach(r=>{
+    const c=norm(r.crop), v=norm(r.variety);
+    if(c&&!r.product_id){const e=U.crop.get(c.toLowerCase())||{raw:c,n:0,phs:new Set()};e.n++;e.phs.add(r.packhouse);U.crop.set(c.toLowerCase(),e);}
+    else if(r.product_id&&v&&!r.variety_id){const k=r.product_id+'|'+v.toLowerCase();
+      const e=U.variety.get(k)||{raw:v,pid:r.product_id,n:0,phs:new Set()};e.n++;e.phs.add(r.packhouse);U.variety.set(k,e);}
+  });
+  return U;
+}
+const norm=v=>v==null?'':String(v).trim();
+function lev(a,b){a=a.toLowerCase();b=b.toLowerCase();const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
+  let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=a[i-1]===b[j-1]?p[j-1]:1+Math.min(p[j],c[j-1],p[j-1]);p=c;}return p[n];}
+const sim=(a,b)=>{const L=Math.max(a.length,b.length);return L?Math.round((1-lev(a,b)/L)*1000)/10:100;};
+// best score over the record's name, canonical name and already-mapped spellings
+function suggest(raw,recs,nameOf){
+  return recs.map(r=>({r,s:Math.max(...[r.name,r.canonical_name,...(r.raw_names||[])].filter(Boolean).map(x=>sim(raw,x)))}))
+    .filter(x=>x.s>=55).sort((a,b)=>b.s-a.s||(b.r.active-a.r.active)).slice(0,3).map(x=>({rec:x.r,name:nameOf(x.r),s:x.s}));
+}
+const crName=p=>p.name, vrName=v=>v.canonical_name||v.name;
+
+function updateUnmappedBadge(notify){
+  const b=$('um-badge'); if(!IS_ADMIN){b.style.display='none';return;}
+  const n=UNMAPPED.crop.size+UNMAPPED.variety.size;
+  b.style.display='';
+  b.className='cr-badge '+(n?'cr-badge-warn':'cr-badge-ok');
+  b.innerHTML=n?'<i class="ti ti-alert-triangle" style="font-size:11px"></i> '+n+' unmapped name'+(n>1?'s':''):'<i class="ti ti-circle-check" style="font-size:11px"></i> All names mapped';
+  if(notify&&n){
+    const t=document.createElement('div');t.id='um-toast';
+    t.innerHTML='<b style="color:var(--navy);font-size:12.5px">Unmapped names found</b><div style="margin-top:3px;line-height:1.45">'+n+' crop/variety name'+(n>1?'s aren\'t':' isn\'t')+' linked to the products list. Map them to keep totals by variety accurate.</div>'+
+      '<div style="margin-top:9px;display:flex;gap:7px"><button class="btn pri" onclick="this.closest(\'#um-toast\').remove();showUnmapped()">Review &amp; map</button><button class="btn" onclick="this.closest(\'#um-toast\').remove()">Dismiss</button></div>';
+    document.body.appendChild(t); setTimeout(()=>t.remove(),9000);
+  }
+}
+function showUnmapped(){renderUnmapped();$('um-ov').classList.add('on');}
+function closeUnmapped(){$('um-ov').classList.remove('on');}
+$('um-ov').addEventListener('click',e=>{if(e.target===$('um-ov'))closeUnmapped();});
+
+function renderUnmapped(){
+  const C=[...UNMAPPED.crop.values()], V=[...UNMAPPED.variety.values()];
+  if(!C.length&&!V.length){$('um-body').innerHTML='<div style="padding:26px;text-align:center;color:var(--text3)"><i class="ti ti-circle-check" style="font-size:28px;color:#16a34a"></i><div style="margin-top:8px;font-size:13px">All crop and variety names are mapped. Nothing to review.</div></div>';return;}
+  let h='<div style="font-size:12.5px;color:var(--text2);margin-bottom:14px;line-height:1.5">Confirm what each name is. Mapping adds the spelling to that product / variety, so future syncs link it automatically. Nothing changes until you choose.</div>';
+  const activeProds=PRODUCTS.filter(p=>p.active);
+  C.forEach(e=>{h+=umCard('crop',e,suggest(e.raw,activeProds,crName),activeProds.map(p=>[p.id,p.name]),'');});
+  V.forEach(e=>{const vs=VARIETIES.filter(v=>v.product_id===e.pid);
+    const opts=vs.slice().sort((a,b)=>(b.active-a.active)||vrName(a).localeCompare(vrName(b))).map(v=>[v.id,vrName(v)+(v.active?'':' (inactive)')]);
+    h+=umCard('variety',e,suggest(e.raw,vs,vrName),opts,(PROD_BY[e.pid]||{}).name||e.pid);});
+  $('um-body').innerHTML=h;
+}
+function umCard(dim,e,sugs,opts,crop){
+  const id='um'+Math.random().toString(36).slice(2,8);
+  const raw=encodeURIComponent(e.raw).replace(/'/g,'%27'), pid=e.pid||'';
+  let h='<div class="um-card" id="'+id+'"><div><span class="um-raw">"'+esc(e.raw)+'"</span><span class="um-kind">'+(dim==='crop'?'crop name':'variety name · '+esc(crop))+'</span></div>'+
+    '<div class="um-meta">Appears in '+e.n+' row'+(e.n>1?'s':'')+' · '+esc([...e.phs].join(', '))+'</div>';
+  sugs.forEach(s=>{h+='<div class="um-sug"><span>Looks like <b style="color:var(--navy)">'+esc(s.name)+'</b>'+(s.rec.active===false?' <span style="color:var(--text3)">(inactive)</span>':'')+'</span>'+
+    '<span style="display:flex;gap:8px;align-items:center"><span class="um-pct '+(s.s>=80?'hi':'mid')+'">'+s.s+'% match</span>'+
+    '<button class="btn pri" onclick="mapName(\''+dim+'\',\''+raw+'\',\''+esc(s.rec.id)+'\',this)">Yes, map here</button></span></div>';});
+  h+='<div class="um-acts"><select><option value="">Map to another '+(dim==='crop'?'crop':'variety')+'…</option>'+opts.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join('')+'</select>'+
+     '<button class="btn" onclick="const s=this.previousElementSibling;if(!s.value){s.focus();return;}mapName(\''+dim+'\',\''+raw+'\',s.value,this)">Map</button>'+
+     (dim==='variety'?'<button class="btn" onclick="addVariety(\''+raw+'\',\''+esc(pid)+'\',this)">No, it\'s new — add as its own variety</button>':
+       '<span style="font-size:11px;color:var(--text3)">New crops are added in the DalOS products admin, not here.</span>')+'</div></div>';
+  return h;
+}
+async function sbWrite(method,path,body){
+  const r=await fetch(SB+'/rest/v1/'+path,{method,headers:{apikey:ANON,Authorization:'Bearer '+ANON,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error((await r.text()).slice(0,200));
+  const out=await r.json(); if(method==='PATCH'&&!out.length) throw new Error('Not saved — your account may not have permission to edit the products list.');
+  return out;
+}
+async function mapName(dim,rawEnc,targetId,btn){
+  const raw=decodeURIComponent(rawEnc), table=dim==='crop'?'products':'varieties';
+  const t=(dim==='crop'?PROD_BY:VAR_BY)[targetId]; if(!t){alert('Target not found');return;}
+  btn.disabled=true;
+  try{
+    const names=[...new Set([...(t.raw_names||[]),raw])];
+    await sbWrite('PATCH',table+'?id=eq.'+encodeURIComponent(targetId),{raw_names:names});
+    await afterMapping();
+  }catch(err){btn.disabled=false;alert('Failed to save: '+err.message);}
+}
+async function addVariety(rawEnc,pid,btn){
+  const raw=decodeURIComponent(rawEnc);
+  const dupe=VARIETIES.find(v=>v.product_id===pid&&[v.name,v.canonical_name].some(x=>norm(x).toLowerCase()===raw.toLowerCase()));
+  if(dupe){if(confirm('"'+raw+'" already exists as "'+vrName(dupe)+'". Map this spelling to it instead of creating a duplicate?'))return mapName('variety',rawEnc,dupe.id,btn);return;}
+  if(!confirm('Add "'+raw+'" as a new '+((PROD_BY[pid]||{}).name||pid)+' variety in the shared varieties list?'))return;
+  btn.disabled=true;
+  try{await sbWrite('POST','varieties',{product_id:pid,name:raw,canonical_name:raw,raw_names:[raw],active:true});await afterMapping();}
+  catch(err){btn.disabled=false;alert('Failed to save: '+err.message);}
+}
+async function afterMapping(){
+  // re-link rows that were waiting on this name, then refresh everything that shows names
+  const r=await fetch(SB+'/rest/v1/rpc/cooling_room_reresolve',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+ANON,'Content-Type':'application/json'},body:'{}'});
+  if(!r.ok) throw new Error('Saved, but re-linking rows failed: '+(await r.text()).slice(0,160));
+  await loadRefs(); ROWS=await loadMovements();
+  UNMAPPED=findUnmapped(ROWS);
+  LOTS=buildLots(PH?ROWS.filter(x=>x.packhouse===PH):ROWS); IDX={}; LOTS.forEach((l,i)=>IDX[l.key]=i);
+  render2D(); updateUnmappedBadge(false); renderUnmapped();
+}
 
 async function loadMovements(){
   const H={apikey:ANON,Authorization:'Bearer '+ANON};
-  const cols='packhouse,lot_code,sheet_row,movement_date,movement_type,lot_id,lot_no,crop,variety,farm,class,bins,size,notes,net_weight_kg,synced_at';
+  const cols='packhouse,lot_code,sheet_row,movement_date,movement_type,lot_id,lot_no,crop,variety,farm,class,bins,size,notes,net_weight_kg,synced_at,product_id,variety_id';
   let all=[],off=0;
   for(;;){ // PostgREST caps each response; page through
     const r=await fetch(SB+'/rest/v1/cooling_room_movements?select='+cols+'&order=movement_date.asc,id.asc&limit=1000&offset='+off,{headers:H});
@@ -282,7 +422,9 @@ function buildLots(rows){
     if(r.movement_type==='IN'){l.tin+=b;l.netIn+=w;if(String(r.class).trim()==='2')l.c2In+=b;}
     else {l.tout+=b;l.netOut+=w;if(String(r.class).trim()==='1')l.c1Out+=b;}
     if(r.movement_date){if(!l.first||r.movement_date<l.first)l.first=r.movement_date;if(!l.last||r.movement_date>l.last)l.last=r.movement_date;}
-    l.crop=l.crop||r.crop; l.variety=l.variety||r.variety; l.farm=l.farm||r.farm;
+    // show the master-list name when the sheet spelling is mapped, else the raw sheet text
+    const pc=r.product_id&&PROD_BY[r.product_id], vc=r.variety_id&&VAR_BY[r.variety_id];
+    l.crop=l.crop||(pc?pc.name:r.crop); l.variety=l.variety||(vc?(vc.canonical_name||vc.name):r.variety); l.farm=l.farm||r.farm;
     if(r.lot_no) l.nos.add(r.lot_no);
     l.moves.push({d:r.movement_date,t:r.movement_type,cls:r.class,bins:b,net:w,note:r.notes||''});
   }
@@ -478,13 +620,14 @@ function openTx(i){
 }
 function closeTx(){$('ov').classList.remove('on');}
 $('ov').addEventListener('click',e=>{if(e.target===$('ov'))closeTx();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTx();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeTx();closeUnmapped();}});
 scene.addEventListener('click',e=>{if(moved||e.target.closest('.stack,.ctrls,.legend'))return;if(selIndex>=0)clearSel();});
 
 // ===== boot =====
 (async function(){
   try{
-    const rows=await loadMovements();
+    const [rows]=await Promise.all([loadMovements(),loadRefs(),checkAdmin()]);
+    ROWS=rows; UNMAPPED=findUnmapped(rows); updateUnmappedBadge(true);
     const phs=[...new Set(rows.map(r=>r.packhouse))].sort();
     const sel=$('ph-sel');
     phs.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;if(p===PH)o.selected=true;sel.appendChild(o);});
