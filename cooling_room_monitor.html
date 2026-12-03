@@ -148,8 +148,8 @@ tr.clickable:hover td{background:#eef3ff}
     <span style="font-size:12px;font-weight:600;color:rgba(255,255,255,.9);white-space:nowrap">Cooling Room Monitor</span>
   </div>
   <div class="tb-right">
-    <span class="cr-badge cr-badge-warn" title="Rooms, lots and dates are sample data — not live yet"><i class="ti ti-flask" style="font-size:11px"></i> Preview · sample data</span>
-    <span class="cr-badge" title="Sample reading">❄ −0.5 °C</span>
+    <select id="ph-sel" class="cr-badge" style="cursor:pointer;font-family:inherit" title="Packhouse"><option value="">All packhouses</option></select>
+    <span class="cr-badge" id="sync-badge" title="Last sync from the packhouse sheet"><i class="ti ti-refresh" style="font-size:11px"></i> <span id="sync-t">loading…</span></span>
   </div>
 </div>
 
@@ -160,6 +160,7 @@ tr.clickable:hover td{background:#eef3ff}
   <div class="hstats">
     <div class="hstat"><div class="v" id="k-lots">–</div><div class="l">Lots in room</div></div>
     <div class="hstat"><div class="v" id="k-bins">–</div><div class="l">Bins in room</div></div>
+    <div class="hstat"><div class="v" id="k-net">–</div><div class="l">Net weight in room (kg)</div></div>
     <div class="hstat"><div class="v alert" id="k-over">–</div><div class="l">Over 10 days</div></div>
     <div class="hstat"><div class="v" id="k-avg">–</div><div class="l">Avg days in room</div></div>
     <div class="hstat"><div class="v cls" id="k-c1">–</div><div class="l">Class 1 shipped (bins)</div></div>
@@ -168,9 +169,9 @@ tr.clickable:hover td{background:#eef3ff}
 
 <div class="wrap">
 
-  <div class="sec-h">3D storage view — Cold Room A1</div>
+  <div class="sec-h" id="room-h">3D storage view</div>
   <div class="gmain">
-    <div class="panel" style="padding:0;overflow:hidden">
+    <div class="panel" style="padding:0;overflow:hidden;align-self:start">
       <div class="scene" id="scene">
         <div class="world" id="world"></div>
         <div class="legend"><b>Days in room</b>
@@ -190,6 +191,8 @@ tr.clickable:hover td{background:#eef3ff}
           <div class="sumc"><div class="n red" id="s-over">–</div><div class="l">Over 10 days</div></div>
           <div class="sumc"><div class="n amber" id="s-warn">–</div><div class="l">At 7–9 days</div></div>
         </div>
+        <div class="kv" style="margin-top:4px"><span class="k">Net weight in room</span><span class="v" id="s-net">–</span></div>
+        <div class="kv"><span class="k">Net weight over 10 days</span><span class="v" id="s-netover" style="color:#dc2626">–</span></div>
       </div>
       <div class="panel"><div class="p-head"><div class="t">Class — bins in room</div><div class="s">class 1+2 per bin</div></div>
         <div class="sum">
@@ -208,10 +211,10 @@ tr.clickable:hover td{background:#eef3ff}
   <div class="grid2">
     <div class="panel">
       <div class="p-head"><div class="t"><span class="dot" style="background:#dc2626"></span>Alerts — 10+ days in room</div><div class="s" id="alert-count"></div></div>
-      <div class="scrollx"><table><thead><tr><th>Lot ID</th><th>Crop / Variety</th><th>Farm</th><th>Size</th><th class="num">Bins</th><th class="num">Days</th></tr></thead><tbody id="alert-body"></tbody></table></div>
+      <div class="scrollx"><table><thead><tr><th>Lot Code</th><th>Crop / Variety</th><th>Farm</th><th>Size</th><th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">Days</th></tr></thead><tbody id="alert-body"></tbody></table></div>
     </div>
     <div class="panel">
-      <div class="p-head"><div class="t">Bins in room by crop</div><div class="s" id="chart-total"></div></div>
+      <div class="p-head"><div class="t" id="chart-t">In room by variety</div><div class="s" style="display:flex;align-items:center;gap:6px"><span id="chart-total"></span><button class="btn" data-m="bins" style="padding:3px 8px">Bins</button><button class="btn" data-m="net" style="padding:3px 8px">Net kg</button></div></div>
       <div class="bars" id="chart"></div>
     </div>
   </div>
@@ -219,122 +222,131 @@ tr.clickable:hover td{background:#eef3ff}
   <div class="panel">
     <div class="p-head"><div class="t">Lot status — all lots in room</div><div class="s">days from first entry · click a row for transactions</div></div>
     <div class="scrollx"><table><thead><tr>
-      <th>Lot ID</th><th>Lot No</th><th>Crop</th><th>Variety</th><th>Farm</th><th>Size</th>
-      <th class="num">Bins</th><th class="num">First entry</th><th class="num">Days</th>
+      <th>Lot Code</th><th>Lot No</th><th>Crop</th><th>Variety</th><th>Farm</th><th>Size</th>
+      <th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">First entry</th><th class="num">Days</th>
       <th class="num">Cls 2 in</th><th class="num">Cls 1 out</th><th>Status</th>
     </tr></thead><tbody id="lot-body"></tbody></table></div>
   </div>
 
-  <div class="foot">Combined preview · sample data · DalOS Analytics design language</div>
+  <div class="foot" id="foot">Live · synced from each packhouse Cooling Room tracker sheet</div>
 </div>
 
 <div class="ov" id="ov"><div class="modal" id="modal"></div></div>
 
 <script>
-const LOTS=[
- {id:"POT-MATKO-022",no:"A14,A15",crop:"Potatoes",variety:"Spunta",farm:"Matko",bins:40,days:14,first:"04 Nov"},
- {id:"GRP-FARMY-001",no:"12,13",crop:"Grapes",variety:"Flame",farm:"Farm Y",bins:20,days:12,first:"06 Nov"},
- {id:"CIT-SALMA-020",no:"07",crop:"Citrus",variety:"Murcott",farm:"Salma",bins:10,days:12,first:"06 Nov"},
- {id:"MNG-EGY-003",no:"31",crop:"Mango",variety:"Keitt",farm:"Egyco",bins:15,days:11,first:"07 Nov"},
- {id:"POM-DINA-004",no:"22",crop:"Pomegranate",variety:"Acco",farm:"Dina Farms",bins:16,days:10,first:"08 Nov"},
- {id:"CIT-LAYLA-009",no:"40",crop:"Citrus",variety:"Nour",farm:"Layla",bins:18,days:9,first:"09 Nov"},
- {id:"GRP-BADR-014",no:"55,56",crop:"Grapes",variety:"Sweet Globe",farm:"Badr",bins:35,days:8,first:"10 Nov"},
- {id:"MNG-MENIA-011",no:"18",crop:"Mango",variety:"Kent",farm:"Menia",bins:8,days:7,first:"11 Nov"},
- {id:"POM-HANA-007",no:"09",crop:"Pomegranate",variety:"Wonderful",farm:"Hana",bins:12,days:5,first:"13 Nov"},
- {id:"GRP-MARIAM-005",no:"61",crop:"Grapes",variety:"Crimson",farm:"Mariam",bins:22,days:3,first:"15 Nov"},
- {id:"POT-ELKHAIR-018",no:"03",crop:"Potatoes",variety:"Lady Rosetta",farm:"El Khair",bins:25,days:2,first:"16 Nov"},
- {id:"CIT-NOUR-001",no:"01",crop:"Citrus",variety:"Valencia G",farm:"Nour",bins:20,days:1,first:"17 Nov"}
-];
-// sample sizes (live view reads the Size column from the Movements sheet)
-const SIZE={"POT-MATKO-022":"55–75 mm","GRP-FARMY-001":"XL","CIT-SALMA-020":"64","MNG-EGY-003":"Count 10","POM-DINA-004":"Count 12",
- "CIT-LAYLA-009":"72","GRP-BADR-014":"L","MNG-MENIA-011":"Count 12","POM-HANA-007":"Count 14","GRP-MARIAM-005":"XL",
- "POT-ELKHAIR-018":"45–65 mm","CIT-NOUR-001":"56"};
-LOTS.forEach(l=>l.size=SIZE[l.id]||'–');
+// ===== LIVE DATA — Supabase public.cooling_room_movements =====
+// Rows are synced from each packhouse's Cooling Room tracker sheet (Movements tab)
+// by the sync-cooling-room Edge Function. A "lot" here = packhouse + lot_id + size,
+// matching the sheet's Lot Status tab. Days count from the FIRST entry and do not
+// reset when class 2 returns after sorting.
+var SB='https://sfyjvgjwvtwkrnqrvqyc.supabase.co';
+var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmeWp2Z2p3dnR3a3JucXJ2cXljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NzIxNjYsImV4cCI6MjA5MDQ0ODE2Nn0.FjA75XZsp0Kx5Xam_rrnYoAHX4JHKey6vEFCH_zlMuQ';
+const $=id=>document.getElementById(id);
 const stat=d=>d>=10?"over":d>=7?"warn":"ok";
 const LABT={over:"Over 10 days",warn:"7–9 days",ok:"OK"};
 const BADGE={over:"b-over",warn:"b-warn",ok:"b-ok"};
-const CLS={0:['','Mixed'],1:['c1','Class 1'],2:['c2','Class 2']};
-const $=id=>document.getElementById(id);
+const CLS={'1+2':['','Mixed'],'1':['c1','Class 1'],'2':['c2','Class 2'],'juicing':['','Juicing']};
+const clsOf=c=>CLS[String(c||'').trim().toLowerCase()]||['',c||'—'];
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const fmt=n=>(n==null||isNaN(n))?'–':Math.round(n).toLocaleString('en-US');
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dstr=iso=>{if(!iso)return '–';const p=iso.split('-');return p[2]+' '+MON[+p[1]-1];};
+// today in Cairo, as YYYY-MM-DD (same clock the sheet and the DB view use)
+const TODAY=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date());
+const dayDiff=(a,b)=>Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/864e5);
+const PH=new URLSearchParams(location.search).get('ph')||'';
 
-// ===== derive class split + transaction history (sample) =====
-// A bin (benz) holds class 1 + class 2. It enters mixed; sorting ships class 1
-// out and returns class 2 to the room. The days clock runs from first entry and
-// does NOT reset on class-2 return. Here we reconstruct a plausible movement log
-// so the ending balance equals each lot's current bins in room.
-function dstr(n){return (n<10?'0'+n:n)+' Nov';} // sample data is all November
-LOTS.forEach(l=>{
-  const sf=Math.min(0.8,l.days/14);              // older lots have sorted more
-  const c1Out=Math.round(l.bins*sf*0.5);          // class 1 shipped (has left room)
-  const c2In=Math.round(c1Out*0.8);               // class 2 returned (still in room)
-  const entry=l.bins+c1Out-c2In;                  // first-entry mixed bins -> balance reconciles
-  l.c1Out=c1Out; l.c2In=c2In; l.unsorted=Math.max(0,l.bins-c2In); l.entry=entry;
-  const fd=parseInt(l.first,10)||4;
-  const moves=[{d:l.first,t:'IN',cls:0,bins:entry,note:'First entry — mixed class 1 + 2'}];
-  if(c1Out>0) moves.push({d:dstr(Math.min(18,fd+Math.max(1,Math.round(l.days*0.5)))),t:'OUT',cls:1,bins:c1Out,note:'Class 1 sorted & shipped'});
-  if(c2In>0)  moves.push({d:dstr(Math.min(18,fd+Math.max(2,Math.round(l.days*0.72)))),t:'IN',cls:2,bins:c2In,note:'Class 2 returned to room'});
-  l.moves=moves;
-});
+let LOTS=[], IDX={};
 
-// ===== KPIs =====
-const inRoom=LOTS.filter(l=>l.bins>0);
-const totBins=inRoom.reduce((a,l)=>a+l.bins,0);
-const over=inRoom.filter(l=>l.days>=10), warn=inRoom.filter(l=>l.days>=7&&l.days<10);
-const avg=(inRoom.reduce((a,l)=>a+l.days,0)/inRoom.length).toFixed(1);
-const totC1=inRoom.reduce((a,l)=>a+l.c1Out,0), totC2=inRoom.reduce((a,l)=>a+l.c2In,0), totUns=inRoom.reduce((a,l)=>a+l.unsorted,0);
-$('k-lots').textContent=inRoom.length;$('k-bins').textContent=totBins;$('k-over').textContent=over.length;$('k-avg').textContent=avg;$('k-c1').textContent=totC1;
-$('s-lots').textContent=inRoom.length;$('s-bins').textContent=totBins;$('s-over').textContent=over.length;$('s-warn').textContent=warn.length;
-$('c-unsorted').textContent=totUns;$('c-c2').textContent=totC2;$('c-c1out').textContent=totC1;
+async function loadMovements(){
+  const H={apikey:ANON,Authorization:'Bearer '+ANON};
+  const cols='packhouse,lot_code,sheet_row,movement_date,movement_type,lot_id,lot_no,crop,variety,farm,class,bins,size,notes,net_weight_kg,synced_at';
+  let all=[],off=0;
+  for(;;){ // PostgREST caps each response; page through
+    const r=await fetch(SB+'/rest/v1/cooling_room_movements?select='+cols+'&order=movement_date.asc,id.asc&limit=1000&offset='+off,{headers:H});
+    if(!r.ok) throw new Error(r.status+': '+(await r.text()).slice(0,160));
+    const page=await r.json(); all=all.concat(page);
+    if(page.length<1000) break; off+=1000;
+  }
+  return all;
+}
 
-const IDX={}; LOTS.forEach((l,i)=>IDX[l.id]=i);
+function buildLots(rows){
+  const m=new Map();
+  for(const r of rows){
+    const k=r.packhouse+'|'+r.lot_id+'|'+(r.size||'');
+    let l=m.get(k);
+    if(!l){l={key:k,ph:r.packhouse,id:r.lot_id,code:r.lot_code||(r.packhouse+'_'+r.lot_id),size:r.size||'–',crop:null,variety:null,farm:null,nos:new Set(),
+              tin:0,tout:0,netIn:0,netOut:0,c1Out:0,c2In:0,first:null,last:null,moves:[]};m.set(k,l);}
+    const b=+r.bins||0, w=r.net_weight_kg==null?0:+r.net_weight_kg;
+    if(r.movement_type==='IN'){l.tin+=b;l.netIn+=w;if(String(r.class).trim()==='2')l.c2In+=b;}
+    else {l.tout+=b;l.netOut+=w;if(String(r.class).trim()==='1')l.c1Out+=b;}
+    if(r.movement_date){if(!l.first||r.movement_date<l.first)l.first=r.movement_date;if(!l.last||r.movement_date>l.last)l.last=r.movement_date;}
+    l.crop=l.crop||r.crop; l.variety=l.variety||r.variety; l.farm=l.farm||r.farm;
+    if(r.lot_no) l.nos.add(r.lot_no);
+    l.moves.push({d:r.movement_date,t:r.movement_type,cls:r.class,bins:b,net:w,note:r.notes||''});
+  }
+  return [...m.values()].map(l=>{
+    l.bins=l.tin-l.tout; l.net=l.netIn-l.netOut;
+    l.days=(l.bins>0&&l.first)?dayDiff(TODAY,l.first):null;
+    l.unsorted=Math.max(0,l.bins-l.c2In);
+    l.no=[...l.nos].join(', ')||'–';
+    l.crop=l.crop||'–'; l.variety=l.variety||'–'; l.farm=l.farm||'–';
+    return l;
+  });
+}
 
-// ===== alerts table =====
-$('alert-count').textContent=over.length+' lots · act now';
-$('alert-body').innerHTML=over.slice().sort((a,b)=>b.days-a.days).map(l=>
- '<tr class="row-over clickable" data-i="'+IDX[l.id]+'"><td class="mono">'+l.id+'</td><td>'+l.crop+' · '+l.variety+'</td><td>'+l.farm+'</td><td>'+l.size+'</td><td class="num">'+l.bins+'</td><td class="num">'+l.days+'</td></tr>').join('');
+function render2D(){
+  const inRoom=LOTS.filter(l=>l.bins>0);
+  const totBins=inRoom.reduce((a,l)=>a+l.bins,0), totNet=inRoom.reduce((a,l)=>a+l.net,0);
+  const over=inRoom.filter(l=>l.days>=10), warn=inRoom.filter(l=>l.days>=7&&l.days<10);
+  const avg=inRoom.length?(inRoom.reduce((a,l)=>a+l.days,0)/inRoom.length).toFixed(1):'–';
+  const totC1=LOTS.reduce((a,l)=>a+l.c1Out,0), totC2=inRoom.reduce((a,l)=>a+l.c2In,0), totUns=inRoom.reduce((a,l)=>a+l.unsorted,0);
+  $('k-lots').textContent=inRoom.length;$('k-bins').textContent=fmt(totBins);$('k-net').textContent=fmt(totNet);
+  $('k-over').textContent=over.length;$('k-avg').textContent=avg;$('k-c1').textContent=fmt(totC1);
+  $('s-lots').textContent=inRoom.length;$('s-bins').textContent=fmt(totBins);$('s-over').textContent=over.length;$('s-warn').textContent=warn.length;
+  $('s-net').textContent=fmt(totNet)+' kg';$('s-netover').textContent=fmt(over.reduce((a,l)=>a+l.net,0))+' kg';
+  $('c-unsorted').textContent=fmt(totUns);$('c-c2').textContent=fmt(totC2);$('c-c1out').textContent=fmt(totC1);
 
-// ===== chart: bins by crop =====
-const crops=["Grapes","Citrus","Mango","Pomegranate","Potatoes"];
-const bars=crops.map(c=>({c,v:inRoom.filter(l=>l.crop===c).reduce((a,l)=>a+l.bins,0)}));
-const cc={Grapes:"#6d28d9",Citrus:"#DC6428",Mango:"#d97706",Pomegranate:"#2563EB",Potatoes:"#16a34a"};
-const mx=Math.max(...bars.map(b=>b.v));
-$('chart-total').textContent=totBins+' total';
-$('chart').innerHTML=bars.map(b=>
- '<div class="bar-col"><div class="bar-v">'+b.v+'</div><div class="bar" style="height:'+(b.v/mx*100)+'%;background:'+cc[b.c]+'"></div><div class="bar-l">'+b.c+'</div></div>').join('');
+  $('alert-count').textContent=over.length+' lots · '+fmt(over.reduce((a,l)=>a+l.bins,0))+' bins · act now';
+  $('alert-body').innerHTML=over.length?over.slice().sort((a,b)=>b.days-a.days).map(l=>
+   '<tr class="row-over clickable" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.crop)+' · '+esc(l.variety)+'</td><td>'+esc(l.farm)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+l.days+'</td></tr>').join('')
+   :'<tr><td colspan="7" style="color:var(--text3);text-align:center;padding:18px">No lots at 10+ days 🎉</td></tr>';
 
-// ===== full table =====
-$('lot-body').innerHTML=LOTS.slice().sort((a,b)=>b.days-a.days).map(l=>{
- const s=stat(l.days);
- return '<tr class="clickable'+(s==='over'?' row-over':'')+'" data-i="'+IDX[l.id]+'"><td class="mono">'+l.id+'</td><td class="mono">'+l.no+'</td><td>'+l.crop+'</td><td>'+l.variety+'</td><td>'+l.farm+'</td><td>'+l.size+'</td><td class="num">'+l.bins+'</td><td class="num">'+l.first+'</td><td class="num">'+l.days+'</td><td class="num" style="color:#15803d">'+l.c2In+'</td><td class="num" style="color:#1d4ed8">'+l.c1Out+'</td><td><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span></td></tr>';
-}).join('');
+  drawChart();
 
-// any clickable row -> select the bin + open its transactions
-document.querySelectorAll('tr.clickable').forEach(tr=>tr.addEventListener('click',()=>selectLot(+tr.dataset.i,true)));
+  $('lot-body').innerHTML=inRoom.length?inRoom.slice().sort((a,b)=>b.days-a.days||a.code.localeCompare(b.code)).map(l=>{
+   const s=stat(l.days);
+   return '<tr class="clickable'+(s==='over'?' row-over':'')+'" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td class="mono">'+esc(l.no)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.farm)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">'+l.days+'</td><td class="num" style="color:#15803d">'+fmt(l.c2In)+'</td><td class="num" style="color:#1d4ed8">'+fmt(l.c1Out)+'</td><td><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span></td></tr>';
+  }).join(''):'<tr><td colspan="13" style="color:var(--text3);text-align:center;padding:18px">No bins in the room right now.</td></tr>';
+  document.querySelectorAll('tr.clickable').forEach(tr=>tr.addEventListener('click',()=>selectLot(+tr.dataset.i,true)));
+}
+
+let METRIC='bins';
+const PAL=['#DC6428','#6d28d9','#2563EB','#16a34a','#d97706','#142850','#0891b2','#be185d'];
+function drawChart(){
+  const inRoom=LOTS.filter(l=>l.bins>0), g=new Map();
+  inRoom.forEach(l=>{const k=l.variety;g.set(k,(g.get(k)||0)+(METRIC==='net'?l.net:l.bins));});
+  const bars=[...g.entries()].map(([c,v])=>({c,v})).sort((a,b)=>b.v-a.v).slice(0,10);
+  const mx=Math.max(1,...bars.map(b=>b.v)), tot=bars.reduce((a,b)=>a+b.v,0);
+  $('chart-total').textContent=fmt(tot)+(METRIC==='net'?' kg':' bins');
+  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===METRIC));
+  $('chart').innerHTML=bars.length?bars.map((b,i)=>
+   '<div class="bar-col"><div class="bar-v">'+fmt(b.v)+'</div><div class="bar" style="height:'+(b.v/mx*100)+'%;background:'+PAL[i%PAL.length]+'"></div><div class="bar-l">'+esc(b.c)+'</div></div>').join('')
+   :'<div style="color:var(--text3);margin:auto">No bins in the room</div>';
+}
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{METRIC=b.dataset.m;drawChart();}));
 
 // ================= 3D ROOM =================
 const C={over:{t:"#f06a6a",a:"#e02424",b:"#b81b1b",x:"#7f1d1d"},
          warn:{t:"#f3c04e",a:"#e0a000",b:"#b87f00",x:"#7c2d12"},
          ok:{t:"#3fbf86",a:"#16a34a",b:"#107a38",x:"#064e3b"}};
 const world=document.getElementById('world');
-const ROOMW=700,ROOMD=540,WALLH=250;
-const BW=74,BH=48,GAP=3,PH=16;
-const COLS=6, LANES=[-150,120];
-const GX=(ROOMW-140)/COLS;
+const BW=74,BH=48,GAP=3,PH_=16;
+let ROOMW=700,ROOMD=540,WALLH=250;
 function mk(w,h,bg,tf){const d=document.createElement('div');d.className='face';
   d.style.width=w+'px';d.style.height=h+'px';d.style.marginLeft=(-w/2)+'px';d.style.marginTop=(-h/2)+'px';
   d.style.background=bg;d.style.transform=tf;return d;}
-const concrete='repeating-linear-gradient(0deg,rgba(90,100,120,.10) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(90,100,120,.10) 0 1px,transparent 1px 44px),linear-gradient(145deg,#c9ced7,#b6bcc7)';
-world.appendChild(mk(ROOMW,ROOMD,concrete,'rotateX(90deg)'));
-world.appendChild(mk(ROOMW-120,7,'#f1c21b','translate3d(0,0,-60px) rotateX(90deg)'));
-world.appendChild(mk(ROOMW-120,7,'#f1c21b','translate3d(0,0,55px) rotateX(90deg)'));
-const panelV='repeating-linear-gradient(90deg,rgba(120,140,170,.22) 0 1px,transparent 1px 54px),linear-gradient(180deg,#f3f6fb,#e4eaf3)';
-const panelH='repeating-linear-gradient(0deg,rgba(120,140,170,.22) 0 1px,transparent 1px 54px),linear-gradient(180deg,#eef3fb,#dde6f2)';
-world.appendChild(mk(ROOMW,WALLH,panelV,'translate3d(0,'+(-WALLH/2)+'px,'+(-ROOMD/2)+'px)'));
-world.appendChild(mk(ROOMD,WALLH,panelH,'translate3d('+(-ROOMW/2)+'px,'+(-WALLH/2)+'px,0) rotateY(90deg)'));
-world.appendChild(mk(ROOMW,16,'linear-gradient(#9aa6b8,#7e8ba1)','translate3d(0,-8px,'+(-ROOMD/2+1)+'px)'));
-world.appendChild(mk(150,215,'linear-gradient(100deg,#aeb9cc,#cdd6e6)','translate3d('+(-ROOMW/2+2)+'px,-107px,'+(ROOMD/2-120)+'px) rotateY(90deg)'));
-world.appendChild(mk(120,185,'linear-gradient(100deg,#dfe6f1,#eef3fb)','translate3d('+(-ROOMW/2+4)+'px,-102px,'+(ROOMD/2-120)+'px) rotateY(90deg)'));
-world.appendChild(mk(210,86,'linear-gradient(#aebbd1,#8f9fbb)','translate3d('+(ROOMW/2-180)+'px,'+(-WALLH+64)+'px,'+(-ROOMD/2+3)+'px)'));
-for(let i=0;i<7;i++)world.appendChild(mk(6,66,'#6c7d9b','translate3d('+(ROOMW/2-268+i*26)+'px,'+(-WALLH+64)+'px,'+(-ROOMD/2+5)+'px)'));
 function cube(p,x,y,z,w,h,d,f){const b='translate3d('+x+'px,'+y+'px,'+z+'px) ';
   p.appendChild(mk(w,h,f.f,b+'translateZ('+(d/2)+'px)'));
   p.appendChild(mk(w,h,f.f,b+'rotateY(180deg) translateZ('+(d/2)+'px)'));
@@ -348,40 +360,67 @@ function crateFaces(c){const v='repeating-linear-gradient(90deg,rgba(0,0,0,.16) 
 const woodF='repeating-linear-gradient(90deg,#8a5a2b 0 10px,#7a4e24 10px 12px),linear-gradient(#8a5a2b,#6f4620)';
 const palletFaces={f:woodF,s:woodF,t:'repeating-linear-gradient(90deg,#9a6733 0 14px,#7e5126 14px 18px),#8a5a2b'};
 const labels=[]; const stacks=[];
-LOTS.forEach((lot,i)=>{
-  const cx=i%COLS, lane=Math.floor(i/COLS);
-  const x=-ROOMW/2+80+cx*GX+(lane===0?GX/2:0);
-  const z=LANES[lane];
-  const n=Math.min(Math.max(Math.round(lot.bins/8),1),5);
-  const c=C[stat(lot.days)];
-  const st=document.createElement('div');st.className='stack';st.dataset.i=i;st._x=x;st._z=z;
-  cube(st,x,-(PH/2),z,BW+10,PH,BW+10,palletFaces);
-  const cf=crateFaces(c);
-  for(let k=0;k<n;k++){cube(st,x,-(PH+BH/2+k*(BH+GAP)),z,BW,BH,BW,cf);}
-  world.appendChild(st);stacks[i]=st;
-  const lab=document.createElement('div');lab.className='lab';lab.textContent=lot.days+'d';lab.style.color=c.x;
-  lab.dataset.x=x;lab.dataset.y=-(PH+n*(BH+GAP))-16;lab.dataset.z=z;world.appendChild(lab);labels.push(lab);
-  st.addEventListener('mouseover',()=>{if(selIndex<0)showDetail(lot);});   // hover = preview (unless a bin is pinned)
-  st.addEventListener('click',e=>{if(moved)return;e.stopPropagation();selectLot(i,true);});
-});
-// selection floor marker (glowing disc under the picked stack)
-const selMark=document.createElement('div');selMark.className='face selmark';
-selMark.style.width=(BW+34)+'px';selMark.style.height=(BW+34)+'px';
-selMark.style.marginLeft=(-(BW+34)/2)+'px';selMark.style.marginTop=(-(BW+34)/2)+'px';
-selMark.style.borderRadius='50%';
-selMark.style.background='radial-gradient(circle,rgba(59,130,246,.55),rgba(59,130,246,.12) 66%,transparent 72%)';
-selMark.style.display='none';world.appendChild(selMark);
-let selIndex=-1;
+let selMark, selIndex=-1;
+
+function build3D(){
+  const inRoom=LOTS.map((l,i)=>({l,i})).filter(o=>o.l.bins>0)
+    .sort((a,b)=>a.l.code.localeCompare(b.l.code)||String(a.l.size).localeCompare(String(b.l.size),undefined,{numeric:true}));
+  const n=inRoom.length;
+  const COLS=Math.max(1,Math.min(8,Math.ceil(n/2)||1));
+  const NL=Math.max(1,Math.ceil(n/COLS));
+  ROOMW=Math.max(700,COLS*96+140); ROOMD=Math.max(540,NL*120+160);
+  const GX=(ROOMW-140)/COLS;
+  const lanesZ=[...Array(NL)].map((_,k)=>NL===1?0:-ROOMD/2+110+k*((ROOMD-220)/(NL-1)));
+  // room shell
+  const concrete='repeating-linear-gradient(0deg,rgba(90,100,120,.10) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(90,100,120,.10) 0 1px,transparent 1px 44px),linear-gradient(145deg,#c9ced7,#b6bcc7)';
+  world.appendChild(mk(ROOMW,ROOMD,concrete,'rotateX(90deg)'));
+  const panelV='repeating-linear-gradient(90deg,rgba(120,140,170,.22) 0 1px,transparent 1px 54px),linear-gradient(180deg,#f3f6fb,#e4eaf3)';
+  const panelH='repeating-linear-gradient(0deg,rgba(120,140,170,.22) 0 1px,transparent 1px 54px),linear-gradient(180deg,#eef3fb,#dde6f2)';
+  world.appendChild(mk(ROOMW,WALLH,panelV,'translate3d(0,'+(-WALLH/2)+'px,'+(-ROOMD/2)+'px)'));
+  world.appendChild(mk(ROOMD,WALLH,panelH,'translate3d('+(-ROOMW/2)+'px,'+(-WALLH/2)+'px,0) rotateY(90deg)'));
+  world.appendChild(mk(ROOMW,16,'linear-gradient(#9aa6b8,#7e8ba1)','translate3d(0,-8px,'+(-ROOMD/2+1)+'px)'));
+  world.appendChild(mk(150,215,'linear-gradient(100deg,#aeb9cc,#cdd6e6)','translate3d('+(-ROOMW/2+2)+'px,-107px,'+(ROOMD/2-120)+'px) rotateY(90deg)'));
+  world.appendChild(mk(120,185,'linear-gradient(100deg,#dfe6f1,#eef3fb)','translate3d('+(-ROOMW/2+4)+'px,-102px,'+(ROOMD/2-120)+'px) rotateY(90deg)'));
+  world.appendChild(mk(210,86,'linear-gradient(#aebbd1,#8f9fbb)','translate3d('+(ROOMW/2-180)+'px,'+(-WALLH+64)+'px,'+(-ROOMD/2+3)+'px)'));
+  for(let i=0;i<7;i++)world.appendChild(mk(6,66,'#6c7d9b','translate3d('+(ROOMW/2-268+i*26)+'px,'+(-WALLH+64)+'px,'+(-ROOMD/2+5)+'px)'));
+  // stacks
+  inRoom.forEach(({l:lot,i},k)=>{
+    const cx=k%COLS, lane=Math.floor(k/COLS);
+    const x=-ROOMW/2+80+cx*GX+(lane%2?GX/2:0);
+    const z=lanesZ[lane];
+    const h=Math.min(Math.max(Math.round(lot.bins/8),1),5);
+    const c=C[stat(lot.days)];
+    const st=document.createElement('div');st.className='stack';st.dataset.i=i;st._x=x;st._z=z;
+    cube(st,x,-(PH_/2),z,BW+10,PH_,BW+10,palletFaces);
+    const cf=crateFaces(c);
+    for(let q=0;q<h;q++){cube(st,x,-(PH_+BH/2+q*(BH+GAP)),z,BW,BH,BW,cf);}
+    world.appendChild(st);stacks[i]=st;
+    const lab=document.createElement('div');lab.className='lab';lab.textContent=lot.days+'d';lab.style.color=c.x;
+    lab.dataset.x=x;lab.dataset.y=-(PH_+h*(BH+GAP))-16;lab.dataset.z=z;world.appendChild(lab);labels.push(lab);
+    st.addEventListener('mouseover',()=>{if(selIndex<0)showDetail(lot);});
+    st.addEventListener('click',e=>{if(moved)return;e.stopPropagation();selectLot(i,true);});
+  });
+  lanesZ.forEach((z,k)=>{
+    const f=document.createElement('div');f.className='flab';f.textContent='LANE '+String.fromCharCode(65+k);
+    f.dataset.x=-ROOMW/2+30;f.dataset.y=-2;f.dataset.z=z;world.appendChild(f);labels.push(f);
+  });
+  selMark=document.createElement('div');selMark.className='face selmark';
+  selMark.style.width=(BW+34)+'px';selMark.style.height=(BW+34)+'px';
+  selMark.style.marginLeft=(-(BW+34)/2)+'px';selMark.style.marginTop=(-(BW+34)/2)+'px';
+  selMark.style.borderRadius='50%';
+  selMark.style.background='radial-gradient(circle,rgba(59,130,246,.55),rgba(59,130,246,.12) 66%,transparent 72%)';
+  selMark.style.display='none';world.appendChild(selMark);
+  if(NL>2||COLS>6) s=0.8;   // fit bigger rooms on screen
+}
+
 function selectLot(i,open){
   selIndex=i; world.classList.add('has-sel');
   stacks.forEach((st,k)=>st&&st.classList.toggle('sel',k===i));
-  selMark.style.display='block'; render(); showDetail(LOTS[i]);
+  if(stacks[i]) selMark.style.display='block';
+  render(); showDetail(LOTS[i]);
   if(open) openTx(i);
 }
-function clearSel(){selIndex=-1;world.classList.remove('has-sel');stacks.forEach(st=>st&&st.classList.remove('sel'));selMark.style.display='none';render();}
-[['LANE A',LANES[0]],['LANE B',LANES[1]]].forEach(([t,z])=>{
-  const f=document.createElement('div');f.className='flab';f.textContent=t;f.dataset.x=-ROOMW/2+30;f.dataset.y=-2;f.dataset.z=z;world.appendChild(f);labels.push(f);
-});
+function clearSel(){selIndex=-1;world.classList.remove('has-sel');stacks.forEach(st=>st&&st.classList.remove('sel'));if(selMark)selMark.style.display='none';render();}
 let rx=-38, ry=-34, s=1, spin=false;
 function render(){
   world.style.transform='scale('+s+') rotateX('+rx+'deg) rotateY('+ry+'deg)';
@@ -389,60 +428,81 @@ function render(){
   labels.forEach(l=>{l.style.transform=l.className==='flab'
     ?'translate3d('+l.dataset.x+'px,'+l.dataset.y+'px,'+l.dataset.z+'px) rotateX(90deg)'
     :'translate3d('+l.dataset.x+'px,'+l.dataset.y+'px,'+l.dataset.z+'px) '+bb+' translate(-50%,-50%)';});
-  if(selIndex>=0){const st=stacks[selIndex];selMark.style.transform='translate3d('+st._x+'px,-2px,'+st._z+'px) rotateX(90deg)';}
+  if(selIndex>=0&&stacks[selIndex]){const st=stacks[selIndex];selMark.style.transform='translate3d('+st._x+'px,-2px,'+st._z+'px) rotateX(90deg)';}
 }
 const scene=document.getElementById('scene');let drag=false,moved=false,sx=0,sy=0,px=0,py=0;
-// capture the pointer only once the user actually drags, so plain clicks still reach the crate stacks
 scene.addEventListener('pointerdown',e=>{drag=true;moved=false;sx=px=e.clientX;sy=py=e.clientY;});
 scene.addEventListener('pointerup',()=>{drag=false;});
 scene.addEventListener('pointermove',e=>{if(!drag)return;
   if(!moved){if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)<5)return;moved=true;try{scene.setPointerCapture(e.pointerId);}catch(_){}}
   ry+=(e.clientX-px)*0.4;rx-=(e.clientY-py)*0.3;rx=Math.max(-90,Math.min(-8,rx));px=e.clientX;py=e.clientY;render();});
-scene.addEventListener('wheel',e=>{e.preventDefault();s*=(1-Math.sign(e.deltaY)*0.08);s=Math.max(0.45,Math.min(2.4,s));render();},{passive:false});
-document.getElementById('reset').onclick=()=>{rx=-38;ry=-34;s=1;render();};
+scene.addEventListener('wheel',e=>{e.preventDefault();s*=(1-Math.sign(e.deltaY)*0.08);s=Math.max(0.35,Math.min(2.4,s));render();},{passive:false});
+document.getElementById('reset').onclick=()=>{rx=-38;ry=-34;render();};
 document.getElementById('top').onclick=()=>{rx=-90;ry=0;render();};
-const sb=document.getElementById('spin');sb.onclick=()=>{spin=!spin;sb.classList.toggle('on',spin);sb.textContent=spin?'◼ Stop':'▸ Spin';};
+const spb=document.getElementById('spin');spb.onclick=()=>{spin=!spin;spb.classList.toggle('on',spin);spb.textContent=spin?'◼ Stop':'▸ Spin';};
 (function tick(){if(spin&&!drag){ry+=0.35;render();}requestAnimationFrame(tick);})();
+
 function kv(k,v){return '<div class="kv"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';}
-function showDetail(lot){const s=stat(lot.days),i=IDX[lot.id];
+function showDetail(lot){const s=stat(lot.days),i=IDX[lot.key];
   $("detail").innerHTML=
-    '<div class="p-head"><div class="t">'+lot.id+'</div><div class="s">'+lot.crop+'</div></div>'+
-    kv('Status','<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>')+
-    kv('Variety',lot.variety)+kv('Farm',lot.farm)+kv('Size',lot.size)+kv('Bin No',lot.no)+
-    kv('Bins in room',lot.bins)+
-    kv('Class 2 in room','<span style="color:#15803d">'+lot.c2In+'</span>')+
-    kv('Class 1 shipped','<span style="color:#1d4ed8">'+lot.c1Out+'</span>')+
-    kv('First entry',lot.first)+kv('Days in room',lot.days)+
+    '<div class="p-head"><div class="t">'+esc(lot.code)+'</div><div class="s">'+esc(lot.ph)+' · '+esc(lot.crop)+'</div></div>'+
+    kv('Status',lot.bins>0?'<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>':'Emptied')+
+    kv('Variety',esc(lot.variety))+kv('Farm',esc(lot.farm))+kv('Size',esc(lot.size))+kv('Lot No',esc(lot.no))+
+    kv('Bins in room',fmt(lot.bins))+kv('Net weight',fmt(lot.net)+' kg')+
+    kv('Class 2 in room','<span style="color:#15803d">'+fmt(lot.c2In)+'</span>')+
+    kv('Class 1 shipped','<span style="color:#1d4ed8">'+fmt(lot.c1Out)+'</span>')+
+    kv('First entry',dstr(lot.first))+kv('Days in room',lot.days==null?'–':lot.days)+
     '<button class="btn" style="width:100%;margin-top:12px;background:var(--navy);color:#fff;border-color:var(--navy)" onclick="selectLot('+i+',true)">View transactions ▸</button>';}
 
-// ===== drill-through: transaction history =====
 function openTx(i){
-  const l=LOTS[i], s=stat(l.days); let bal=0;
-  const rows=l.moves.map(m=>{bal+=(m.t==='IN'?m.bins:-m.bins);const cl=CLS[m.cls];
-    return '<tr><td class="mono">'+m.d+'</td><td><span class="'+(m.t==='IN'?'tx-in':'tx-out')+'">'+(m.t==='IN'?'▲ In':'▼ Out')+'</span></td><td><span class="clschip '+cl[0]+'">'+cl[1]+'</span></td><td class="num">'+m.bins+'</td><td class="num">'+bal+'</td><td style="color:var(--text3)">'+m.note+'</td></tr>';}).join('');
+  const l=LOTS[i], s=stat(l.days); let bal=0, nbal=0;
+  const rows=l.moves.map(m=>{const sg=m.t==='IN'?1:-1;bal+=sg*m.bins;nbal+=sg*m.net;const cl=clsOf(m.cls);
+    return '<tr><td class="mono">'+dstr(m.d)+'</td><td><span class="'+(m.t==='IN'?'tx-in':'tx-out')+'">'+(m.t==='IN'?'▲ In':'▼ Out')+'</span></td><td><span class="clschip '+cl[0]+'">'+esc(cl[1])+'</span></td><td class="num">'+fmt(m.bins)+'</td><td class="num">'+fmt(m.net)+'</td><td class="num">'+fmt(bal)+'</td><td class="num">'+fmt(nbal)+'</td><td style="color:var(--text3)">'+esc(m.note)+'</td></tr>';}).join('');
   const sc=s==='over'?'#dc2626':s==='warn'?'#c2410c':'#15803d';
   $('modal').innerHTML=
-    '<div class="modal-h"><div><div class="mid">'+l.id+'</div><div class="msub">'+l.crop+' · '+l.variety+' · '+l.farm+' · Size '+l.size+' · Bin '+l.no+'</div></div><button class="modal-x" onclick="closeTx()">✕</button></div>'+
+    '<div class="modal-h"><div><div class="mid">'+esc(l.code)+'</div><div class="msub">'+esc(l.ph)+' · '+esc(l.crop)+' · '+esc(l.variety)+' · '+esc(l.farm)+' · Size '+esc(l.size)+' · Lot No '+esc(l.no)+'</div></div><button class="modal-x" onclick="closeTx()">✕</button></div>'+
     '<div class="modal-b">'+
       '<div class="mgrid">'+
-        '<div class="mcell"><div class="n">'+l.bins+'</div><div class="l">Bins in room</div></div>'+
-        '<div class="mcell"><div class="n" style="color:'+sc+'">'+l.days+'</div><div class="l">Days in room</div></div>'+
-        '<div class="mcell"><div class="n">'+l.first+'</div><div class="l">First entry</div></div>'+
-        '<div class="mcell"><div class="n" style="color:#1d4ed8">'+l.c1Out+'</div><div class="l">Class 1 shipped</div></div>'+
-        '<div class="mcell"><div class="n" style="color:#15803d">'+l.c2In+'</div><div class="l">Class 2 in room</div></div>'+
-        '<div class="mcell"><div class="n">'+l.unsorted+'</div><div class="l">Unsorted / mixed</div></div>'+
+        '<div class="mcell"><div class="n">'+fmt(l.bins)+'</div><div class="l">Bins in room</div></div>'+
+        '<div class="mcell"><div class="n">'+fmt(l.net)+'</div><div class="l">Net weight (kg)</div></div>'+
+        '<div class="mcell"><div class="n" style="color:'+sc+'">'+(l.days==null?'–':l.days)+'</div><div class="l">Days in room</div></div>'+
+        '<div class="mcell"><div class="n">'+dstr(l.first)+'</div><div class="l">First entry</div></div>'+
+        '<div class="mcell"><div class="n" style="color:#1d4ed8">'+fmt(l.c1Out)+'</div><div class="l">Class 1 shipped</div></div>'+
+        '<div class="mcell"><div class="n" style="color:#15803d">'+fmt(l.c2In)+'</div><div class="l">Class 2 in room</div></div>'+
       '</div>'+
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px"><span class="msec">Transaction history</span><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span></div>'+
-      '<div class="scrollx"><table><thead><tr><th>Date</th><th>Movement</th><th>Class</th><th class="num">Bins</th><th class="num">Balance</th><th>Note</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-      '<div style="font-size:11px;color:var(--text3);margin-top:12px;line-height:1.55">Days in room count from the <b>first entry</b> and do <b>not</b> reset when class 2 returns after sorting. Sample data — the live view will read from the cooling-room bin-movements table.</div>'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px"><span class="msec">Transaction history</span>'+(l.bins>0?'<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>':'<span class="badge">Emptied</span>')+'</div>'+
+      '<div class="scrollx"><table><thead><tr><th>Date</th><th>Movement</th><th>Class</th><th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">Bal. bins</th><th class="num">Bal. kg</th><th>Note</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      '<div style="font-size:11px;color:var(--text3);margin-top:12px;line-height:1.55">Days in room count from the <b>first entry</b> and do <b>not</b> reset when class 2 returns after sorting. Net weight = average weight per bin × bins, from the packhouse sheet.</div>'+
     '</div>';
   $('ov').classList.add('on');
 }
 function closeTx(){$('ov').classList.remove('on');}
 $('ov').addEventListener('click',e=>{if(e.target===$('ov'))closeTx();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTx();});
-scene.addEventListener('click',e=>{if(moved||e.target.closest('.stack,.ctrls,.legend'))return;if(selIndex>=0)clearSel();}); // click anywhere off a stack (floor, walls, background) to deselect
-render();
+scene.addEventListener('click',e=>{if(moved||e.target.closest('.stack,.ctrls,.legend'))return;if(selIndex>=0)clearSel();});
+
+// ===== boot =====
+(async function(){
+  try{
+    const rows=await loadMovements();
+    const phs=[...new Set(rows.map(r=>r.packhouse))].sort();
+    const sel=$('ph-sel');
+    phs.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;if(p===PH)o.selected=true;sel.appendChild(o);});
+    sel.onchange=()=>{const u=new URL(location.href);if(sel.value)u.searchParams.set('ph',sel.value);else u.searchParams.delete('ph');location.href=u.toString();};
+    const mine=PH?rows.filter(r=>r.packhouse===PH):rows;
+    LOTS=buildLots(mine); LOTS.forEach((l,i)=>IDX[l.key]=i);
+    const last=rows.reduce((a,r)=>r.synced_at>a?r.synced_at:a,'');
+    $('sync-t').textContent=last?'Synced '+new Date(last).toLocaleString('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'No data synced yet';
+    $('room-h').textContent='3D storage view — '+(PH||(phs.length===1?phs[0]:'all packhouses'));
+    render2D(); build3D(); render();
+    if(!rows.length) $('detail').innerHTML='<div class="p-head"><div class="t">No data yet</div></div><div class="empty">Nothing has been synced from the packhouse sheets yet. Run “Sync now” in the tracker sheet.</div>';
+  }catch(e){
+    $('sync-t').textContent='Load failed';
+    $('detail').innerHTML='<div class="p-head"><div class="t">Could not load data</div></div><div class="empty">'+esc(e.message)+'</div>';
+    console.error(e);
+  }
+})();
+
 </script>
 <script src="switcher.js" defer></script>
 </body>
