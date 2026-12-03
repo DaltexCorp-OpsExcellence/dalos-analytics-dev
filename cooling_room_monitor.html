@@ -153,6 +153,11 @@ tr.clickable:hover td{background:#eef3ff}
 .fbar label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)}
 .fbar select,.fbar input{font-family:inherit;font-size:12.5px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--navy);min-width:112px;max-width:180px}
 .fbar input[type=date]{min-width:128px}
+.fbar .frange{display:flex;align-items:center;gap:6px}.fbar .frange span{color:var(--text3);font-size:12px}
+.fbar .fsearch{flex:1 1 100%;display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:0 12px;background:#fff;color:var(--text3)}
+.fbar .fsearch:focus-within{border-color:var(--orange);box-shadow:0 0 0 2px rgba(220,100,40,.15)}
+.fbar .fsearch input{border:none;box-shadow:none;max-width:none;flex:1;padding:10px 0;font-size:13.5px;outline:none;background:transparent}
+.fbar .fsearch:has(input.on){border-color:var(--orange)}.fbar .fsearch input.on{box-shadow:none}
 .fbar .on{border-color:var(--orange);box-shadow:0 0 0 2px rgba(220,100,40,.15)}
 .fbar .fend{margin-left:auto;display:flex;align-items:center;gap:10px}
 .fcount{font-size:12px;color:var(--text2);white-space:nowrap}
@@ -160,7 +165,7 @@ tr.clickable:hover td{background:#eef3ff}
 .world .stack.fout .face{opacity:.1}
 tr.row-empty td{color:var(--text3)}
 .b-empty{background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
-@media(max-width:900px){.fbar .f{flex:1 1 140px}.fbar select,.fbar input{max-width:none;width:100%}.fbar .fend{margin-left:0;width:100%;justify-content:space-between}}
+@media(max-width:900px){.fbar .f{flex:1 1 140px}.fbar select,.fbar input{max-width:none;width:100%}.fbar .frange input{min-width:0;flex:1}.fbar .fend{margin-left:0;width:100%;justify-content:space-between}}
 /* size breakdown */
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
 .seg .btn{border:none;border-radius:0;box-shadow:none;padding:5px 10px}
@@ -222,6 +227,8 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
 <div class="wrap">
 
   <div class="panel fbar" id="fbar">
+    <div class="fsearch"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="f-q" data-f="q" placeholder="Search anything — lot code, Lot No, crop, category, variety, size, class, packhouse, status, date, notes, bins…" aria-label="Search"></div>
     <div class="f"><label for="f-ph">Packhouse</label><select id="f-ph" data-f="ph"></select></div>
     <div class="f"><label for="f-crop">Crop</label><select id="f-crop" data-f="crop"></select></div>
     <div class="f"><label for="f-cat">Category</label><select id="f-cat" data-f="cat"></select></div>
@@ -233,9 +240,7 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
       <option value="over">Over 10 days</option><option value="empty">Emptied</option><option value="all">All lots</option></select></div>
     <div class="f"><label for="f-type">Type</label><select id="f-type" data-f="type" title="Lots that had this movement (in the date range, if set)">
       <option value="">Any</option><option value="IN">IN</option><option value="OUT">OUT</option></select></div>
-    <div class="f"><label for="f-from">Moved from</label><input type="date" id="f-from" data-f="from"></div>
-    <div class="f"><label for="f-to">to</label><input type="date" id="f-to" data-f="to"></div>
-    <div class="f"><label for="f-q">Search</label><input type="search" id="f-q" data-f="q" placeholder="Lot code / Lot No"></div>
+    <div class="f"><label for="f-from">Moved from → to</label><div class="frange"><input type="date" id="f-from" data-f="from" aria-label="Moved from"><span>→</span><input type="date" id="f-to" data-f="to" aria-label="Moved to"></div></div>
     <div class="fend"><span class="fcount" id="f-count"></span><button class="btn" id="f-reset">Reset</button></div>
   </div>
 
@@ -524,6 +529,17 @@ function buildLots(rows){
 const F0={ph:'',crop:'',cat:'',variety:'',size:'',cls:'',status:'room',type:'',from:'',to:'',q:''};
 let F=Object.assign({},F0,{ph:PH}), VIEW=[];
 const STATUS_OF=l=>l.bins>0?stat(l.days):'empty';
+// search text per lot: every value shown in any table / view, plus its movements (dates, type, class, bins, kg, notes).
+// Each typed word must match somewhere ("nova 105" = Nova lots of size 105).
+function hay(l){
+  if(l._hay) return l._hay;
+  const s=STATUS_OF(l);
+  const parts=[l.code,l.no,l.ph,l.crop,l.cat,l.variety,l.size,l.bins,fmt(l.bins),l.net,fmt(l.net),l.days==null?'':l.days+' days',
+    l.first,dstr(l.first),l.last,dstr(l.last),s==='empty'?'emptied':(LABT[s]||s),
+    ...Object.keys(l.cls).map(k=>k==='1'||k==='2'?'class '+k+' cls '+k:k)];
+  l.moves.forEach(m=>parts.push(m.d,dstr(m.d),m.t,m.cls,m.bins,m.net,fmt(m.net),m.note));
+  return l._hay=parts.filter(x=>x!=null&&x!=='').join(' | ').toLowerCase();
+}
 function lotMatch(l,skip){
   if(skip!=='ph'&&F.ph&&l.ph!==F.ph)return false;
   if(skip!=='crop'&&F.crop&&l.crop!==F.crop)return false;
@@ -535,7 +551,7 @@ function lotMatch(l,skip){
     if(F.status==='room'&&s==='empty')return false;
     if(!['room','all'].includes(F.status)&&s!==F.status)return false;}
   if(skip!=='type'&&(F.type||F.from||F.to)&&!l.moves.some(m=>(!F.type||m.t===F.type)&&(!F.from||(m.d&&m.d>=F.from))&&(!F.to||(m.d&&m.d<=F.to))))return false;
-  if(skip!=='q'&&F.q){const q=F.q.toLowerCase();if(!(l.code.toLowerCase().includes(q)||l.no.toLowerCase().includes(q)))return false;}
+  if(skip!=='q'&&F.q){const h=hay(l);if(!F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>h.includes(w)))return false;}
   return true;
 }
 const natSort=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
