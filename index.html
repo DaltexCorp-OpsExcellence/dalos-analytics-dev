@@ -799,8 +799,8 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
         {n:'Projects',ic:'🏗️',bg:'#f4f6fb',st:'soon',d:'Project timelines, milestones and delivery tracking.'}]},
       procurement:{name:'Procurement',parent:'pm',hub:'procurement_hub.html',items:[
         {n:'Main Inventory Tracking',ic:'📊',bg:'#eef2fb',st:'live',href:'inventory_tracking.html',d:'On-hand value, inbound/outbound by category, site, brand and department, movement tiers and drill-through.'}]},
-      ops:{name:'Operations',hub:null,items:[
-        {n:'Cooling Room Monitor',ic:'❄️',bg:'#f5f3ff',st:'live',href:'cooling_room_monitor.html',d:'Live bins, lots and days in room per packhouse — by class, size, variety and category, with alerts and transaction history.'}]}
+      ops:{name:'Operations',hub:null,acc:'ops',items:[
+        {k:'cooling_room',n:'Cooling Room Monitor',ic:'❄️',bg:'#f5f3ff',st:'live',href:'cooling_room_monitor.html',d:'Live bins, lots and days in room per packhouse — by class, size, variety and category, with alerts and transaction history.'}]}
     };
     var PILL={live:['Live','live'],new:['New','new'],soon:['Coming soon','soon'],protected:['Protected','prot'],preview:['Preview','prev']};
 
@@ -1248,14 +1248,14 @@ var AP_DEPTS=[
   {g:'Finance',p:'finance',k:'budget',n:'Orchards · Labor Budget',d:'Labor budget vs actual across all products'},
   {g:'Finance',p:'finance',k:'board_review',n:'Budget Board Review',d:'Budget 2026 and 2027 board packs',tag:'Passphrase'},
   {g:'Project Management · Procurement',p:'operations',k:'inventory',n:'Main Inventory Tracking',d:'On-hand value, inbound and outbound by site'},
-  {g:'Operations',incl:true,n:'Cooling Room Monitor',d:'Open to everyone who can open Analytics'}
+  {g:'Operations',p:'ops',k:'cooling_room',n:'Cooling Room Monitor',d:'Live bins, lots and days in room per packhouse'}
 ];
 var AP_STATUS={admin:['Admin · full access','ap-b-admin','#142850'],assigned:['Dashboards assigned','ap-b-assigned','#16a34a'],hub:['Hub only','ap-b-hub','#DC6428']};
 
 // Normalise a permission config (nested or legacy) into {product:[dashboards]} limited to valid keys
 function apAccessOf(p){
   var out={}; if(!p) return out; var cfg=p.config||{};
-  var keys=AP_PRODS.map(function(x){return x[0];}).concat(['finance','operations']);
+  var keys=AP_PRODS.map(function(x){return x[0];}).concat(['finance','operations','ops']);
   keys.forEach(function(k){
     var valid=smProdDbs(k), list=[];
     if(cfg.access&&typeof cfg.access==='object'){ list=cfg.access[k]||[]; }
@@ -1269,7 +1269,7 @@ function apAccessOf(p){
   return out;
 }
 function apCount(acc){var n=0;AP_PRODS.forEach(function(x){n+=(acc[x[0]]||[]).length;});return n;}
-function apDeptCount(acc){return ((acc.finance||[]).length)+((acc.operations||[]).length);}
+function apDeptCount(acc){return ((acc.finance||[]).length)+((acc.operations||[]).length)+((acc.ops||[]).length);}
 function apFmtDate(v){if(!v)return '—';var d=new Date(v);if(isNaN(d))return '—';return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
 
 async function loadPanelUsers(){
@@ -1898,20 +1898,20 @@ function smFilterU(q){
 let smStep=1,smUser=null,smRole=null,smAllTabs=true;
 const smTabs=['overview','markets','farms','varieties','clients','extract'];
 const smTabSt={};smTabs.forEach(t=>smTabSt[t]=true);
-const smDbs=['shipments','qc','harvest','budget','inventory','board_review'];
+const smDbs=['shipments','qc','harvest','budget','inventory','board_review','cooling_room'];
 const smDbSt={};smDbs.forEach(d=>smDbSt[d]=true);
-const smProds=['grapes','citrus','mango','pomegranate','potatoes','finance','operations'];
+const smProds=['grapes','citrus','mango','pomegranate','potatoes','finance','operations','ops'];
 // ── per-product-per-dashboard access state ──
 // smAccess[product] = {shipments:bool, qc:bool, harvest:bool, budget:bool}
-const smProdLabels={grapes:'Grapes',citrus:'Citrus',mango:'Mango',pomegranate:'Pomegranate',potatoes:'Sweet Potatoes',finance:'Finance (Dept)',operations:'Project Management'};
+const smProdLabels={grapes:'Grapes',citrus:'Citrus',mango:'Mango',pomegranate:'Pomegranate',potatoes:'Sweet Potatoes',finance:'Finance (Dept)',operations:'Project Management',ops:'Operations'};
 let smAccess={};
-function smBlankAccess(){var o={};smProds.forEach(function(p){o[p]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false};});return o;}
-/* Which dashboard columns apply to a given product (finance=budget only, operations=inventory only, else the 4 grapes-style). */
-function smProdDbs(p){return p==='finance'?['budget','board_review']:(p==='operations'?['inventory']:['shipments','qc','harvest','budget']);}
-function smProdOn(p){var a=smAccess[p];return !!(a&&(a.shipments||a.qc||a.harvest||a.budget||a.inventory||a.board_review));}
+function smBlankAccess(){var o={};smProds.forEach(function(p){o[p]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false,cooling_room:false};});return o;}
+/* Which dashboard columns apply to a given product (finance=budget only, operations=inventory only (Project Management), ops=cooling room (Operations dept), else the 4 grapes-style). */
+function smProdDbs(p){return p==='finance'?['budget','board_review']:(p==='operations'?['inventory']:(p==='ops'?['cooling_room']:['shipments','qc','harvest','budget']));}
+function smProdOn(p){var a=smAccess[p];return !!(a&&(a.shipments||a.qc||a.harvest||a.budget||a.inventory||a.board_review||a.cooling_room));}
 // Build the matrix rows UI from smAccess
-const smDbLabels={shipments:'Shipments',qc:'Quality Control',harvest:'Harvest Funnel',budget:'Labor Budget',inventory:'Inventory',board_review:'Board Review 2026'};
-const smGroups=[{label:'Products',keys:['grapes','mango','pomegranate','citrus','potatoes']},{label:'Departments',keys:['finance','operations']}];
+const smDbLabels={shipments:'Shipments',qc:'Quality Control',harvest:'Harvest Funnel',budget:'Labor Budget',inventory:'Inventory',board_review:'Board Review 2026',cooling_room:'Cooling Room Monitor'};
+const smGroups=[{label:'Products',keys:['grapes','mango','pomegranate','citrus','potatoes']},{label:'Departments',keys:['finance','operations','ops']}];
 let smOpenG={};
 function smTogGroup(p){smOpenG[p]=!smOpenG[p];smRenderMatrix();}
 // All [product,dashboard] pairs across every group (for the master "Select all").
@@ -1920,7 +1920,7 @@ function smAllPairs(){var out=[];smGroups.forEach(function(g){g.keys.forEach(fun
 function smMxTogAll(){
   var pairs=smAllPairs();
   var allOn=pairs.length>0&&pairs.every(function(pd){return (smAccess[pd[0]]||{})[pd[1]];});
-  pairs.forEach(function(pd){ if(!smAccess[pd[0]])smAccess[pd[0]]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false}; smAccess[pd[0]][pd[1]]=!allOn; });
+  pairs.forEach(function(pd){ if(!smAccess[pd[0]])smAccess[pd[0]]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false,cooling_room:false}; smAccess[pd[0]][pd[1]]=!allOn; });
   smRenderMatrix();
 }
 function smRenderMatrix(){
@@ -1946,9 +1946,9 @@ function smRenderMatrix(){
   host.innerHTML=master+groups;
 }
 // Toggle a single product-dashboard cell
-function smMxTog(el){var p=el.dataset.prod,db=el.dataset.db;if(!smAccess[p])smAccess[p]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false};smAccess[p][db]=!smAccess[p][db];smRenderMatrix();}
+function smMxTog(el){var p=el.dataset.prod,db=el.dataset.db;if(!smAccess[p])smAccess[p]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false,cooling_room:false};smAccess[p][db]=!smAccess[p][db];smRenderMatrix();}
 // "Select all" toggle for a group: if every dashboard is on -> turn all off; else turn all on.
-function smMxTogProd(p){var dbs=smProdDbs(p);var a=smAccess[p]||{};var allOn=dbs.length>0&&dbs.every(function(d){return a[d];});smAccess[p]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false};if(!allOn)dbs.forEach(function(d){smAccess[p][d]=true;});smOpenG[p]=true;smRenderMatrix();}
+function smMxTogProd(p){var dbs=smProdDbs(p);var a=smAccess[p]||{};var allOn=dbs.length>0&&dbs.every(function(d){return a[d];});smAccess[p]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false,cooling_room:false};if(!allOn)dbs.forEach(function(d){smAccess[p][d]=true;});smOpenG[p]=true;smRenderMatrix();}
 // Convert smAccess -> compact map {product:[dbs]} for saving; also legacy flat arrays for back-compat
 function smAccessToConfig(){
   var access={},prods=[],dbsSet={};
