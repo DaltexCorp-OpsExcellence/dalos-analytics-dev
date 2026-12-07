@@ -107,7 +107,7 @@ function buildChrome(){
     +'<div id="content"></div>'
   +'</div></div>'
   +'</div>'
-  +drillModalHTML();
+  +drillModalHTML()+compareModalHTML();
   document.getElementById('content').innerHTML=contentSkeleton();
   showSkeletons();
 }
@@ -129,6 +129,7 @@ function contentSkeleton(){
     +'<div class="grid3"><div class="chart-card"><div class="cc-title">Top markets</div><div class="cc-sub">Net weight by receiving country</div><div class="bar-list" id="chart-markets"></div></div>'
     +'<div class="chart-card"><div class="cc-title">Farm contribution</div><div class="cc-sub">Net weight by farm source</div><div class="bar-list" id="chart-farms"></div></div>'
     +'<div class="chart-card"><div class="cc-title">Variety</div><div class="cc-sub">Net weight by variety</div><div class="bar-list" id="chart-varieties"></div></div></div>'
+    +'<div id="cmp-panel"></div>'
     +insightsHTML()+aiHTML();
   if(CFG.type==='category') return ''
     +'<div class="wide-stats" id="cat-stats"></div>'
@@ -255,7 +256,8 @@ function buildSeasonToggle(){
   var el=document.getElementById('season-toggle'); if(!el)return;
   var html='';
   if(SEASONS.length>=2){ html+='<span class="st-lbl">Season</span><div class="st-group">'+SEASONS.map(function(s){return '<button class="s-btn'+(s===CUR_SEASON?' on':'')+'" onclick="CIT.setSeason(\''+s+'\')">'+esc(s)+'</button>';}).join('')+'</div>'; }
-  if(PRIOR_SEASON){ html+='<button class="cmp-btn'+(COMPARE?' on':'')+'" onclick="CIT.toggleCompare()" title="Compare vs '+esc(PRIOR_SEASON)+' (same window)"><i class="ti ti-arrows-left-right" style="font-size:12px"></i> Compare'+(COMPARE?' · on':' · off')+'</button>'; }
+  if(PRIOR_SEASON){ html+='<button class="cmp-btn'+(COMPARE?' on':'')+'" onclick="CIT.toggleCompare()" title="Show the comparison on the Overview"><i class="ti ti-arrows-left-right" style="font-size:12px"></i> Compare'+(COMPARE?' · on':' · off')+'</button>'
+    +'<button class="cexp-btn" onclick="CIT.openCompare()" title="Open the full comparison window"><i class="ti ti-arrows-diagonal" style="font-size:12px"></i> Window</button>'; }
   el.innerHTML=html;
 }
 function shiftYr(ds,delta){if(!ds)return ds;var d=new Date(ds+'T00:00:00');d.setFullYear(d.getFullYear()+delta);var y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),da=String(d.getDate()).padStart(2,'0');return y+'-'+m+'-'+da;}
@@ -361,6 +363,54 @@ function priorWeeklyAligned(){
   pa.rows.forEach(function(r){if(!r.loading_date)return;var s=weekStartSat(shiftYr(r.loading_date,1));if(!s)return;by[s]=(by[s]||0)+nw(r);});
   return by;
 }
+
+/* ---- season comparison (panel + pop-up window) ---- */
+function cmpMetrics(rows){
+  var net=rows.reduce(function(a,r){return a+nw(r);},0), cartons=rows.reduce(function(a,r){return a+ctn(r);},0);
+  var pallets=rows.reduce(function(a,r){return a+(parseInt(r.pallet_count)||0);},0), ct=ctCount(rows);
+  var grades=aggNW(rows,'daltex_class'), srcs=aggNW(rows,'source_type');
+  var dal=srcs['Daltex Farms']||0, totSrc=Object.values(srcs).reduce(function(a,v){return a+v;},0);
+  var ds=function(k){return new Set(rows.map(function(r){return ctWS(r[k]);}).filter(Boolean)).size;};
+  return {net:net,cartons:cartons,containers:ct,pallets:pallets,markets:ds('receiving_country'),farms:ds('farm_source'),varieties:ds('variety'),subclients:ds('subclient'),
+    c1pct:net>0?(grades['1']||0)/net*100:0, dalpct:totSrc>0?dal/totSrc*100:0, avgload:ct>0?net/ct:0, avgcarton:cartons>0?net*1000/cartons:0,
+    grades:grades, cats:aggNW(rows,'citrus_type'), vars:aggNW(rows,'variety'), mkts:aggNW(rows,'receiving_country')};
+}
+function cDelta(c,p,kind){
+  if(kind==='share'){var d=c-p;return '<span class="cdelta '+(Math.abs(d)<0.05?'nt':(d>=0?'up':'dn'))+'">'+(d>=0?'+':'')+d.toFixed(1)+' pp</span>';}
+  if(!p){return '<span class="cdelta nt">new</span>';}
+  var pc=(c-p)/p*100;return '<span class="cdelta '+(Math.abs(pc)<0.5?'nt':(pc>=0?'up':'dn'))+'">'+(pc>=0?'▲ +':'▼ ')+Math.abs(pc).toFixed(0)+'%</span>';
+}
+function cBars(a1,a2,colorFn){
+  var keys=Object.keys(a1); Object.keys(a2).forEach(function(k){if(keys.indexOf(k)<0)keys.push(k);});
+  keys.sort(function(x,y){return (a1[y]||0)-(a1[x]||0);});
+  var mx=Math.max.apply(null,keys.map(function(k){return Math.max(a1[k]||0,a2[k]||0);}).concat([1]));
+  if(!keys.length)return '<div class="d-empty">No data</div>';
+  return keys.map(function(k,i){var c=a1[k]||0,p=a2[k]||0,col=colorFn?colorFn(k,i):'var(--navy)';
+    return '<div class="cbar-row"><div class="cbar-top"><span class="cbar-name">'+(colorFn?'<span class="sw" style="background:'+col+'"></span>':'')+esc(k)+'</span><span class="cbar-vals"><b>'+fmtT(c)+'</b> vs '+fmtT(p)+' '+cDelta(c,p,'vol')+'</span></div><div class="cbars"><div class="cb cur"><i style="width:'+(c/mx*100)+'%"></i></div><div class="cb pri"><i style="width:'+(p/mx*100)+'%"></i></div></div></div>';
+  }).join('')+'<div class="cmp-leg"><span><i style="background:var(--navy)"></i>'+esc(CUR_SEASON)+'</span><span><i style="background:var(--border2)"></i>'+esc(PRIOR_SEASON)+'</span></div>';
+}
+function comparisonInner(){
+  var pa=priorScope(); if(!pa) return '<div class="d-empty">No prior season to compare.</div>';
+  var C=cmpMetrics(filteredRows()), P=cmpMetrics(pa.rows);
+  var GCOL=function(k){return GRADE_COL[k]||'#8a95b0';};
+  var kf=function(v,kind){return kind==='dec'?fmtT(v):(kind==='share'?v.toFixed(1):fmtCartons(v));};
+  var KP=[['Net weight',C.net,P.net,'T','dec'],['Cartons',C.cartons,P.cartons,'','vol'],['Containers',C.containers,P.containers,'','vol'],['Pallets',C.pallets,P.pallets,'','vol'],
+    ['Class 1 share',C.c1pct,P.c1pct,'%','share'],['Daltex share',C.dalpct,P.dalpct,'%','share'],['Avg load / container',C.avgload,P.avgload,'T','dec'],['Avg carton weight',C.avgcarton,P.avgcarton,'kg','dec'],
+    ['Markets',C.markets,P.markets,'','vol'],['Farms',C.farms,P.farms,'','vol'],['Varieties',C.varieties,P.varieties,'','vol'],['Sub-clients',C.subclients,P.subclients,'','vol']];
+  var kg='<div class="cmp-kg">'+KP.map(function(r,i){return '<div class="cmpk'+(i<4?' o':'')+'"><div class="l">'+r[0]+'</div><div class="v">'+kf(r[1],r[4])+(r[3]?' <small>'+r[3]+'</small>':'')+'</div><div class="p">'+esc(PRIOR_SEASON)+': '+kf(r[2],r[4])+(r[3]?' '+r[3]:'')+'</div>'+cDelta(r[1],r[2],r[4])+'</div>';}).join('')+'</div>';
+  var secs='<div class="cmp-secs"><div><div class="cmp-st">Grade mix · net (T)</div>'+cBars(C.grades,P.grades,GCOL)+'</div>'
+    +'<div><div class="cmp-st">By category · net (T)</div>'+cBars(C.cats,P.cats,palColor)+'</div>'
+    +'<div><div class="cmp-st">By variety · net (T)</div>'+cBars(C.vars,P.vars,palColor)+'</div></div>';
+  var mc=function(title,agg){var rows=Object.entries(agg).sort(function(a,b){return b[1]-a[1];}).slice(0,5);return '<div><div class="cmp-st">'+title+'</div>'+(rows.length?rows.map(function(m){return '<div class="cbar-top" style="margin-bottom:6px"><span class="cbar-name">'+esc(m[0])+'</span><span class="cbar-vals"><b>'+fmtT(m[1])+'</b> T</span></div>';}).join(''):'<div class="d-empty">—</div>')+'</div>';};
+  var mk='<div class="cmp-secs" style="grid-template-columns:1fr 1fr">'+mc('Top markets · '+esc(CUR_SEASON),C.mkts)+mc('Top markets · '+esc(PRIOR_SEASON),P.mkts)+'</div>';
+  var tbl='<div class="cmp-st">Full comparison</div><table class="cmp-tbl"><thead><tr><th class="l">Metric</th><th>'+esc(CUR_SEASON)+'</th><th>'+esc(PRIOR_SEASON)+'</th><th>Change</th></tr></thead><tbody>'+KP.map(function(r){return '<tr><td class="l">'+r[0]+(r[3]?' ('+r[3]+')':'')+'</td><td>'+kf(r[1],r[4])+'</td><td>'+kf(r[2],r[4])+'</td><td>'+cDelta(r[1],r[2],r[4])+'</td></tr>';}).join('')+'</tbody></table>';
+  return kg+secs+mk+tbl;
+}
+function compareModalHTML(){
+  return '<div class="cmp-ov" id="cmp-ov" onclick="if(event.target===this)CIT.closeCompare()"><div class="cmp-modal">'
+    +'<div class="cmp-mhead"><div><div class="cmp-ptitle" style="font-size:16px"><i class="ti ti-arrows-left-right"></i> Season comparison</div><div class="cmp-win" id="cmp-mwin" style="margin-top:4px"></div></div><button class="drill-x" onclick="CIT.closeCompare()">&times;</button></div>'
+    +'<div class="cmp-mbody" id="cmp-mbody"></div></div></div>';
+}
 function donut(host,entries,colorFn,centerTop,centerBot,dim){
   var data=entries.filter(function(e){return e[1]>0;}).sort(function(a,b){return b[1]-a[1];});
   var tot=data.reduce(function(t,e){return t+e[1];},0);
@@ -419,6 +469,12 @@ function renderOverview(rows){
   barList('chart-farms',Object.entries(farms),'var(--orange)','farm');
   barList('chart-varieties',Object.entries(vars_),'#5a7cc2','variety');
   renderInsights(rows,{totNw:totNw,cartons:cartons,ct:ct,cats:cats,mkts:mkts,farms:farms,grades:grades,c1:c1,juic:juic,dalPct:dalPct,dal:dal,outsrc:totSrc-dal,cov:cov});
+  var cp=document.getElementById('cmp-panel');
+  if(cp){
+    if(COMPARE&&PRIOR_SEASON){
+      cp.innerHTML='<div class="cmp-panel"><div class="cmp-phead"><div><div class="cmp-ptitle"><i class="ti ti-arrows-left-right"></i>Season comparison</div><div class="cmp-win">'+esc(CUR_SEASON)+' vs '+esc(PRIOR_SEASON)+' <span class="cmp-chip">same window</span></div></div><button class="cexp-btn" onclick="CIT.openCompare()"><i class="ti ti-arrows-diagonal" style="font-size:12px"></i> Full window</button></div><div class="cmp-inner">'+comparisonInner()+'</div></div>';
+    } else { cp.innerHTML=''; }
+  }
 }
 function ws(label,val,unit,sub,hi){return '<div class="ws-item"><div class="ws-label">'+label+'</div><div class="ws-val'+(hi?' ws-highlight':'')+'">'+val+'<span class="ws-unit"> '+unit+'</span></div><div class="ws-sub">'+sub+'</div></div>';}
 function gradeStr(grades){var e=Object.entries(grades).sort(function(a,b){return b[1]-a[1];});return e.length?e.map(function(g){return g[0]+' '+fmtT(g[1])+'T';}).join(' · '):'—';}
@@ -651,6 +707,8 @@ window.CIT={
   msAll:function(fld,cb){var el=document.querySelector('.ms[data-f="'+fld+'"]');el.querySelectorAll('input[data-v]').forEach(function(i){i.checked=false;});cb.checked=true;F[fld]=[];syncMS(el,fld);this.applyFilters();},
   setSeason:function(s){if(s===CUR_SEASON||SEASONS.indexOf(s)<0)return;applySeason(s);buildSeasonToggle();buildMS();document.querySelectorAll('.ms[data-f]').forEach(function(el){syncMS(el,el.dataset.f);});refreshFilterOptions();renderAll();},
   toggleCompare:function(){COMPARE=!COMPARE;buildSeasonToggle();renderAll();},
+  openCompare:function(){if(!PRIOR_SEASON)return;var mw=document.getElementById('cmp-mwin');if(mw)mw.innerHTML=esc(CUR_SEASON)+' vs '+esc(PRIOR_SEASON)+' <span class="cmp-chip">same window</span>';var mb=document.getElementById('cmp-mbody');if(mb)mb.innerHTML=comparisonInner();var ov=document.getElementById('cmp-ov');if(ov)ov.classList.add('show');},
+  closeCompare:function(){var ov=document.getElementById('cmp-ov');if(ov)ov.classList.remove('show');},
   applyFilters:function(){F.from=document.getElementById('f-from').value;F.to=document.getElementById('f-to').value;refreshFilterOptions();renderAll();},
   resetFilters:function(){F.from=DEF_FROM;F.to=DEF_TO;FIELDS.forEach(function(f){F[f]=[];});document.getElementById('f-from').value=DEF_FROM;document.getElementById('f-to').value=DEF_TO;document.querySelectorAll('.ms[data-f]').forEach(function(el){el.querySelectorAll('input[data-v]').forEach(function(i){i.checked=false;});var all=el.querySelector('.ms-all input');if(all)all.checked=true;syncMS(el,el.dataset.f);});refreshFilterOptions();renderAll();},
   removeChip:function(key,val){if(key==='date'){F.from=DEF_FROM;F.to=DEF_TO;document.getElementById('f-from').value=DEF_FROM;document.getElementById('f-to').value=DEF_TO;refreshFilterOptions();renderAll();return;}F[key]=(F[key]||[]).filter(function(v){return v!==val;});var el=document.querySelector('.ms[data-f="'+key+'"]');if(el){var inp=Array.prototype.slice.call(el.querySelectorAll('input[data-v]')).find(function(i){return i.dataset.v===val;});if(inp)inp.checked=false;if(F[key].length===0){var all=el.querySelector('.ms-all input');if(all)all.checked=true;}syncMS(el,key);}refreshFilterOptions();renderAll();},
@@ -669,7 +727,7 @@ window.CIT={
 
 /* ---- avatar + init ---- */
 document.addEventListener('click',function(e){var el=e.target.closest('[data-dim][data-val]');if(el){openDrill(el.dataset.dim,el.dataset.val);}});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrill();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeDrill();var ov=document.getElementById('cmp-ov');if(ov)ov.classList.remove('show');}});
 var _inited=false;
 function init(){ if(_inited)return; _inited=true; buildChrome(); load(); }
 if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',init); }
