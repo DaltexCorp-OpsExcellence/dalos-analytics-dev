@@ -211,37 +211,96 @@
   ov.addEventListener('click',function(){toggleFly(false);});
 
   /* ---- dashboard search ---- */
-  // Each item carries its permission keys: pk = product/department key, dk = dashboard key
-  // (matches config.access = {pk:[dk,...]} written by the Manage-access wizard).
-  var CATALOG=[
-    {group:'Grapes',emo:'🍇',pk:'grapes',items:[
-      {n:'Shipments',href:'grapes_overview_branded.html',dk:'shipments'},
-      {n:'Quality Control',href:'daltex_qc.html',dk:'qc'},
-      {n:'Harvest Funnel',href:'daltex_harvest_funnel.html',dk:'harvest'},
-      {n:'Labor Budget',href:'labor_budget.html?product=Grapes',dk:'budget'}
-    ]},
-    {group:'Citrus',emo:'🍊',pk:'citrus',items:[
-      {n:'Shipments',href:'citrus_overview.html',dk:'shipments'},
-      {n:'Harvest Funnel',href:'citrus_harvest_funnel.html',dk:'harvest'},
-      {n:'Labor Budget',href:'labor_budget.html?product=Citrus',dk:'budget'}
-    ]},
-    {group:'Mango',emo:'🥭',pk:'mango',items:[
-      {n:'Shipments',href:'mango_overview.html',dk:'shipments'},
-      {n:'Labor Budget',href:'labor_budget.html?product=Mango',dk:'budget'}
-    ]},
-    {group:'Pomegranate',emo:'🍎',pk:'pomegranate',items:[
-      {n:'Shipments',href:'pom_overview.html',dk:'shipments'},
-      {n:'Labor Budget',href:'labor_budget.html?product=Pomegranate',dk:'budget'}
-    ]},
-    {group:'Finance',emo:'💰',pk:'finance',items:[
-      {n:'Labor Budget',href:'labor_budget.html',dk:'budget'},
-      {n:'Board Review 2026',href:'budget-2026-board-review.html',dk:'board_review'}
-    ]},
-    {group:'Project Management',emo:'📋',pk:'operations',items:[
-      {n:'Procurement',href:'procurement_hub.html',dk:'procurement'},
-      {n:'Inventory',href:'inventory_tracking.html',dk:'inventory'}
-    ]}
-  ];
+  // The catalog is discovered, not hardcoded: crawl index.html → every product/department
+  // hub tile it links to → each hub's live dashboard cards (a.dash-card with an href or
+  // data-href), recursing into sub-hubs. A new dashboard appears in search as soon as its
+  // card is on a hub. Permission keys per item (matches config.access = {pk:[dk,...]}):
+  //   pk = the top-level hub's p_product
+  //   dk = card data-dk || target page's __DALOS_ACCESS_CHECK p_dashboard || card id "dc-<dk>"
+  // Result is cached in localStorage for CAT_TTL and refreshed in the background.
+  var ROOT=new URL('.',(document.currentScript&&document.currentScript.src)||location.href).href;
+  var CAT_KEY='dalos_search_catalog_v1', CAT_TTL=60*60*1000;
+  var CATALOG=null, catFresh=false, catLoading=null, catFailed=false;
+  try{
+    var cc=JSON.parse(localStorage.getItem(CAT_KEY)||'null');
+    if(cc&&Array.isArray(cc.cat)){ CATALOG=cc.cat; catFresh=(Date.now()-cc.t)<CAT_TTL; }
+  }catch(e){}
+
+  var pageCache={};
+  function fetchPage(url){
+    url=url.split('#')[0].split('?')[0];
+    if(!pageCache[url]) pageCache[url]=fetch(url,{credentials:'same-origin'})
+      .then(function(r){return r.ok?r.text():'';})
+      .then(function(t){return {html:t,doc:t?new DOMParser().parseFromString(t,'text/html'):null};})
+      .catch(function(){return {html:'',doc:null};});
+    return pageCache[url];
+  }
+  function accessArgs(html){
+    var m=/__DALOS_ACCESS_CHECK\s*=\s*\{[^;]*?p_product\s*:\s*['"]([^'"]+)['"](?:\s*,\s*p_dashboard\s*:\s*['"]([^'"]+)['"])?/.exec(html||'');
+    return m?{pk:m[1],dk:m[2]||''}:{pk:'',dk:''};
+  }
+  function txt(el){ return el?el.textContent.replace(/\s+/g,' ').trim():''; }
+  function emoOf(el){ var t=txt(el); return (t&&t.length<=4&&!/[A-Za-z0-9]/.test(t))?t:''; }
+  function relUrl(u){ return u.indexOf(ROOT)===0?u.slice(ROOT.length):u; }
+  function sameOrigin(u){ return u.origin===location.origin; }
+
+  function crawlHub(hubUrl,seen,depth){
+    return fetchPage(hubUrl).then(function(p){
+      if(!p.doc) return [];
+      var cards=[].slice.call(p.doc.querySelectorAll('a.dash-card'));
+      return Promise.all(cards.map(function(c){
+        var h=c.getAttribute('href')||c.getAttribute('data-href');
+        if(!h||h.charAt(0)==='#') return [];
+        var u=new URL(h,hubUrl); if(!sameOrigin(u)) return [];
+        var key=u.href.split('#')[0];
+        if(seen[key]) return []; seen[key]=1;
+        var item={n:txt(c.querySelector('.dc-name'))||txt(c),href:relUrl(key),emo:emoOf(c.querySelector('.dc-icon')),dk:c.getAttribute('data-dk')||''};
+        if(item.dk) return [item];              // explicit key → no need to open the target
+        return fetchPage(key).then(function(t){
+          item.dk=accessArgs(t.html).dk||(c.id||'').replace(/^dc-/,'');
+          var isHub=t.doc&&t.doc.querySelector('a.dash-card');
+          if(isHub&&depth<3) return crawlHub(key,seen,depth+1).then(function(sub){return [item].concat(sub);});
+          return [item];
+        });
+      })).then(function(lists){return [].concat.apply([],lists);});
+    });
+  }
+  function buildCatalog(){
+    if(catLoading) return catLoading;
+    var indexUrl=ROOT+'index.html';
+    catLoading=fetchPage(indexUrl).then(function(p){
+      if(!p.doc) throw new Error('index.html unavailable');
+      var hubs=[], hubSeen={};
+      [].slice.call(p.doc.querySelectorAll('.product-card,.dept-card')).forEach(function(el){
+        var h=el.getAttribute('href'), m=/location(?:\.href)?\s*=\s*['"]([^'"]+)['"]/.exec(el.getAttribute('onclick')||'');
+        h=h||(m&&m[1]); if(!h) return;
+        var u=new URL(h,indexUrl); if(!sameOrigin(u)||hubSeen[u.href]) return; hubSeen[u.href]=1;
+        hubs.push({url:u.href,group:txt(el.querySelector('.pc-name,.dept-name')),emo:emoOf(el.querySelector('.pc-icon,.dept-icon'))});
+      });
+      var seen={}; seen[indexUrl]=1;
+      return Promise.all(hubs.map(function(hb){
+        return fetchPage(hb.url).then(function(hp){
+          var pk=accessArgs(hp.html).pk;
+          var group=hb.group||((hp.doc&&hp.doc.title)||'').split('·')[0].trim();
+          return crawlHub(hb.url,seen,0).then(function(items){
+            if(!pk||!items.length) return null;
+            return {group:group,emo:hb.emo||items[0].emo||'📊',pk:pk,items:items};
+          });
+        });
+      }));
+    }).then(function(groups){
+      CATALOG=groups.filter(Boolean); catFresh=true;
+      try{ localStorage.setItem(CAT_KEY,JSON.stringify({t:Date.now(),cat:CATALOG})); }catch(e){}
+    }).catch(function(e){
+      console.warn('[rail] dashboard catalog crawl failed',e);
+      catFresh=true;                          // don't retry on every render; next page load will
+      if(!CATALOG){ CATALOG=[]; catFailed=true; }
+    }).then(function(){
+      catLoading=null; pageCache={};
+      if(searchOpen) renderSearch(document.getElementById('dal-srch-in').value);
+    });
+    return catLoading;
+  }
   // ── access gate for search results ──
   // ACCESS: null = not loaded yet (show all briefly); {admin:bool, set:Set('pk::dk')}
   var ACCESS=null;
@@ -274,6 +333,9 @@
   function renderSearch(q){
     var body=document.getElementById('dal-srch-body');
     if(ACCESS===null){ body.innerHTML='<div class="dal-srch-empty">Loading your dashboards…</div>'; loadAccess(); return; }
+    if(!catFresh) buildCatalog();
+    if(CATALOG===null){ body.innerHTML='<div class="dal-srch-empty">Loading your dashboards…</div>'; return; }
+    if(catFailed){ body.innerHTML='<div class="dal-srch-empty">Couldn’t load the dashboard list.<br>Refresh the page to try again.</div>'; return; }
     q=(q||'').trim().toLowerCase();
     var html='', hits=0, anyAccessible=0;
     CATALOG.forEach(function(g){
@@ -283,7 +345,7 @@
       if(!matches.length)return;
       hits+=matches.length;
       html+='<div class="dal-sect">'+g.emo+' '+g.group+'</div>'+matches.map(function(it){
-        return '<a class="dal-frow" href="'+it.href+'"><span class="dal-femo">'+g.emo+'</span>'
+        return '<a class="dal-frow" href="'+it.href+'"><span class="dal-femo">'+(it.emo||g.emo)+'</span>'
           +'<div style="flex:1;min-width:0"><div class="dal-fnm">'+it.n+'</div><div class="dal-fcx">'+g.group+'</div></div></a>';
       }).join('');
     });
@@ -421,6 +483,8 @@
   pullFavs(); setTimeout(pullFavs,1500);
   // Resolve which dashboards this user may open, so search only lists accessible ones.
   loadAccess(); setTimeout(loadAccess,1800);
+  // Refresh the search catalog in the background (after the page's own data has had a head start).
+  if(!catFresh) setTimeout(buildCatalog,2500);
 
   window.DalRail={toggleFav:toggleFav,showAccess:showAccess,refresh:function(){renderFlyout();updateCount();decorate();}};
 })();
