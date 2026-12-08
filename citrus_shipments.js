@@ -260,7 +260,7 @@ function buildSeasonToggle(){
   var html='';
   if(SEASONS.length>=2){ html+='<span class="st-lbl">Season</span><div class="st-group">'+SEASONS.map(function(s){return '<button class="s-btn'+(s===CUR_SEASON?' on':'')+'" onclick="CIT.setSeason(\''+s+'\')">'+esc(s)+'</button>';}).join('')+'</div>'; }
   if(PRIOR_SEASON){ html+='<button class="cmp-btn'+(COMPARE?' on':'')+'" onclick="CIT.toggleCompare()" title="Show the comparison on the Overview"><i class="ti ti-arrows-left-right" style="font-size:12px"></i> Compare'+(COMPARE?' · on':' · off')+'</button>'
-    +'<button class="cexp-btn" onclick="CIT.openCompare()" title="Open the full comparison window"><i class="ti ti-arrows-diagonal" style="font-size:12px"></i> Window</button>'; }
+    +'<button class="cexp-btn" onclick="CIT.openCompare()" title="Open the full comparison window"><i class="ti ti-arrows-diagonal" style="font-size:12px"></i> Comparing pop up</button>'; }
   el.innerHTML=html;
 }
 function shiftYr(ds,delta){if(!ds)return ds;var d=new Date(ds+'T00:00:00');d.setFullYear(d.getFullYear()+delta);var y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),da=String(d.getDate()).padStart(2,'0');return y+'-'+m+'-'+da;}
