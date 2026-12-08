@@ -46,7 +46,7 @@ var FIELD_COL={category:'citrus_type',week:'shipping_week',status:'shipping_stat
 var FIELDS=FILTERS.map(function(x){return x.f;});
 
 /* ---- state ---- */
-var ROWS=[], FULL_CT=0, FULL_NW=0, DEF_FROM='', DEF_TO='', SEASON='';
+var ROWS=[], FULL_CT=0, FULL_NW=0, FULL_RET=0, DEF_FROM='', DEF_TO='', SEASON='';
 var ALL_ROWS=[], SEASONS=[], CUR_SEASON='', PRIOR_SEASON='', COMPARE=true;
 var F={from:'',to:''}; FIELDS.forEach(function(f){F[f]=[];});
 
@@ -64,6 +64,9 @@ function ctCount(rows){
   var t=0;for(var cn in g){var ds=g[cn].filter(Boolean).map(function(d){return +new Date(d+'T00:00:00');}).sort(function(a,b){return a-b;});if(!ds.length){t++;continue;}var c=1,prev=ds[0];for(var i=1;i<ds.length;i++){if((ds[i]-prev)/86400000>7)c++;prev=ds[i];}t+=c;}
   return t;
 }
+function isReturned(r){return ctWS(r.shipping_status)==='Returned';}
+function shippedCt(rows){return ctCount((rows||[]).filter(function(r){return !isReturned(r);}));}   // containers shipped/arrived — excludes Returned
+function returnedCt(rows){return ctCount((rows||[]).filter(isReturned));}
 function aggNW(rows,col){var o={};rows.forEach(function(r){var v=ctWS(r[col]);if(v)o[v]=(o[v]||0)+nw(r);});return o;}
 function top1(o){var t=Object.entries(o).sort(function(a,b){return b[1]-a[1];})[0];return t?t[0]:'—';}
 var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -242,7 +245,7 @@ function applySeason(s){
   CUR_SEASON=s;
   var i=SEASONS.indexOf(s); PRIOR_SEASON=i>0?SEASONS[i-1]:'';
   ROWS=ALL_ROWS.filter(function(r){return r.season_year===s;});
-  SEASON=s; FULL_CT=ctCount(ROWS); FULL_NW=ROWS.reduce(function(a,r){return a+nw(r);},0);
+  SEASON=s; FULL_CT=shippedCt(ROWS); FULL_RET=returnedCt(ROWS); FULL_NW=ROWS.reduce(function(a,r){return a+nw(r);},0);
   FIELDS.forEach(function(f){F[f]=[];});
   var lds=ROWS.map(function(x){return x.loading_date;}).filter(Boolean).sort();
   DEF_FROM=lds.length?lds[0]:''; DEF_TO=lds.length?lds[lds.length-1]:'';
@@ -266,7 +269,7 @@ function priorScope(){
   if(!PRIOR_SEASON||!F.from||!F.to)return null;
   var pf=shiftYr(F.from,-1), pt=shiftYr(F.to,-1);
   var pr=ALL_ROWS.filter(function(r){return r.season_year===PRIOR_SEASON && r.loading_date && r.loading_date>=pf && r.loading_date<=pt;});
-  return {season:PRIOR_SEASON,rows:pr,from:pf,to:pt,nw:pr.reduce(function(a,r){return a+nw(r);},0),cartons:pr.reduce(function(a,r){return a+ctn(r);},0),ct:ctCount(pr)};
+  return {season:PRIOR_SEASON,rows:pr,from:pf,to:pt,nw:pr.reduce(function(a,r){return a+nw(r);},0),cartons:pr.reduce(function(a,r){return a+ctn(r);},0),ct:shippedCt(pr)};
 }
 
 /* ---- filters ---- */
@@ -313,7 +316,7 @@ function renderContext(rows){
   var labels={category:'Category',week:'Week',status:'Status',source:'Source',farm:'Farm',market:'Market',variety:'Variety',clientclass:'Client Class'};
   var out=[];if(F.from!==DEF_FROM||F.to!==DEF_TO)out.push({label:fmt(F.from)+' – '+fmt(F.to),key:'date',val:''});
   FIELDS.forEach(function(k){(F[k]||[]).forEach(function(v){out.push({label:(k==='week'?weekLabelFull(v):labels[k]+': '+v),key:k,val:v});});});
-  var totNw=rows.reduce(function(a,r){return a+nw(r);},0), ct=ctCount(rows);
+  var totNw=rows.reduce(function(a,r){return a+nw(r);},0), ct=shippedCt(rows);
   if(!out.length){el.classList.remove('show');el.innerHTML='';return;}
   el.classList.add('show');
   el.innerHTML=out.map(function(c){return '<span class="fctx-chip">'+esc(c.label)+'<button onclick="CIT.removeChip(\''+c.key+'\',\''+String(c.val).replace(/'/g,"\\'")+'\')"><i class="ti ti-x" style="font-size:9px"></i></button></span>';}).join('')
@@ -367,7 +370,7 @@ function priorWeeklyAligned(){
 /* ---- season comparison (panel + pop-up window) ---- */
 function cmpMetrics(rows){
   var net=rows.reduce(function(a,r){return a+nw(r);},0), cartons=rows.reduce(function(a,r){return a+ctn(r);},0);
-  var pallets=rows.reduce(function(a,r){return a+(parseInt(r.pallet_count)||0);},0), ct=ctCount(rows);
+  var pallets=rows.reduce(function(a,r){return a+(parseInt(r.pallet_count)||0);},0), ct=shippedCt(rows);
   var grades=aggNW(rows,'daltex_class'), srcs=aggNW(rows,'source_type');
   var dal=srcs['Daltex Farms']||0, totSrc=Object.values(srcs).reduce(function(a,v){return a+v;},0);
   var ds=function(k){return new Set(rows.map(function(r){return ctWS(r[k]);}).filter(Boolean)).size;};
@@ -427,7 +430,7 @@ function donut(host,entries,colorFn,centerTop,centerBot,dim){
 /* ---- OVERVIEW ---- */
 function renderOverview(rows){
   var wkSeries=weeklySeries(rows);
-  var totNw=rows.reduce(function(a,r){return a+nw(r);},0), cartons=rows.reduce(function(a,r){return a+ctn(r);},0), ct=ctCount(rows);
+  var totNw=rows.reduce(function(a,r){return a+nw(r);},0), cartons=rows.reduce(function(a,r){return a+ctn(r);},0), ct=shippedCt(rows), ret=returnedCt(rows);
   var cats=aggNW(rows,'citrus_type'), mkts=aggNW(rows,'receiving_country'), farms=aggNW(rows,'farm_source'), vars_=aggNW(rows,'variety'), srcs=aggNW(rows,'source_type'), stats=aggNW(rows,'shipping_status'), grades=aggNW(rows,'daltex_class');
   var c1=grades['1']||0, juic=grades['Juicing']||0;
   var dal=srcs['Daltex Farms']||0, totSrc=Object.values(srcs).reduce(function(a,v){return a+v;},0), dalPct=totSrc>0?dal/totSrc*100:0;
@@ -440,11 +443,11 @@ function renderOverview(rows){
   var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var lds=ROWS.map(function(x){return x.loading_date;}).filter(Boolean).sort();
   var sub=document.getElementById('page-sub');
-  if(sub&&lds.length){var d0=new Date(lds[0]+'T00:00:00'),d1=new Date(lds[lds.length-1]+'T00:00:00');sub.textContent='Season '+SEASON+' · '+d0.getDate()+' '+MON[d0.getMonth()]+' – '+d1.getDate()+' '+MON[d1.getMonth()]+' '+d1.getFullYear()+' · '+FULL_CT+' containers · '+Object.keys(mkts).length+' markets';}
+  if(sub&&lds.length){var d0=new Date(lds[0]+'T00:00:00'),d1=new Date(lds[lds.length-1]+'T00:00:00');sub.textContent='Season '+SEASON+' · '+d0.getDate()+' '+MON[d0.getMonth()]+' – '+d1.getDate()+' '+MON[d1.getMonth()]+' '+d1.getFullYear()+' · '+FULL_CT+' containers'+(FULL_RET>0?' ('+FULL_RET+' returned, excl.)':'')+' · '+Object.keys(mkts).length+' markets';}
   document.getElementById('kpi-grid').innerHTML=[
     kcard('Total net weight',fmtT(totNw),'T',pill(fmtCartons(cartons)+' cartons','kp-nv'),(yoyPill||pill(cov.toFixed(1)+'% of season','kp-nt')),ct+' containers'+(COMPARE&&pa&&pa.nw>0?' · '+pa.season+' same window: '+fmtT(pa.nw)+'T':' · '+Object.keys(mkts).length+' markets'),'var(--navy)',cov,'var(--navy)'),
     kcard('Class 1 share',(totNw>0?c1/totNw*100:0).toFixed(1),'%',pill(fmtT(c1)+'T Class 1','kp-nt'),juic>0?pill((totNw>0?juic/totNw*100:0).toFixed(1)+'% Juicing','kp-or'):'','Grades: '+gradeStr(grades),'var(--navy)',totNw>0?c1/totNw*100:0,'var(--navy)'),
-    kcard('Containers shipped',ct,'',pill(Object.keys(mkts).length+' markets','kp-nv'),pill(Object.keys(farms).length+' farms','kp-nt'),fmtCartons(cartons)+' cartons in scope','var(--blue)',FULL_CT?ct/FULL_CT*100:0,'var(--blue)'),
+    kcard('Containers shipped',ct,'',pill(Object.keys(mkts).length+' markets','kp-nv'),(ret>0?pill(ret+' returned','kp-dn'):pill(Object.keys(farms).length+' farms','kp-nt')),(ret>0?ret+' returned container'+(ret!==1?'s':'')+' excluded · ':'')+fmtCartons(cartons)+' cartons','var(--blue)',FULL_CT?ct/FULL_CT*100:0,'var(--blue)'),
     kcard('Daltex farms share',dalPct.toFixed(1),'%',pill(fmtT(dal)+'T insource','kp-nv'),pill(fmtT(totSrc-dal)+'T outsource','kp-nt'),(100-dalPct).toFixed(1)+'% external grower farms','var(--navy)',dalPct,'var(--navy)'),
     kcard('Top market share',(totNw>0?topMkt[1]/totNw*100:0).toFixed(1),'%',pill(topMkt[0],'kp-or'),pill(fmtT(topMkt[1])+'T','kp-nt'),Object.keys(mkts).length+' receiving markets','var(--orange)',totNw>0?topMkt[1]/totNw*100:0,'var(--orange)',topMkt[0]!=='—'?{dim:'market',val:topMkt[0]}:null),
     kcard('Leading category',topCat[0],'',pill((totNw>0?topCat[1]/totNw*100:0).toFixed(1)+'% share','kp-or'),pill(fmtT(topCat[1])+'T','kp-nt'),Object.keys(cats).length+' categories in scope','var(--orange)',totNw>0?topCat[1]/totNw*100:0,'var(--orange)',topCat[0]!=='—'?{dim:'category',val:topCat[0]}:null)
@@ -519,7 +522,7 @@ function catAgg(rows){
   return Object.values(map).sort(function(a,b){return b.nw-a.nw;});
 }
 function renderCategory(rows){
-  var cats=catAgg(rows), totNw=rows.reduce(function(a,r){return a+nw(r);},0), totCt=rows.reduce(function(a,r){return a+ctn(r);},0), containers=ctCount(rows);
+  var cats=catAgg(rows), totNw=rows.reduce(function(a,r){return a+nw(r);},0), totCt=rows.reduce(function(a,r){return a+ctn(r);},0), containers=shippedCt(rows);
   var sub=document.getElementById('page-sub');if(sub)sub.textContent='Season '+SEASON+' · '+cats.length+' citrus categories · '+fmtN(rows.length)+' shipment lines · '+containers+' containers';
   var lead=cats[0];
   document.getElementById('cat-stats').innerHTML=[
@@ -548,7 +551,7 @@ function renderDimension(rows){
   var col=CFG.col, dim=CFG.dim, accent=CFG.accent||'var(--navy)';
   var map={};rows.forEach(function(r){var k=ctWS(r[col]);if(!k)return;if(!map[k])map[k]={k:k,nw:0,cartons:0,rows:[]};map[k].nw+=nw(r);map[k].cartons+=ctn(r);map[k].rows.push(r);});
   var items=Object.values(map).sort(function(a,b){return b.nw-a.nw;});
-  var totNw=rows.reduce(function(a,r){return a+nw(r);},0), totCt=rows.reduce(function(a,r){return a+ctn(r);},0), containers=ctCount(rows);
+  var totNw=rows.reduce(function(a,r){return a+nw(r);},0), totCt=rows.reduce(function(a,r){return a+ctn(r);},0), containers=shippedCt(rows);
   var sub=document.getElementById('page-sub');if(sub)sub.textContent='Season '+SEASON+' · '+items.length+' '+CFG.label.toLowerCase()+' · '+fmtT(totNw)+'T · '+containers+' containers';
   var top=items[0]||{k:'—',nw:0,cartons:0,rows:[]};
   var avg=items.length?totNw/items.length:0;
@@ -641,7 +644,7 @@ function openDrill(dim,val){
   var col=DIM_COL[dim];if(!col)return;
   var base=filteredRows(), rows=base.filter(function(r){return ctWS(r[col])===ctWS(val);});
   if(!rows.length)return;
-  var totNw=rows.reduce(function(a,r){return a+nw(r);},0), cartons=rows.reduce(function(a,r){return a+ctn(r);},0), ct=ctCount(rows);
+  var totNw=rows.reduce(function(a,r){return a+nw(r);},0), cartons=rows.reduce(function(a,r){return a+ctn(r);},0), ct=shippedCt(rows);
   var baseNw=base.reduce(function(a,r){return a+nw(r);},0), share=baseNw>0?totNw/baseNw*100:0;
   var c1=rows.reduce(function(a,r){return a+(ctWS(r.daltex_class)==='1'?nw(r):0);},0);
   var avgKg=cartons>0?totNw*1000/cartons:0;
@@ -676,7 +679,7 @@ function closeDrill(){document.getElementById('drill-ov').classList.remove('show
 
 /* ---- AI ---- */
 function buildCtx(rows){
-  var totNw=rows.reduce(function(a,r){return a+nw(r);},0),cartons=rows.reduce(function(a,r){return a+ctn(r);},0),ct=ctCount(rows);
+  var totNw=rows.reduce(function(a,r){return a+nw(r);},0),cartons=rows.reduce(function(a,r){return a+ctn(r);},0),ct=shippedCt(rows);
   var cats=aggNW(rows,'citrus_type'),mkts=aggNW(rows,'receiving_country'),farms=aggNW(rows,'farm_source'),vars_=aggNW(rows,'variety'),grades=aggNW(rows,'daltex_class'),srcs=aggNW(rows,'source_type');
   var dal=srcs['Daltex Farms']||0,totSrc=Object.values(srcs).reduce(function(a,v){return a+v;},0);
   var line=function(o,n){return Object.entries(o).sort(function(a,b){return b[1]-a[1];}).slice(0,n||8).map(function(e){return e[0]+' '+fmtT(e[1])+'T';}).join(', ')||'—';};
