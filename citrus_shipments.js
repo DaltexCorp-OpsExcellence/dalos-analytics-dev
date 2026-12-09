@@ -25,6 +25,7 @@ var TABS=[
   {id:'varieties',label:'Varieties',icon:'ti-palette',href:'citrus_varieties.html'},
   {id:'clients',label:'Sub Clients',icon:'ti-users',href:'citrus_clients.html'},
   {id:'cartons',label:'Cartons',icon:'ti-box',href:'citrus_cartons.html'},
+  {id:'containers',label:'Containers',icon:'ti-package',href:'citrus_containers.html'},
   {id:'extract',label:'Data Explorer',icon:'ti-database',href:'citrus_extract.html'}
 ];
 
@@ -110,7 +111,7 @@ function buildChrome(){
     +'<div id="content"></div>'
   +'</div></div>'
   +'</div>'
-  +drillModalHTML()+compareModalHTML();
+  +drillModalHTML()+compareModalHTML()+containerModalHTML();
   document.getElementById('content').innerHTML=contentSkeleton();
   showSkeletons();
 }
@@ -159,6 +160,13 @@ function contentSkeleton(){
     +'<div class="dtbl-wrap" style="max-height:68vh;overflow:auto"><table class="dtbl" id="ex-tbl"><thead id="ex-thead"></thead><tbody id="ex-tbody"></tbody></table></div>'
     +'<div class="ex-pager" id="ex-pager"></div>'
     +'<div class="drill-note" id="ex-note"></div></div>';
+  if(CFG.type==='containers') return ''
+    +'<div class="kgrid k4" id="kpi-grid"></div>'
+    +'<div class="panel"><div class="p-title">All containers</div><div class="p-sub">One row per container shipment (a reused container number appears once per shipment) · click a row for its timeline and every field</div>'
+    +'<div class="ex-toolbar"><input class="ex-search" id="cnt-search" placeholder="Search containers — number, market, client, variety, status…" oninput="CIT.cntFilter(this.value)"><span class="ex-count" id="cnt-count"></span>'
+    +'<button class="fbtn fbtn-nv" onclick="CIT.cntCSV()"><i class="ti ti-download" style="font-size:12px"></i> CSV</button></div>'
+    +'<div class="dtbl-wrap" style="max-height:70vh;overflow:auto"><table class="dtbl cnt-tbl"><thead id="cnt-thead"></thead><tbody id="cnt-tbody"></tbody></table></div>'
+    +'<div class="ex-pager" id="cnt-pager"></div></div>';
   return '';
 }
 function insightsHTML(){return '<div class="insights-card"><div class="ins-header"><div class="ins-title"><i class="ti ti-bulb"></i>Auto Insights</div><span class="ins-badge" id="ins-count">insights</span></div><div id="ins-body"></div></div>';}
@@ -203,6 +211,9 @@ function showSkeletons(){
     fillSk('dim-tbody',skTable(8,8));
   } else if(CFG.type==='extract'){
     fillSk('ex-tbody',skTable(12,20));
+  } else if(CFG.type==='containers'){
+    fillSk('kpi-grid',skRep(skKcard(),4));
+    fillSk('cnt-tbody',skTable(14,9));
   }
 }
 
@@ -309,6 +320,7 @@ function renderAll(){
   else if(CFG.type==='category') renderCategory(rows);
   else if(CFG.type==='dimension') renderDimension(rows);
   else if(CFG.type==='extract') renderExtract();
+  else if(CFG.type==='containers') renderContainers(rows);
 }
 function renderContext(rows){
   var el=document.getElementById('fctx');if(!el)return;
@@ -586,7 +598,7 @@ var EX_COLS=[
   {k:'source_type',l:'Source'},{k:'carton_type',l:'Carton type'},{k:'carton_count',l:'Cartons',num:true},
   {k:'carton_net_weight',l:'Carton net (T)',num:true},{k:'net_weight',l:'Net (T)',num:true},{k:'gross_weight',l:'Gross (T)',num:true},
   {k:'pallet_count',l:'Pallets',num:true},{k:'shipping_line',l:'Shipping line'},{k:'agent',l:'Agent'},
-  {k:'departure_port',l:'Departure port'},{k:'etd',l:'ETD'},{k:'eta',l:'ETA'},{k:'shipping_status',l:'Status'},
+  {k:'departure_port',l:'Departure port'},{k:'etd',l:'ETD'},{k:'eta',l:'ETA'},{k:'arrival_date',l:'Arrival'},{k:'packed_at',l:'Packed at'},{k:'departure_packhouse',l:'Departure packhouse'},{k:'shipping_status',l:'Status'},
   {k:'brand',l:'Brand'},{k:'size',l:'Size'},{k:'carta',l:'Carta'},{k:'season_year',l:'Season'}
 ];
 var EX_DEFAULT=['loading_date','container_number','citrus_type','variety','daltex_class','client','subclient','receiving_country','farm_source','source_type','carton_count','net_weight','shipping_status'];
@@ -638,6 +650,132 @@ function renderExPager(total,totalPages,per,start,shownN){
   }
   el.innerHTML='<div class="pg-info">'+info+'</div><div class="ex-pg-right"><div class="ex-pg-btns">'+btns+'</div><div style="display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:var(--text3)">Rows per page</span><select class="pg-sel" onchange="CIT.exPerPage(this.value)">'+opts+'</select></div></div>';
 }
+
+/* ---- CONTAINERS (one entry per container shipment; same 7-day clustering as ctCount) ---- */
+var CNT=[], cntQuery='', cntSort={k:'ld',dir:-1}, cntPage=1, CNT_PER=100;
+function todayS(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmtDate(ds){if(!ds)return '—';var d=new Date(String(ds).slice(0,10)+'T00:00:00');if(isNaN(d))return esc(ds);return d.getDate()+' '+MON3[d.getMonth()]+' '+d.getFullYear();}
+function daysBtw(a,b){if(!a||!b)return null;return Math.round((new Date(String(b).slice(0,10)+'T00:00:00')-new Date(String(a).slice(0,10)+'T00:00:00'))/86400000);}
+function uniqVals(rows,k){var s=[],seen={};rows.forEach(function(r){var v=ctWS(r[k]==null?'':String(r[k]));if(v&&!seen[v]){seen[v]=1;s.push(v);}});return s;}
+function topCount(rows,k){var o={};rows.forEach(function(r){var v=ctWS(r[k]);if(v)o[v]=(o[v]||0)+1;});return top1(o);}
+function minD(rows,k){var a=rows.map(function(r){return r[k]?String(r[k]).slice(0,10):'';}).filter(Boolean).sort();return a[0]||'';}
+function maxD(rows,k){var a=rows.map(function(r){return r[k]?String(r[k]).slice(0,10):'';}).filter(Boolean).sort();return a.length?a[a.length-1]:'';}
+function buildContainers(rows){
+  var g={};rows.forEach(function(r){var cn=ctWS(r.container_number);if(!cn)return;(g[cn]=g[cn]||[]).push(r);});
+  var out=[];
+  Object.keys(g).forEach(function(cn){
+    var ls=g[cn].slice().sort(function(a,b){return String(a.loading_date||'').localeCompare(String(b.loading_date||''));});
+    var cl=[],cur=null,prev=null;
+    ls.forEach(function(r){var t=r.loading_date?+new Date(r.loading_date+'T00:00:00'):null;if(!cur||(t!=null&&prev!=null&&(t-prev)/86400000>7)){cur=[];cl.push(cur);}cur.push(r);if(t!=null)prev=t;});
+    cl.forEach(function(lines,i){
+      var allRet=lines.every(isReturned), st=allRet?'Returned':(topCount(lines.filter(function(r){return !isReturned(r);}),'shipping_status')||'—');
+      out.push({key:cn+'|'+(minD(lines,'loading_date')||i),cn:cn,legs:cl.length,leg:i+1,lines:lines,
+        ld:minD(lines,'loading_date'),etd:minD(lines,'etd'),eta:maxD(lines,'eta'),arr:maxD(lines,'arrival_date'),
+        market:uniqVals(lines,'receiving_country').join(', '),cat:uniqVals(lines,'citrus_type').join(', '),vr:uniqVals(lines,'variety').join(', '),
+        client:uniqVals(lines,'client').join(', '),status:st,returned:allRet,
+        net:lines.reduce(function(a,r){return a+nw(r);},0),gross:lines.reduce(function(a,r){return a+num(r.gross_weight);},0),
+        ctn:lines.reduce(function(a,r){return a+ctn(r);},0),pal:lines.reduce(function(a,r){return a+(parseInt(r.pallet_count)||0);},0)});
+    });
+  });
+  return out;
+}
+function cntArrived(c){var t=todayS();return c.status==='Delivered'||c.status==='Returned'||(!!c.arr&&c.arr<=t);}
+function stChip(s){var m={Delivered:'kp-up',Shipped:'kp-nv',Returned:'kp-dn'};return '<span class="kpill '+(m[s]||'kp-nt')+'">'+esc(s||'—')+'</span>';}
+var CNT_COLS=[
+  {k:'cn',l:'Container',v:function(c){return c.cn;}},{k:'ld',l:'Loaded',v:function(c){return c.ld;},f:fmtDate},
+  {k:'market',l:'Market',v:function(c){return c.market;}},{k:'cat',l:'Category',v:function(c){return c.cat;}},
+  {k:'vr',l:'Variety',v:function(c){return c.vr;}},{k:'client',l:'Client',v:function(c){return c.client;}},
+  {k:'n',l:'Lines',num:1,v:function(c){return c.lines.length;},f:fmtN},{k:'ctn',l:'Cartons',num:1,v:function(c){return c.ctn;},f:fmtN},
+  {k:'net',l:'Net (T)',num:1,v:function(c){return c.net;},f:fmtT},{k:'eta',l:'ETA',v:function(c){return c.eta;},f:fmtDate},
+  {k:'status',l:'Status',v:function(c){return c.status;},f:stChip}
+];
+function cntRowsView(){
+  var list=CNT;
+  if(cntQuery){var q=cntQuery.toLowerCase();list=list.filter(function(c){return (c.cn+' '+c.market+' '+c.cat+' '+c.vr+' '+c.client+' '+c.status+' '+uniqVals(c.lines,'subclient').join(' ')).toLowerCase().indexOf(q)>-1;});}
+  var col=CNT_COLS.filter(function(x){return x.k===cntSort.k;})[0]||CNT_COLS[1];
+  return list.slice().sort(function(a,b){var A=col.v(a),B=col.v(b);if(!col.num){A=String(A||'').toLowerCase();B=String(B||'').toLowerCase();}return A<B?-cntSort.dir:A>B?cntSort.dir:0;});
+}
+function renderContainers(rows){
+  var sub=document.getElementById('page-sub');if(sub)sub.textContent='Season '+SEASON+' · every container shipment · click a container for its timeline and every field';
+  CNT=buildContainers(rows);
+  var live=CNT.filter(function(c){return !c.returned;}), ret=CNT.length-live.length;
+  var deliv=live.filter(cntArrived), water=live.filter(function(c){return !cntArrived(c)&&c.etd&&c.etd<=todayS();});
+  var tr=live.map(function(c){return daysBtw(c.etd,c.eta);}).filter(function(x){return x!=null&&x>=0&&x<120;});
+  var avgTr=tr.length?tr.reduce(function(a,b){return a+b;},0)/tr.length:0;
+  var net=live.reduce(function(a,c){return a+c.net;},0), reused=Object.keys(CNT.reduce(function(o,c){if(c.legs>1)o[c.cn]=1;return o;},{})).length;
+  document.getElementById('kpi-grid').innerHTML=
+    kcard('Containers',live.length,'',pill(deliv.length+' arrived','kp-up'),(water.length?pill(water.length+' on the water','kp-nv'):''),(ret?ret+' returned excluded · ':'')+(reused?reused+' reused numbers split per shipment':'one entry per shipment'),'var(--navy)',100,'var(--navy)')
+    +kcard('Avg net / container',fmtT(live.length?net/live.length:0),'T',pill(fmtT(net)+'T total','kp-nt'),'','Across '+live.length+' containers','var(--orange)',Math.min(100,(live.length?net/live.length:0)/30*100),'var(--orange)')
+    +kcard('Avg transit',avgTr.toFixed(1),'days',(tr.length?pill('min '+Math.min.apply(null,tr)+' d','kp-nt')+pill('max '+Math.max.apply(null,tr)+' d','kp-nt'):''),'','ETD → ETA across '+tr.length+' containers','var(--blue)',Math.min(100,avgTr/30*100),'var(--blue)')
+    +kcard('Returned',ret,'',ret?pill('excluded from counts','kp-dn'):pill('none','kp-up'),'','Fully returned container shipments','var(--red)',live.length+ret?ret/(live.length+ret)*100:0,'var(--red)');
+  cntPage=1; renderCntTable();
+}
+function renderCntTable(){
+  var data=cntRowsView(), pages=Math.max(1,Math.ceil(data.length/CNT_PER));if(cntPage>pages)cntPage=pages;
+  var start=(cntPage-1)*CNT_PER, shown=data.slice(start,start+CNT_PER);
+  document.getElementById('cnt-thead').innerHTML='<tr>'+CNT_COLS.map(function(c){return '<th class="'+(c.num?'num':'')+'" style="cursor:pointer" onclick="CIT.cntSortBy(\''+c.k+'\')">'+c.l+(cntSort.k===c.k?(cntSort.dir<0?' ▾':' ▴'):'')+'</th>';}).join('')+'</tr>';
+  document.getElementById('cnt-tbody').innerHTML=shown.map(function(c){
+    return '<tr class="cnt-row" data-ck="'+esc(c.key)+'" title="Click for full detail">'+CNT_COLS.map(function(col){var v=col.v(c);
+      if(col.k==='cn')return '<td class="name mono">'+esc(c.cn)+(c.legs>1?' <span class="cnt-leg">shipment '+c.leg+'/'+c.legs+'</span>':'')+'</td>';
+      return '<td class="'+(col.num?'num':'')+'">'+(col.f?col.f(v):esc(v||'—'))+'</td>';}).join('')+'</tr>';
+  }).join('')||'<tr><td class="d-empty" colspan="'+CNT_COLS.length+'">No containers match.</td></tr>';
+  document.getElementById('cnt-count').textContent=fmtN(data.length)+' containers';
+  var pg=document.getElementById('cnt-pager');
+  if(pg)pg.innerHTML='<div class="pg-info">'+(data.length?'Showing '+fmtN(start+1)+'–'+fmtN(start+shown.length)+' of '+fmtN(data.length):'0 containers')+'</div>'
+    +(pages>1?'<div class="ex-pg-btns"><button class="pg-btn" '+(cntPage<=1?'disabled':'')+' onclick="CIT.cntGo('+(cntPage-1)+')">‹</button><span class="pg-info" style="padding:0 8px">Page '+cntPage+' / '+pages+'</span><button class="pg-btn" '+(cntPage>=pages?'disabled':'')+' onclick="CIT.cntGo('+(cntPage+1)+')">›</button></div>':'');
+}
+function containerModalHTML(){
+  return '<div class="drill-ov" id="cnt-ov" onclick="if(event.target===this)CIT.closeContainer()">'
+    +'<div class="drill-modal">'
+      +'<div class="drill-head"><div><div class="drill-title" id="cnt-title"></div><div class="drill-sub" id="cnt-sub"></div></div><button class="drill-x" onclick="CIT.closeContainer()">&times;</button></div>'
+      +'<div class="drill-body" id="cnt-body"></div>'
+    +'</div></div>';
+}
+function openContainer(key){
+  var c=CNT.filter(function(x){return x.key===key;})[0];if(!c)return;
+  var L=c.lines,t=todayS(),arrived=cntArrived(c),loaded=!!c.ld&&c.ld<=t,sailed=!!c.etd&&c.etd<=t;
+  var dj=function(k){var v=uniqVals(L,k);return v.length?v.join(', '):null;};
+  var dwell=daysBtw(c.ld,c.etd), transit=daysBtw(c.etd,c.eta), toGo=c.eta?daysBtw(t,c.eta):null;
+  var packed=dj('packed_at')||dj('pack_house'), dep=dj('departure_packhouse');
+  function step(title,d,s,cls,loc){return '<div class="cd-step '+cls+(loc?' loc':'')+'"><div class="cd-dot"></div><div class="t">'+title+'</div><div class="d">'+(loc?esc(d||'—'):fmtDate(d))+'</div><div class="s">'+(s||'')+'</div></div>';}
+  var arrSub=arrived?esc(dj('receiving_port')||'')+(c.arr?'':' · date not recorded'):(c.arr?'expected':(toGo!=null?(toGo>=0?'in '+toGo+' day'+(toGo===1?'':'s'):'past ETA'):''));
+  var tl='<div class="cd-time">'
+    +step('Packed at',packed,'Pack house',loaded||packed?'done':'',1)
+    +step('Departure packhouse',dep,'Dispatched from',loaded||dep?'done':'',1)
+    +step('Loaded',c.ld,esc(dj('departure_port')||''),loaded?'done':'cur')
+    +step('ETD',c.etd,esc(dj('shipping_line')||'')+(dwell!=null&&dwell>0?' · '+dwell+'d after loading':''),sailed?'done':(loaded?'cur':''))
+    +step('ETA',c.eta,transit!=null&&transit>=0?transit+' days transit':'',arrived?'done':(sailed?'cur':''))
+    +step(c.returned?'Returned':'Arrival',c.arr,arrSub,arrived?'done':'')
+    +'</div>';
+  var tiles='<div class="dk-grid">'
+    +'<div class="dk"><div class="v">'+fmtT(c.net)+'</div><div class="l">Net weight (T)</div><div class="s">Gross '+fmtT(c.gross)+' T</div></div>'
+    +'<div class="dk" style="border-left-color:var(--orange)"><div class="v">'+fmtN(c.ctn)+'</div><div class="l">Cartons</div><div class="s">'+(c.ctn>0?(c.net*1000/c.ctn).toFixed(1)+' kg / carton':'—')+'</div></div>'
+    +'<div class="dk" style="border-left-color:var(--blue)"><div class="v">'+fmtN(c.pal)+'</div><div class="l">Pallets</div><div class="s">'+L.length+' shipment line'+(L.length===1?'':'s')+'</div></div>'
+    +'<div class="dk" style="border-left-color:var(--green)"><div class="v">'+(transit!=null&&transit>=0?transit:'—')+'</div><div class="l">Transit days</div><div class="s">ETD → ETA</div></div>'
+    +'</div>';
+  var claim=L.some(function(r){return r.has_claim===true||r.has_claim==='true';});
+  var F=[['Status',c.status],['Season',dj('season_year')],['Shipping week',dj('shipping_week')],
+    ['Packed at',packed],['Departure packhouse',dep],['Loaded',fmtDate(c.ld)],['ETD',fmtDate(c.etd)],['ETA',fmtDate(c.eta)],['Arrival',c.arr?fmtDate(c.arr)+(arrived?'':' (expected)'):null],
+    ['Market',dj('receiving_country')],['Receiving port',dj('receiving_port')],['Departure port',dj('departure_port')],['Shipping line',dj('shipping_line')],['Agent',dj('agent')],
+    ['Farm',dj('farm_source')],['Source',dj('source_type')],['Client',dj('client')],['Sub client',dj('subclient')],['Client class',dj('client_class')],
+    ['Carton type',dj('carton_type')],['Carton JDE',dj('carton_specs')],['Brand',dj('brand')],['Carta',dj('carta')],['Mix / single',dj('mix_single')],['Punnet type',dj('punnet_type')],['Has claim',claim?'Yes':'No']];
+  var grid='<div class="cf-grid">'+F.map(function(f){var v=f[1];return '<div class="cf"><div class="l">'+f[0]+'</div><div class="v" title="'+esc(v||'')+'">'+(v==null||v===''?'—':esc(v))+'</div></div>';}).join('')+'</div>';
+  var cols=[['Category','citrus_type'],['Variety','variety'],['Grade','daltex_class'],['Size','size'],['Colour','color'],['Farm','farm_source'],['Carton type','carton_type'],
+    ['Cartons','carton_count','n'],['kg / carton','carton_net_weight','k'],['Pallets','pallet_count','n'],['Punnets','punnet_count','n'],['Net (T)','net_weight','t'],['Gross (T)','gross_weight','t'],['Status','shipping_status']];
+  var lines=L.slice().sort(function(a,b){return nw(b)-nw(a);}).map(function(r){return '<tr>'+cols.map(function(cc){var v=r[cc[1]];
+    if(cc[2]==='n')return '<td class="num">'+(v==null||v===''?'—':fmtN(num(v)))+'</td>';
+    if(cc[2]==='t')return '<td class="num">'+(v==null||v===''?'—':num(v).toFixed(2))+'</td>';
+    if(cc[2]==='k')return '<td class="num">'+(v==null||v===''?'—':(num(v)<1?num(v)*1000:num(v)).toFixed(1))+'</td>';
+    return '<td'+(cc[1]==='citrus_type'?' class="name"':'')+'>'+(v==null||ctWS(String(v))===''?'—':esc(v))+'</td>';}).join('')+'</tr>';}).join('');
+  var body=tl+tiles
+    +'<div class="d-sec-title"><i class="ti ti-ship"></i>Shipment details</div>'+grid
+    +'<div class="d-sec-title"><i class="ti ti-list-details"></i>Shipment lines ('+L.length+')</div><div class="dtbl-wrap"><table class="dtbl" style="min-width:1100px"><thead><tr>'+cols.map(function(cc){return '<th class="'+(cc[2]?'num':'')+'">'+cc[0]+'</th>';}).join('')+'</tr></thead><tbody>'+lines+'</tbody></table></div>';
+  document.getElementById('cnt-title').innerHTML='<i class="ti ti-package" style="color:var(--orange)"></i> <span class="mono">'+esc(c.cn)+'</span> '+stChip(c.status);
+  document.getElementById('cnt-sub').textContent=(c.legs>1?'Shipment '+c.leg+' of '+c.legs+' for this container number · ':'')+(c.market||'—')+' · loaded '+fmtDate(c.ld)+' · '+L.length+' line'+(L.length===1?'':'s');
+  document.getElementById('cnt-body').innerHTML=body;
+  document.getElementById('cnt-ov').classList.add('show');
+}
+function closeContainer(){var ov=document.getElementById('cnt-ov');if(ov)ov.classList.remove('show');}
 
 /* ---- ANALYSIS DRILL (no raw table) ---- */
 function openDrill(dim,val){
@@ -716,6 +854,14 @@ window.CIT={
   resetFilters:function(){F.from=DEF_FROM;F.to=DEF_TO;FIELDS.forEach(function(f){F[f]=[];});document.getElementById('f-from').value=DEF_FROM;document.getElementById('f-to').value=DEF_TO;document.querySelectorAll('.ms[data-f]').forEach(function(el){el.querySelectorAll('input[data-v]').forEach(function(i){i.checked=false;});var all=el.querySelector('.ms-all input');if(all)all.checked=true;syncMS(el,el.dataset.f);});refreshFilterOptions();renderAll();},
   removeChip:function(key,val){if(key==='date'){F.from=DEF_FROM;F.to=DEF_TO;document.getElementById('f-from').value=DEF_FROM;document.getElementById('f-to').value=DEF_TO;refreshFilterOptions();renderAll();return;}F[key]=(F[key]||[]).filter(function(v){return v!==val;});var el=document.querySelector('.ms[data-f="'+key+'"]');if(el){var inp=Array.prototype.slice.call(el.querySelectorAll('input[data-v]')).find(function(i){return i.dataset.v===val;});if(inp)inp.checked=false;if(F[key].length===0){var all=el.querySelector('.ms-all input');if(all)all.checked=true;}syncMS(el,key);}refreshFilterOptions();renderAll();},
   openDrill:openDrill, closeDrill:closeDrill, runAI:runAI,
+  openContainer:openContainer, closeContainer:closeContainer,
+  cntFilter:function(v){cntQuery=v;cntPage=1;renderCntTable();},
+  cntSortBy:function(k){if(cntSort.k===k)cntSort.dir*=-1;else{cntSort.k=k;cntSort.dir=(k==='cn'||k==='market'||k==='cat'||k==='vr'||k==='client'||k==='status')?1:-1;}renderCntTable();},
+  cntGo:function(p){cntPage=p;renderCntTable();},
+  cntCSV:function(){var q=function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+    var H=['Container','Shipment','Status','Packed at','Departure packhouse','Loaded','ETD','ETA','Arrival','Market','Receiving port','Departure port','Shipping line','Agent','Client','Sub client','Category','Variety','Lines','Cartons','Pallets','Net T','Gross T'];
+    var body=cntRowsView().map(function(c){var dj=function(k){return uniqVals(c.lines,k).join(' / ');};return [c.cn,c.leg+'/'+c.legs,c.status,dj('packed_at'),dj('departure_packhouse'),c.ld,c.etd,c.eta,c.arr,c.market,dj('receiving_port'),dj('departure_port'),dj('shipping_line'),dj('agent'),c.client,dj('subclient'),c.cat,c.vr,c.lines.length,c.ctn,c.pal,Math.round(c.net*1000)/1000,Math.round(c.gross*1000)/1000].map(q).join(',');}).join('\n');
+    dl('﻿'+H.map(q).join(',')+'\n'+body,'text/csv;charset=utf-8','citrus_containers_'+(SEASON||'').replace('/','-')+'.csv');},
   aiQ:function(q){document.getElementById('ai-in').value=q;runAI();},
   sortExtract:function(k){var m=exColMeta(k)||{};if(exSort.k===k)exSort.dir*=-1;else{exSort.k=k;exSort.dir=m.num?-1:1;}renderExtract();},
   exFilter:function(v){exQuery=v;exPage=1;renderExtract();},
@@ -729,8 +875,8 @@ window.CIT={
 };
 
 /* ---- avatar + init ---- */
-document.addEventListener('click',function(e){var el=e.target.closest('[data-dim][data-val]');if(el){openDrill(el.dataset.dim,el.dataset.val);}});
-document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeDrill();var ov=document.getElementById('cmp-ov');if(ov)ov.classList.remove('show');}});
+document.addEventListener('click',function(e){var el=e.target.closest('[data-dim][data-val]');if(el){openDrill(el.dataset.dim,el.dataset.val);return;}var ck=e.target.closest('[data-ck]');if(ck){openContainer(ck.getAttribute('data-ck'));}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeDrill();closeContainer();var ov=document.getElementById('cmp-ov');if(ov)ov.classList.remove('show');}});
 var _inited=false;
 function init(){ if(_inited)return; _inited=true; buildChrome(); load(); }
 if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',init); }

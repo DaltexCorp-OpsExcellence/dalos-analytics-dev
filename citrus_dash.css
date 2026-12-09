@@ -371,3 +371,29 @@ input,select,button{font-family:var(--font)}
   .lead-row{grid-template-columns:20px 110px 1fr 92px;gap:8px}
 }
 @media(max-width:480px){.kgrid,.kgrid.k4{grid-template-columns:1fr 1fr}}
+
+/* ---- Containers tab ---- */
+.mono{font-family:var(--mono)}
+.cnt-tbl tbody tr.cnt-row{cursor:pointer}
+.cnt-tbl tbody tr.cnt-row:hover td{background:#eef3fb}
+.cnt-leg{font-family:var(--font);font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:20px;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;margin-left:4px;white-space:nowrap}
+#cnt-ov .drill-modal{max-width:1120px}
+.drill-title .kpill{vertical-align:middle;margin-left:6px}
+/* shipment timeline (same as sweet potato), 6 steps, always one row */
+.cd-time{display:grid;grid-template-columns:repeat(6,1fr);margin:4px 0 22px}
+.cd-step{text-align:center;position:relative;padding-top:26px;min-width:0}
+.cd-step::before{content:'';position:absolute;top:9px;left:0;right:0;height:3px;background:var(--bg2)}
+.cd-step:first-child::before{left:50%}.cd-step:last-child::before{right:50%}
+.cd-step.done::before{background:var(--green)}
+.cd-dot{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:17px;height:17px;border-radius:50%;background:#fff;border:3px solid var(--border2);z-index:1}
+.cd-step.done .cd-dot{border-color:var(--green);background:var(--green)}
+.cd-step.cur .cd-dot{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px var(--blue-bg)}
+.cd-step .t{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);padding:0 4px}
+.cd-step .d{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--navy);margin-top:3px;padding:0 4px;overflow-wrap:anywhere}
+.cd-step.loc .d{font-family:var(--font);font-weight:700}
+.cd-step .s{font-size:10px;color:var(--text3);margin-top:2px;padding:0 4px}
+.cf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-bottom:20px}
+.cf{background:var(--bg);border-radius:8px;padding:9px 11px;min-width:0}
+.cf .l{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)}
+.cf .v{font-size:12.5px;font-weight:600;color:var(--navy);margin-top:3px;overflow-wrap:anywhere}
+@media(max-width:700px){.cd-step .t,.cd-step .s{font-size:8.5px}.cd-step .d{font-size:10.5px}}
