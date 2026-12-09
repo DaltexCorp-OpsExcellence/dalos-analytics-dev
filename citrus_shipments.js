@@ -19,13 +19,13 @@ function palColor(name,i){return CAT_COLORS[name]||PAL[i%PAL.length];}
 
 var TABS=[
   {id:'overview',label:'Overview',icon:'ti-layout-dashboard',href:'citrus_overview.html'},
+  {id:'containers',label:'Containers',icon:'ti-package',href:'citrus_containers.html'},
   {id:'category',label:'By Category',icon:'ti-category-2',href:'citrus_bycategory.html'},
   {id:'markets',label:'Markets',icon:'ti-map-pin',href:'citrus_markets.html'},
   {id:'farms',label:'Farms',icon:'ti-building',href:'citrus_farms.html'},
   {id:'varieties',label:'Varieties',icon:'ti-palette',href:'citrus_varieties.html'},
   {id:'clients',label:'Sub Clients',icon:'ti-users',href:'citrus_clients.html'},
   {id:'cartons',label:'Cartons',icon:'ti-box',href:'citrus_cartons.html'},
-  {id:'containers',label:'Containers',icon:'ti-package',href:'citrus_containers.html'},
   {id:'extract',label:'Data Explorer',icon:'ti-database',href:'citrus_extract.html'}
 ];
 
