@@ -173,6 +173,16 @@ tr.clickable:hover td{background:#eef3ff}
 .world .stack.fout .face{opacity:.1}
 tr.row-empty td{color:var(--text3)}
 .b-empty{background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
+.b-neg{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+tr.row-neg td{background:#fff7f7}
+.negw{display:none;background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:12px;padding:12px 16px;margin:-6px 0 20px;font-size:12.5px;color:#7f1d1d;line-height:1.5}
+.negw.on{display:block}
+.negw b.h{color:#b91c1c}
+.negw .nl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.negw .nc{background:#fff;border:1px solid #fecaca;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px;color:#7f1d1d;text-align:left;font-family:inherit}
+.negw .nc:hover{border-color:#dc2626}
+.negw .nc .mono{font-weight:700;color:#142850}
+.negw .nc small{display:block;color:#9f4a4a;font-size:11px}
 @media(max-width:900px){.fbar .f{flex:1 1 140px}.fbar select,.fbar input{max-width:none;width:100%}.fbar .frange input{min-width:0;flex:1}.fbar .fend{margin-left:0;width:100%;justify-content:space-between}}
 /* size breakdown */
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
@@ -245,12 +255,14 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
     <div class="f"><label for="f-cls">Class</label><select id="f-cls" data-f="cls"></select></div>
     <div class="f"><label for="f-status">Status</label><select id="f-status" data-f="status">
       <option value="room">In room (all)</option><option value="ok">OK (under 7 days)</option><option value="warn">7–9 days</option>
-      <option value="over">Over 10 days</option><option value="empty">Emptied</option><option value="all">All lots</option></select></div>
+      <option value="over">Over 10 days</option><option value="empty">Emptied</option><option value="neg">Out &gt; In (check sheet)</option><option value="all">All lots</option></select></div>
     <div class="f"><label for="f-type">Type</label><select id="f-type" data-f="type" title="Lots that had this movement (in the date range, if set)">
       <option value="">Any</option><option value="IN">IN</option><option value="OUT">OUT</option></select></div>
     <div class="f"><label for="f-from">Moved from → to</label><div class="frange"><input type="date" id="f-from" data-f="from" aria-label="Moved from"><span>→</span><input type="date" id="f-to" data-f="to" aria-label="Moved to"></div></div>
     <div class="fend"><span class="fcount" id="f-count"></span><button class="btn" id="f-reset">Reset</button></div>
   </div>
+
+  <div class="negw" id="neg-warn" role="alert"></div>
 
   <div class="sec-h" id="room-h">3D storage view</div>
   <div class="gmain">
@@ -341,8 +353,8 @@ var SB='https://sfyjvgjwvtwkrnqrvqyc.supabase.co';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmeWp2Z2p3dnR3a3JucXJ2cXljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NzIxNjYsImV4cCI6MjA5MDQ0ODE2Nn0.FjA75XZsp0Kx5Xam_rrnYoAHX4JHKey6vEFCH_zlMuQ';
 const $=id=>document.getElementById(id);
 const stat=d=>d>=10?"over":d>=7?"warn":"ok";
-const LABT={over:"Over 10 days",warn:"7–9 days",ok:"OK"};
-const BADGE={over:"b-over",warn:"b-warn",ok:"b-ok"};
+const LABT={over:"Over 10 days",warn:"7–9 days",ok:"OK",neg:"Out > In"};
+const BADGE={over:"b-over",warn:"b-warn",ok:"b-ok",neg:"b-neg"};
 const CLS={'1+2':['','1+2'],'1':['c1','Class 1'],'2':['c2','Class 2'],'juicing':['','Juicing']};
 const clsOf=c=>CLS[String(c||'').trim().toLowerCase()]||['',c||'—'];
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -537,7 +549,8 @@ function buildLots(rows){
 // IN / OUT movement in that period; their balances stay the real totals.
 const F0={ph:'',crop:'',cat:'',variety:'',size:'',cls:'',status:'room',type:'',from:'',to:'',q:''};
 let F=Object.assign({},F0,{ph:PH}), VIEW=[];
-const STATUS_OF=l=>l.bins>0?stat(l.days):'empty';
+// 'neg' = more bins out than in for this lot × size: a sheet entry mistake (wrong lot / size / duplicate Out row)
+const STATUS_OF=l=>l.bins>0?stat(l.days):l.bins<0?'neg':'empty';
 // search text per lot: every value shown in any table / view, plus its movements (dates, type, class, bins, kg, notes).
 // Each typed word must match somewhere ("nova 105" = Nova lots of size 105).
 function hay(l){
@@ -557,7 +570,7 @@ function lotMatch(l,skip){
   if(skip!=='size'&&F.size&&l.size!==F.size)return false;
   if(skip!=='cls'&&F.cls&&!(l.bins>0?(l.cls[F.cls]||0)>0:(F.cls in l.cls)))return false;
   if(skip!=='status'){const s=STATUS_OF(l);
-    if(F.status==='room'&&s==='empty')return false;
+    if(F.status==='room'&&(s==='empty'||s==='neg'))return false;
     if(!['room','all'].includes(F.status)&&s!==F.status)return false;}
   if(skip!=='type'&&(F.type||F.from||F.to)&&!l.moves.some(m=>(!F.type||m.t===F.type)&&(!F.from||(m.d&&m.d>=F.from))&&(!F.to||(m.d&&m.d<=F.to))))return false;
   if(skip!=='q'&&F.q){const h=hay(l);if(!F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>h.includes(w)))return false;}
@@ -581,13 +594,34 @@ function buildFilterOptions(){
   $('f-status').value=F.status; $('f-type').value=F.type; $('f-from').value=F.from; $('f-to').value=F.to; $('f-q').value=F.q;
   document.querySelectorAll('#fbar [data-f]').forEach(el=>el.classList.toggle('on',F[el.dataset.f]!==F0[el.dataset.f]&&!(el.dataset.f==='ph'&&!F.ph)));
 }
+// Warning bar: lots where some size has more bins out than in. Those sizes are left out of every
+// total and the 3D view, and the missing bins were probably taken off another lot in the sheet,
+// so that other lot shows bins that are already gone. Follows the packhouse filter only.
+function drawNegWarn(){
+  const g=new Map();
+  LOTS.filter(l=>!F.ph||l.ph===F.ph).forEach(l=>{const k=l.ph+'|'+l.id;let o=g.get(k);
+    if(!o){o={ph:l.ph,code:l.code,tin:0,tout:0,neg:[]};g.set(k,o);} o.tin+=l.tin;o.tout+=l.tout;if(l.bins<0)o.neg.push(l);});
+  const bad=[...g.values()].filter(o=>o.neg.length).sort((a,b)=>(a.tin-a.tout)-(b.tin-b.tout)||natSort(a.code,b.code));
+  const box=$('neg-warn'); box.classList.toggle('on',bad.length>0); if(!bad.length){box.innerHTML='';return;}
+  const extra=bad.reduce((a,o)=>a-o.neg.reduce((s,l)=>s+l.bins,0),0);
+  box.innerHTML='<b class="h">⚠ '+bad.length+' lot'+(bad.length===1?' has':'s have')+' more bins taken out than went in ('+fmt(extra)+' bins too many).</b> '+
+    'This is usually an Out row entered under the wrong lot or size in the packhouse sheet, or entered twice — the lot it really came from still shows those bins in the room. Fix the sheet and it corrects itself on the next sync.'+
+    '<div class="nl">'+bad.map(o=>'<button type="button" class="nc" data-neg="'+esc(o.code)+'" data-ph="'+esc(o.ph)+'"><span class="mono">'+esc(o.code)+'</span> · '+fmt(o.tin)+' in, '+fmt(o.tout)+' out'+
+      '<small>Out &gt; In on size '+o.neg.slice().sort((a,b)=>natSort(a.size,b.size)).map(l=>esc(l.size)+' ('+fmt(l.bins)+')').join(', ')+'</small></button>').join('')+
+    '<button type="button" class="nc" data-neg=""><span class="mono">Show all</span><small>in the Lot status table</small></button></div>';
+}
+$('neg-warn').addEventListener('click',e=>{const b=e.target.closest('[data-neg]');if(!b)return;
+  F=Object.assign({},F0,{ph:b.dataset.ph||F.ph,status:'neg',q:b.dataset.neg});applyFilters();
+  const t=$('lot-body');if(t)t.closest('.panel').scrollIntoView({behavior:'smooth',block:'start'});});
+
 function applyFilters(){
   VIEW=LOTS.filter(l=>lotMatch(l));
   buildFilterOptions();
   const nRoom=LOTS.filter(l=>l.bins>0&&(!F.ph||l.ph===F.ph)).length;
   $('f-count').innerHTML='Showing <b>'+VIEW.length+'</b> lot'+(VIEW.length===1?'':'s')+(F.status==='room'?' of <b>'+nRoom+'</b> in room':'');
   $('room-h').textContent='3D storage view — '+(F.ph||(new Set(LOTS.map(l=>l.ph)).size===1?LOTS[0].ph:'all packhouses'));
-  const ST={room:'all lots in room',ok:'OK lots',warn:'lots at 7–9 days',over:'lots over 10 days',empty:'emptied lots',all:'all lots'};
+  const ST={room:'all lots in room',ok:'OK lots',warn:'lots at 7–9 days',over:'lots over 10 days',empty:'emptied lots',neg:'more out than in (check sheet)',all:'all lots'};
+  drawNegWarn();
   $('lot-t').textContent='Lot status — '+ST[F.status];
   render2D();
   const vis=new Set(VIEW.map(l=>IDX[l.key]));                   // 3D: fade the stacks the filters hide
@@ -639,6 +673,7 @@ function render2D(){
 
   // lot table follows the status filter, so emptied lots can be listed too (greyed)
   $('lot-body').innerHTML=VIEW.length?VIEW.slice().sort((a,b)=>(b.days??-1)-(a.days??-1)||(b.last||'').localeCompare(a.last||'')||natSort(a.code,b.code)||natSort(a.size,b.size)).map(l=>{
+   if(l.bins<0) return '<tr class="clickable row-neg" data-i="'+IDX[l.key]+'" title="More bins taken out than went in — check the Out rows for this lot in the sheet"><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.cat)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num" style="color:#dc2626;font-weight:700">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">–</td><td class="num">'+fmt(l.b12)+'</td><td class="num">'+fmt(l.b1)+'</td><td class="num">'+fmt(l.b2)+'</td><td><span class="badge b-neg">⚠ Out &gt; In · '+fmt(l.tin)+' in, '+fmt(l.tout)+' out</span></td></tr>';
    if(l.bins<=0) return '<tr class="clickable row-empty" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.cat)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">0</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">–</td><td class="num">'+fmt(l.b12)+'</td><td class="num">'+fmt(l.b1)+'</td><td class="num">'+fmt(l.b2)+'</td><td><span class="badge b-empty">Emptied '+dstr(l.last)+'</span></td></tr>';
    const s=stat(l.days);
    return '<tr class="clickable'+(s==='over'?' row-over':'')+'" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.cat)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">'+l.days+'</td><td class="num">'+fmt(l.b12)+'</td><td class="num" style="color:#2563EB">'+fmt(l.b1)+'</td><td class="num" style="color:#15803d">'+fmt(l.b2)+'</td><td><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span></td></tr>';
@@ -832,7 +867,7 @@ function kv(k,v){return '<div class="kv"><span class="k">'+k+'</span><span class
 function showDetail(lot){const s=stat(lot.days),i=IDX[lot.key];
   $("detail").innerHTML=
     '<div class="p-head"><div class="t">'+esc(lot.code)+'</div><div class="s">'+esc(lot.ph)+' · '+esc(lot.crop)+'</div></div>'+
-    kv('Status',lot.bins>0?'<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>':'Emptied')+
+    kv('Status',lot.bins>0?'<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>':lot.bins<0?'<span class="badge b-neg">⚠ Out &gt; In — check sheet</span>':'Emptied')+
     kv('Variety',esc(lot.variety))+kv('Size',esc(lot.size))+
     kv('Bins in room',fmt(lot.bins))+kv('Net weight',fmt(lot.net)+' kg')+
     kv('1+2 in room',fmt(lot.b12))+
@@ -857,7 +892,7 @@ function openTx(i){
         '<div class="mcell"><div class="n">'+fmt(l.b12)+'</div><div class="l">1+2 in room</div></div>'+
         '<div class="mcell"><div class="n" style="color:#15803d">'+fmt(l.b2)+'</div><div class="l">Class 2 in room</div></div>'+
       '</div>'+
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px"><span class="msec">Transaction history</span><span style="display:flex;gap:8px;align-items:center"><span class="tqw"><input type="search" class="tq" data-tq="tx-body" placeholder="Search transactions" aria-label="Search transactions"><span class="tqc" data-tqc="tx-body"></span></span>'+(l.bins>0?'<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>':'<span class="badge">Emptied</span>')+'</span></div>'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px"><span class="msec">Transaction history</span><span style="display:flex;gap:8px;align-items:center"><span class="tqw"><input type="search" class="tq" data-tq="tx-body" placeholder="Search transactions" aria-label="Search transactions"><span class="tqc" data-tqc="tx-body"></span></span>'+(l.bins>0?'<span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>':l.bins<0?'<span class="badge b-neg">⚠ '+fmt(-l.bins)+' more out than in — check sheet</span>':'<span class="badge">Emptied</span>')+'</span></div>'+
       '<div class="scrollx"><table><thead><tr><th>Date</th><th>Movement</th><th>Class</th><th class="num">Bins</th><th class="num">Net (kg)</th><th class="num" title="Bins of this lot still in the room after this movement">Bins in room</th><th class="num" title="Net kg of this lot still in the room after this movement">Kg in room</th><th>Note</th></tr></thead><tbody id="tx-body">'+rows+'</tbody></table></div>'+
       '<div style="font-size:11px;color:var(--text3);margin-top:12px;line-height:1.55">Days in room count from the <b>first entry</b> and do <b>not</b> reset when class 2 returns after sorting. Net weight = average weight per bin × bins, from the packhouse sheet.</div>'+
     '</div>';
