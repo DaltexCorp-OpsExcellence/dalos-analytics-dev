@@ -170,7 +170,7 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
   <div class="logo">D</div>
   <a class="brand" href="index.html" style="text-decoration:none">Dal<b>OS</b> Analytics<small>Citrus · Quality</small></a>
   <div class="sp"></div>
-  <a class="pill" href="citrus_quality.html" style="text-decoration:none">← Quality</a><span class="pill demo" title="Snapshot of the Raw Inspection for Packhouse sheet, 10 Nov – 2 Dec 2026. Live data comes once the sheet sync is built.">Preview · snapshot</span>
+  <a class="pill" href="citrus_quality.html" style="text-decoration:none">← Quality</a><span class="pill demo" id="syncPill" title="Last time the Raw Inspection for Packhouse sheet was synced">Synced —</span>
   <span class="pill" id="rng">Season 2026/27</span>
 </header>
 
@@ -248,7 +248,7 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
   </section>
 
 
-  <p class="note">Built on a snapshot of the Raw Inspection for Packhouse combined sheet, 10 Nov – 2 Dec 2026. Total defect % is the sum of all defect columns, as in the V2 sheets. Each row is one truck and every truck counts equally. Live data will come from Supabase once the sheet sync is built.</p>
+  <p class="note">Data comes from the Raw Inspection for Packhouse combined sheet, synced to DalOS. Total defect % is the sum of all defect columns, as in the V2 sheets. Each row is one truck and every truck counts equally.</p>
 </main>
 
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mdT"><div class="md" id="md"></div></div>
@@ -258,94 +258,34 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
 const DEF=[['Blemish','External'],['Green colour','External'],['Sunburn','External'],['Navel defects','External'],['Linear split','External'],['Net split','External'],['Mechanical damage','External'],['Injuries','External'],['Softness','External'],['Pesticide burn','External'],['Fading','External'],['Thrips','Insect'],['Mites','Insect'],['Scales','Insect'],['Mealybug','Insect'],['Fruit fly','Insect'],['Atrophy','Internal'],['Alternaria','Rot'],['Black rot','Rot'],['Brown rot','Rot'],['Penicillium','Rot'],['Long stem','Harvest'],['Stem pull','Harvest'],['Injuries (harvest)','Harvest'],['Bruising / oil spots','Harvest']];
 const GC={External:'#142850',Insect:'#d97706',Internal:'#6d28d9',Rot:'#dc2626',Harvest:'#2563EB'};
 const PC={'Kafr El Zayat':'#142850','Karma':'#DC6428'};
-const MISSING=new Set(['Salma|13|26B','Salma|13|26C','Salma|13|27B']);
+/* farm|sector|plot keys not found in Land Cloud (in_land_cloud=false, set by the sync) */
+const MISSING=new Set();
 const GF='Grape Fruit|Star Ruby',SC='Soft Citrus|Nova',LE='Lemon|Lemon Eureka',MV='Soft Citrus|Mierav';
-const RAW=[
-['K','10/11','Nour',GF,'49','01A',264,'A','3 7.7 .6 0 0 0 .9 0 .8 0 0 1.1 0 0 .2 0 0 0 0 0 0 .8 .3 0 2'],
-['K','10/11','Nour',GF,'49','01A',264,'A','2.2 36.5 .5 0 0 0 0 0 0 0 0 .5 0 0 0 0 0 0 0 0 0 0 0 0 1.5'],
-['K','11/11','Nour',GF,'49','01A',600,'A','3.1 48.2 0 0 .2 0 1.7 .5 0 0 0 .2 0 0 0 0 0 0 .8 0 0 1.7 0 0 1.8'],
-['K','12/11','Nour',GF,'49','01A',600,'A','5.1 45.5 .5 0 0 0 1 0 0 0 0 .5 0 0 0 0 0 0 .7 0 0 3.1 0 0 2.3'],
-['K','13/11','Nour',GF,'49','02B',600,'A','7.1 32.2 .4 0 0 0 .8 .4 0 0 0 1.3 0 0 0 0 0 0 .4 0 0 5.5 0 0 2.5'],
-['K','14/11','Nour',GF,'49','02B',600,'A','3.2 29.6 .8 0 0 0 1.5 .4 0 0 0 1.6 0 0 0 0 0 0 0 0 0 1.6 0 0 3.2'],
-['K','15/11','Nour',GF,'49','02B',600,'A','2.4 44.5 0 0 0 0 .4 .4 0 0 0 1.4 0 0 0 0 0 0 1.3 0 0 .4 0 .4 7.2'],
-['K','16/11','Nour',GF,'49','02B',150,'A','1.6 28.5 0 0 0 0 0 .8 0 0 0 1.1 0 0 0 0 0 0 .8 0 0 5.5 0 0 1.6'],
-['K','16/11','Nour',GF,'49','02A',450,'A','2.3 36.5 0 0 0 0 .3 .6 0 0 0 .3 0 0 0 0 0 0 .3 0 0 5.8 0 0 1.5'],
-['K','17/11','Salma',SC,'13','26C',1220,'A','1.6 9.5 2 .8 .8 .5 .3 .5 0 0 0 0 0 0 0 0 0 0 .1 0 0 3.5 .1 .9 .2'],
-['K','17/11','Nour',GF,'49','02A',120,'A','2.1 25.8 0 0 0 0 0 0 0 0 0 .9 0 0 0 0 0 0 0 0 0 1.1 0 0 1.5'],
-['K','17/11','Nour',GF,'49','01A',480,'A','2.4 48.5 0 0 0 0 0 0 0 0 0 .9 0 0 0 0 0 0 0 0 0 2.2 0 0 1.4'],
-['K','18/11','Salma',SC,'13','26C',1220,'A','2 9.9 1.8 .7 1.3 .7 .2 .8 0 0 0 0 0 .2 0 0 0 0 0 0 0 4.2 0 .6 .3'],
-['K','19/11','Salma',SC,'13','26C',400,'A','1 4.5 2.8 1.4 1.5 0 1.1 0 0 0 0 0 0 .1 0 0 0 0 .09 0 .09 2.6 0 1.1 .1'],
-['K','19/11','Salma',SC,'13','26B',820,'A','1 4.5 2.8 1.4 1.5 0 1.1 0 0 0 0 0 0 .1 0 0 0 0 .09 0 .09 2.6 0 1.1 .1'],
-['K','20/11','Salma',SC,'13','26A',1220,'A','2.1 8.4 5.1 .4 .8 1.9 .9 1.7 0 0 0 0 0 0 0 0 .7 0 .3 0 .1 0 0 .6 2.4'],
-['K','20/11','Salma',SC,'13','26A',600,'A','1.9 2.7 5 .2 2.5 1.5 .8 .5 0 0 0 0 0 .1 0 .1 0 0 .1 0 0 3 .1 .2 .6'],
-['K','21/11','Salma',SC,'13','26A',600,'A','.6 8.5 5.3 .6 1.1 .5 2.5 .5 0 0 0 0 1.2 .3 0 0 0 0 .3 0 .2 1.6 0 .3 .9'],
-['K','21/11','Salma',SC,'13','26A',1220,'A','.4 6.9 3.4 .4 .8 .4 1 .3 0 0 0 0 2.7 .1 .1 0 0 0 .6 0 0 .8 0 .1 .4'],
-['K','22/11','Salma',SC,'13','26A',600,'A','.7 4.1 3.4 .4 3.1 2.2 .4 .2 0 0 0 0 .5 .2 0 0 0 0 .1 0 0 3.3 .1 0 .4'],
-['K','22/11','Salma',SC,'13','26A',1220,'A','.9 3.2 2.1 .4 2.2 1.5 .7 .1 0 0 0 0 .4 0 0 0 0 0 0 0 0 3.4 0 .4 .2'],
-['K','24/11','Layla',GF,'00','01A',1220,'A','2.1 29.5 .5 0 0 0 1.8 0 0 0 0 0 0 0 0 0 0 0 .9 0 0 3.1 .3 0 1.1'],
-['K','25/11','Salma',LE,'13','27A',584,'A','4 9.7 1 0 0 0 .8 .2 0 0 0 0 1 0 0 0 0 0 0 0 0 2.4 0 .7 .5'],
-['K','25/11','Layla',GF,'00','01A',1220,'A','1.4 32.5 .5 0 0 0 .8 .5 0 0 0 .2 0 0 0 0 0 0 2.2 0 0 6 .8 0 1.2'],
-['K','26/11','Salma',LE,'13','27A',584,'A','3.1 10.6 .9 0 0 0 .7 .6 0 0 0 0 .6 0 0 0 0 0 0 0 0 2.4 0 .2 5.2'],
-['K','26/11','Layla',GF,'00','01A',1220,'A','2.1 23.5 .3 0 0 0 2.5 .9 0 0 .3 .3 0 0 0 0 0 0 .6 0 0 5.5 .3 0 3.1'],
-['K','27/11','Salma',LE,'13','27A',584,'A','3.5 4.5 1.3 0 0 0 .7 .3 .5 0 0 0 0 0 0 0 0 0 0 0 0 1.1 .1 0 3'],
-['K','27/11','Layla',GF,'00','01A',1220,'A','.9 37.5 .9 0 0 0 .6 .3 0 0 0 0 0 0 0 0 0 0 1.7 0 0 3.7 .2 0 2.5'],
-['K','28/11','Layla',GF,'00','01A',1260,'A','.5 27.8 .3 0 0 0 .7 1.1 0 0 0 .3 0 0 0 0 0 0 1 0 0 5.3 0 0 2.6'],
-['K','28/11','Salma',LE,'13','27A',600,'A','.5 1.3 3.5 0 0 0 2.5 0 .7 0 0 0 2 0 0 0 0 0 0 0 0 0 0 .7 26'],
-['K','28/11','Salma',LE,'13','27A',584,'A','.7 1.5 4.2 0 0 0 1.5 0 .5 0 0 0 3.1 0 0 0 0 0 0 0 0 0 0 .5 25.2'],
-['K','28/11','Nour',LE,'47','02A',1260,'A','.5 .5 1.7 0 0 0 .7 0 .7 0 0 0 4.1 0 0 0 0 0 15 0 .2 0 0 0 1'],
-['K','28/11','Nour',LE,'47','02A',1220,'A','.5 .7 1.5 0 0 0 .5 0 .3 0 0 0 2.1 0 0 0 0 0 13.7 0 0 0 0 0 1.3'],
-['K','29/11','Salma',LE,'13','27A',600,'A','3 4.8 2.6 0 0 0 .4 .6 .2 0 0 0 .7 0 0 0 0 0 0 0 0 1.7 0 .3 3.8'],
-['K','29/11','Layla',GF,'00','01A',1220,'A','.6 10.5 .9 0 0 0 .3 .9 0 0 0 0 0 0 0 0 0 0 .3 0 0 4.8 0 0 2.5'],
-['K','29/11','Salma',LE,'13','27B',569,'A','3 2.8 3.5 0 0 0 .6 1 .2 0 0 0 .7 0 0 0 0 0 0 0 0 1.6 0 .1 4'],
-['K','29/11','Nour',LE,'47','02A',1220,'A','3.2 0 0 0 0 0 .2 .3 .8 0 0 0 1.5 .1 0 0 0 0 1.2 0 0 2 0 0 3.8'],
-['K','29/11','Nour',LE,'47','02A',1260,'A','2.4 0 0 0 0 0 .4 .6 0 0 0 0 1.3 0 0 0 0 0 0 0 0 .9 0 .9 4.6'],
-['K','30/11','Layla',GF,'00','01A',1220,'A','1.25 20.5 .3 0 0 0 .3 .3 0 0 0 0 0 0 0 0 0 0 .9 0 0 2.1 0 0 3'],
-['K','30/11','Salma',LE,'13','27A',1220,'A','0 1.7 1.3 0 0 0 .5 0 0 0 0 0 3.4 0 0 0 0 0 0 0 0 1.2 0 0 9.6'],
-['K','30/11','Salma',LE,'13','27A',600,'A','0 1.4 1 0 0 0 .5 0 .4 0 0 0 1.4 0 0 0 0 0 0 0 .2 .5 0 0 3.7'],
-['K','30/11','Nour',LE,'48','04A',1260,'A','0 2.1 2.8 0 0 0 .7 0 1.4 0 0 0 2.4 0 .6 0 0 0 7.1 0 .2 3.3 0 0 5.6'],
-['K','30/11','Nour',LE,'48','04A',1220,'A','0 1.4 4.3 0 0 0 0 .7 .5 0 0 0 4 0 0 0 0 0 1.6 0 0 6.3 0 0 .6'],
-['K','01/12','Layla',GF,'00','01A',1220,'A','1.1 28.7 2.2 0 0 0 1.1 .3 0 0 0 0 0 0 0 0 0 0 .3 0 0 3.5 0 0 2.5'],
-['K','01/12','Salma',LE,'13','27B',1220,'A','0 4 2.5 0 0 0 1 0 .4 0 0 0 1.7 0 0 0 0 0 0 0 0 .5 0 0 17.7'],
-['K','01/12','Salma',LE,'13','27B',1220,'A','0 4.5 2.2 0 0 0 1.5 0 .6 0 0 0 3.7 0 0 0 0 0 0 0 0 2.8 0 0 9.3'],
-['K','01/12','Nour',LE,'47','04A',1260,'A','0 1.3 1.5 0 0 0 1 0 0 0 0 0 2.2 0 0 0 0 0 .3 0 .2 6.1 .7 1 7'],
-['K','01/12','Nour',LE,'47','04A',1260,'A','0 1 2.7 0 0 0 1.3 0 1 0 0 0 2 0 0 0 0 0 1.1 0 .2 6 0 .5 12'],
-['K','01/12','Nour',LE,'47','02A',1260,'A','.5 .7 2.3 0 0 0 1 0 0 0 0 0 1.3 .2 0 0 0 0 4.2 0 .3 6.5 .6 0 7.5'],
-['K','02/12','Layla',GF,'00','01A',1220,'A','1.4 7.7 .7 0 0 0 1.6 .3 0 0 0 .3 0 0 0 0 0 0 1.6 0 0 6.4 .3 .3 2.2'],
-['K','02/12','Nour',LE,'47','04A',1220,'A','3.7 0 4.8 0 0 0 1.2 .5 .7 0 0 0 1.3 0 0 0 0 0 3.9 .1 0 1.7 0 0 12.6'],
-['K','02/12','Nour',LE,'47','03A',1220,'A','3 6.6 5.2 0 0 0 3.6 0 .2 0 0 .3 4.4 0 0 0 0 0 3.5 0 .1 5.8 0 .9 6.4'],
-['M','19/11','Salma',SC,'13','26C',264,'A','2.1 .9 1.2 0 .8 .9 1.2 0 0 0 0 0 1.1 .9 0 0 0 0 0 0 0 2 .1 6.9 2'],
-['M','23/11','Salma',SC,'13','26B',584,'A','1.5 2.5 1.5 3.5 3.2 2.1 1.5 .3 0 0 0 0 5.2 .5 0 0 .3 0 .5 0 .4 1.6 1.4 1.1 .2'],
-['M','23/11','Salma',SC,'13','26B',1200,'A','1.2 1.9 .8 2.1 2.9 3.1 1.1 0 0 0 0 0 4.5 .3 0 0 0 0 0 0 0 4.2 .3 .9 .8'],
-['M','23/11','Hana',SC,'02','04A',600,'R','2.1 1.5 1.9 1.5 2.1 2.5 1.2 1.1 0 0 0 0 4.2 .5 0 .2 .5 0 0 0 .5 5.5 1.2 0 1.8'],
-['M','24/11','Salma',SC,'13','26B',1200,'A','2.8 2.9 .6 2.1 2.6 .8 .9 0 0 0 0 0 1.5 .6 0 0 0 0 0 0 0 1.8 1.2 .8 1.2'],
-['M','24/11','Salma',SC,'13','26B',584,'A','1.6 1.9 1.1 2.5 2.5 1.9 1.1 .4 0 0 0 0 4.5 .6 0 0 0 0 0 0 0 2.1 1.1 .5 .5'],
-['M','24/11','Hana',SC,'02','04A',600,'A','1.5 2.1 1.4 1.6 2.5 4.1 1.5 0 0 0 0 0 4.8 .8 0 0 .2 .1 0 0 0 4.9 0 .3 2.1'],
-['M','25/11','Hana',SC,'02','04A',600,'R','4.1 6.3 4.1 1.78 2.5 4.5 1.2 1.1 0 0 0 .8 4.1 0 0 .2 0 0 0 0 .5 7.5 1.2 .5 1.5'],
-['M','25/11','Salma',SC,'13','26C',1200,'R','1.2 1.7 1 2.8 2.5 1.2 1.1 1 0 0 0 0 4.5 3.5 0 .3 0 0 0 .3 0 1.2 .8 1 3.5'],
-['M','26/11','Salma',SC,'13','26A',1200,'R','2 4.5 1 1.1 1 2.3 .8 1.1 0 0 0 1 3 1 0 .1 0 .5 0 0 0 1.6 .8 0 1.2'],
-['M','26/11','Hana',SC,'02','04A',600,'R','2 .5 1.5 1 3 5 1.1 1.2 0 0 0 .8 4 0 0 .5 0 .3 .2 0 .5 4.5 1.3 .5 1.2'],
-['M','27/11','Salma',SC,'13','26A',1200,'R','3.3 7.5 4 .8 1.9 2.4 1.2 0 0 0 0 .8 2.5 1.8 0 0 0 0 .2 0 0 2.8 1.1 2.5 1.1'],
-['M','27/11','Hana',SC,'02','04A',600,'R','2 3 2.5 .8 2.5 4.5 1.1 1 0 0 0 1.6 4 .4 0 .1 0 .2 .3 0 .5 2 .5 2 2.5'],
-['M','28/11','Salma',SC,'13','26A',1200,'R','2.1 5.4 3.2 3.5 2.3 5.2 1.5 0 0 0 0 0 2.5 3.1 0 0 0 0 0 0 .2 6.2 2.1 2.6 2'],
-['M','28/11','Hana',SC,'02','04A',1200,'R','1.9 3.6 3.5 2 3.5 6.5 1.2 0 0 0 0 0 2.1 0 0 0 0 0 0 0 .4 4.2 0 3.1 1.2'],
-['M','29/11','Salma',SC,'13','26A',1200,'R','2 6 4 3.4 1.2 3 .8 .5 0 0 0 0 3 1 .4 .2 0 0 0 0 .1 5.2 1 1.2 2.3'],
-['M','29/11','Hana',SC,'02','04A',1200,'R','3 5.2 3 3.2 3.1 5.2 1.1 1.2 0 0 0 0 4 .5 0 .2 0 0 0 0 .3 7.5 2.1 1.3 1.9'],
-['M','30/11','Salma',SC,'13','26A',584,'R','2.1 4.2 2.1 2.5 1.5 3.1 1.2 1.1 0 0 0 0 2.1 1.1 0 0 0 0 0 0 0 3.2 1.2 1.5 3.5'],
-['M','30/11','Hana',SC,'02','03A',1200,'R','2.5 4.6 1.5 3.2 1.5 3.5 2.1 1.5 0 0 0 0 1.8 1 0 0 0 0 .5 0 .1 8.2 1.2 7.1 1.5'],
-['M','30/11','Hana',SC,'02','03A',1200,'R','3 2.4 2.5 2 2.2 5.1 1.1 2.1 0 0 0 0 2.8 1 0 0 0 0 .8 0 .2 6.5 1.1 6 2.1'],
-['M','30/11','El Khair',MV,'10','05A',1200,'R','1.6 2.3 1.1 2.5 .1 .5 1.5 2.5 0 0 0 0 3.5 .5 0 0 0 0 0 0 0 4.6 1.1 2.5 13.5'],
-['M','01/12','Salma',SC,'13','26A',600,'A','2 1.6 2 2.5 .8 1.7 .7 1.1 0 0 0 0 2 .5 0 0 0 0 0 0 0 3 0 1 .5'],
-['M','01/12','Hana',SC,'02','03A',1200,'R','2.5 2.1 3.6 2.4 2.5 4.9 1.3 1.5 0 0 0 .6 2.6 2 0 0 0 0 .2 0 .1 4.5 .5 1.5 2.1'],
-['M','01/12','Hana',SC,'02','03A',1200,'R','2.1 3 4.5 2.2 1.1 2.7 1.1 1.2 0 0 0 0 1.6 .8 0 .1 0 0 0 0 .2 6.2 .5 1.2 1.1'],
-['M','01/12','El Khair',MV,'10','05A',1200,'R','1.6 2.5 1.5 1 .5 1.2 .7 .5 0 0 0 1.2 3.5 1 0 0 0 0 0 0 0 6.8 1.6 2 23'],
-['M','01/12','El Khair',MV,'10','05A',584,'R','1.3 2.6 1.6 3.3 .3 1.6 1 1.1 0 0 0 .8 3.3 1.2 0 0 0 0 0 0 0 7.3 .5 4.3 32'],
-['M','02/12','Hana',SC,'02','03A',600,'R','1.5 3.5 3.2 1.5 1.5 7.2 1.5 0 0 0 0 0 3.9 .5 0 0 0 0 0 0 .2 7.8 1.5 1.5 .8'],
-['M','02/12','Hana',SC,'02','03A',1200,'A','2 2.5 1.9 1.2 1.1 6.5 1.2 .6 0 0 0 0 4.1 .5 0 0 0 0 0 0 0 6.5 1.2 1.2 .5'],
-['M','02/12','Salma',SC,'13','26A',584,'R','2.5 12.5 2.8 1.2 .2 2.5 1.5 2.1 0 0 0 0 4.2 .5 0 0 0 0 0 0 0 3.5 1.2 2.2 3.7']
-];
-const rows=RAW.map(r=>{const d=r[8].split(' ').map(Number),[cat,vr]=r[3].split('|'),[dd,mm]=r[1].split('/');
-  return{ph:r[0]==='K'?'Kafr El Zayat':'Karma',date:r[1],key:(+mm<6?+mm+12:+mm)*100+ +dd,farm:r[2],cat,vr,sec:r[4],plot:r[5],box:r[6],dec:r[7],d,tot:d.reduce((a,b)=>a+b,0)}});
-rows.forEach((r,i)=>{r.i=i;r.pk=r.farm+'|'+r.sec+'-'+r.plot;r.dn=r.dec==='R'?'Rejected':'Accepted'});
+/* Live data: public.raw_inspections, synced from the "Raw Inspection for Packhouse" Combined sheet
+   (Apps Script -> edge fn sync-raw-inspection). One row = one truck. */
+const SB='https://sfyjvgjwvtwkrnqrvqyc.supabase.co';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmeWp2Z2p3dnR3a3JucXJ2cXljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NzIxNjYsImV4cCI6MjA5MDQ0ODE2Nn0.FjA75XZsp0Kx5Xam_rrnYoAHX4JHKey6vEFCH_zlMuQ';
+const PHN={KZ:'Kafr El Zayat',Karma:'Karma'};
+/* the 25 defect columns, in the same order as DEF */
+const DCOL=['blemish','green','sunburn','navel_defects','linear_split','net_split','mechanical_damage','injuries','softness','pesticide_burn','fading',
+  'thrips','mites','scales','mealybug','fruit_fly','atrophy','alternaria','black_rot','brown_rot','penicillium','long_stem','stem_pull','harvest_injuries','bruising'];
+let rows=[],SYNCED=null;
+async function loadRows(){
+  const cols='packhouse,tab,source_row,insp_date,farm,category,variety,sector,plot,boxes,decision,synced_at,in_land_cloud,'+DCOL.join(',');
+  const H={apikey:ANON,Authorization:'Bearer '+ANON},out=[];
+  for(let off=0;;off+=1000){
+    const r=await fetch(SB+'/rest/v1/raw_inspections?select='+cols+'&insp_date=not.is.null&order=insp_date.asc,packhouse.asc,source_row.asc&limit=1000&offset='+off,{headers:H});
+    if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));
+    const j=await r.json();out.push(...j);if(j.length<1000)break;
+  }
+  rows=out.map(x=>{const [y,m,dd]=x.insp_date.split('-').map(Number),d=DCOL.map(c=>+x[c]||0);
+    if(x.synced_at&&(!SYNCED||x.synced_at>SYNCED))SYNCED=x.synced_at;
+    if(x.in_land_cloud===false)MISSING.add((x.farm||'—')+'|'+(x.sector||'')+'|'+(x.plot||''));
+    return{ph:PHN[x.packhouse]||x.packhouse,date:String(dd).padStart(2,'0')+'/'+String(m).padStart(2,'0'),y,key:(m<6?m+12:m)*100+dd,
+      farm:x.farm||'—',cat:x.category||'—',vr:x.variety||'—',sec:x.sector||'',plot:x.plot||'',box:+x.boxes||0,
+      dec:String(x.decision||'').toUpperCase().startsWith('R')?'R':'A',d,tot:d.reduce((a,b)=>a+b,0),src:x.packhouse+' · '+x.tab+' row '+x.source_row}});
+  rows.forEach((r,i)=>{r.i=i;r.pk=r.farm+'|'+r.sec+'-'+r.plot;r.dn=r.dec==='R'?'Rejected':'Accepted'});
+}
 /* Filters (dropdowns). Drill-through never changes these: it opens a pop-up instead */
 const S={ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',dec:'All',by:'Variety'};
 const FK={ph:r=>r.ph,cat:r=>r.cat,vr:r=>r.vr,farm:r=>r.farm,pk:r=>r.pk,dec:r=>r.dn};
@@ -381,7 +321,7 @@ document.getElementById('fReset').onclick=()=>{Object.keys(FK).forEach(k=>S[k]='
 function hero(rs){
   const box=rs.reduce((a,r)=>a+r.box,0),rej=rs.filter(r=>r.dec==='R'),rb=rej.reduce((a,r)=>a+r.box,0);
   const ks=rs.map(r=>r.key);
-  document.getElementById('rng').textContent=rs.length?dl(Math.min(...ks))+' – '+dl(Math.max(...ks))+' 2026':'No trucks';
+  document.getElementById('rng').textContent=rs.length?dl(Math.min(...ks))+' – '+dl(Math.max(...ks))+' '+Math.max(...rs.map(r=>r.y)):'No trucks';
   const st=[[rs.length,'Trucks inspected'],[box.toLocaleString('en-GB'),'Boxes received'],[f1(wavg(rs,r=>r.tot))+'%','Avg total defect'],[(rs.length?f1(rej.length/rs.length*100):'0.0')+'%','Trucks rejected'],[new Set(rs.map(r=>r.farm+r.sec+r.plot)).size,'Plots supplying']];
   document.getElementById('hst').innerHTML=st.map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
 }
@@ -535,7 +475,7 @@ function renderPop(){const f=STACK[STACK.length-1];if(!f){closePop();return}
 function renderTruck(i){const r=rows[i];
   const ds=DEF.map((x,k)=>({n:x[0],g:x[1],v:r.d[k]})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),mx=Math.max(.1,...ds.map(x=>x.v));
   const gs=Object.keys(GC).map(g=>({g,v:ds.filter(x=>x.g===g).reduce((s,x)=>s+x.v,0)})).filter(x=>x.v>0);
-  md.innerHTML=head(`Truck · ${esc(r.ph)} · ${dl(r.key)} 2026`,`${esc(r.farm)} ${esc(r.sec+'-'+r.plot)}${MISSING.has(r.farm+'|'+r.sec+'|'+r.plot)?' <span class="chip warn">not in Land Cloud</span>':''}`,`${esc(r.cat)} · ${esc(r.vr)}`)+
+  md.innerHTML=head(`Truck · ${esc(r.ph)} · ${dl(r.key)} ${r.y}`,`${esc(r.farm)} ${esc(r.sec+'-'+r.plot)}${MISSING.has(r.farm+'|'+r.sec+'|'+r.plot)?' <span class="chip warn">not in Land Cloud</span>':''}`,`${esc(r.cat)} · ${esc(r.vr)}`)+
    `<div class="ms"><div><b>${r.box.toLocaleString('en-GB')}</b><span>Boxes</span></div><div><b>${f1(r.tot)}%</b><span>Total defect</span></div><div><b><span class="chip ${r.dec==='R'?'bad':'ok'}" style="font-size:12px">${r.dn}</span></b><span>Decision</span></div><div><b>${ds.length}</b><span>Defects found</span></div></div>
    <div class="stk" style="margin:4px 0 6px">${gs.map(o=>`<i style="width:${o.v/r.tot*100}%;background:${GC[o.g]}" title="${o.g}: ${f1(o.v)}%"></i>`).join('')}</div>
    <div class="leg" style="margin-bottom:14px">${gs.map(o=>`<span><i style="background:${GC[o.g]}"></i>${o.g} ${f1(o.v)}%</span>`).join('')}</div>
@@ -568,7 +508,7 @@ document.querySelector('main').addEventListener('click',e=>{
   const t=e.target.closest('[data-day],[data-def],[data-dg],[data-i]');if(!t||t.closest('.bar'))return;
   const ds=t.dataset,rs=cur(),inG=(dim,v)=>r=>GD[dim][1](r)===v;
   if(ds.i!==undefined){openTruck(+ds.i);return}
-  if(ds.day!==undefined){const k=+ds.day;openDrill('Day · '+GD[ds.dg][2](ds.dv),dl(k)+' 2026',rs.filter(r=>r.key===k&&inG(ds.dg,ds.dv)(r)));return}
+  if(ds.day!==undefined){const k=+ds.day;{const dr=rs.filter(r=>r.key===k&&inG(ds.dg,ds.dv)(r));openDrill('Day · '+GD[ds.dg][2](ds.dv),dl(k)+' '+(dr[0]?dr[0].y:''),dr);}return}
   if(ds.def!==undefined){const i=+ds.def,row=t.closest('[data-dg]');
     if(row)openDrill(GD[row.dataset.dg][0]+' · '+DEF[i][0],GD[row.dataset.dg][2](row.dataset.dv),rs.filter(inG(row.dataset.dg,row.dataset.dv)),i);
     else{const dec=t.closest('#pareto')?V.pdec:'All';openDrill('Defect'+(dec!=='All'?' · '+dec.toLowerCase()+' trucks':''),DEF[i][0]+' — trucks where it was found',rs.filter(DECF[dec]).filter(r=>r.d[i]>0),i)}
@@ -577,9 +517,15 @@ document.querySelector('main').addEventListener('click',e=>{
 });
 
 function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);score(rs);heat(rs);trucks(rs);drawTrend();drawStrip()}
-const ro1=new ResizeObserver(drawTrend);ro1.observe(trendSvg);
-const ro2=new ResizeObserver(drawStrip);ro2.observe(stripSvg);
-render();
+(async()=>{
+  const hst=document.getElementById('hst');hst.innerHTML='<div><b>…</b><span>Loading trucks</span></div>';
+  try{await loadRows()}catch(e){hst.innerHTML='<div><b>!</b><span>Could not load data: '+esc(e.message)+'</span></div>';return}
+  const sy=document.getElementById('syncPill');
+  if(sy&&SYNCED)sy.textContent='Synced '+new Date(SYNCED).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  render();
+  new ResizeObserver(drawTrend).observe(trendSvg);
+  new ResizeObserver(drawStrip).observe(stripSvg);
+})();
 }
 </script>
 <script src="switcher.js" defer></script>
