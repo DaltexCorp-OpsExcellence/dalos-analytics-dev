@@ -36,6 +36,8 @@
         if(dha){dha.classList.remove('locked');dha.setAttribute('href','citrus_harvest_funnel.html');}
         var dba=document.getElementById('dc-budget');
         if(dba){dba.classList.remove('locked');dba.setAttribute('href','labor_budget.html?product=Citrus');}
+        var dqa=document.getElementById('dc-quality');
+        if(dqa){dqa.classList.remove('locked');dqa.setAttribute('href','citrus_quality.html');}
         return;
       }
 
@@ -61,6 +63,15 @@
       // Shipments, Harvest Funnel and Labor Budget are built. QC remains Coming Soon
       var LIVE={shipments:{id:'dc-shipments',href:'citrus_overview.html',name:'Shipments'},harvest:{id:'dc-harvest',href:'citrus_harvest_funnel.html',name:'Harvest Funnel'},
                 budget:{id:'dc-budget',href:'labor_budget.html?product=Citrus',name:'Labor Budget'}};
+
+      // Quality opens a sub-hub; it unlocks when the user has any of its four dashboards
+      var QUALITY_DBS=['raw_inspection','export_inspection','qc','quality_funnel'];
+      if(QUALITY_DBS.some(function(d){return allowedDbs.indexOf(d)>-1;})){
+        var dq=document.getElementById('dc-quality');
+        if(dq){dq.classList.remove('locked');dq.setAttribute('href','citrus_quality.html');}
+      } else {
+        LIVE.raw_inspection={id:'dc-quality',href:'citrus_quality.html',name:'Quality — Raw Inspection'};
+      }
 
       Object.keys(LIVE).forEach(function(db){
         var meta=LIVE[db];var card=document.getElementById(meta.id);
@@ -238,8 +249,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       <div class="hero-title">Citrus Dashboards</div>
       <div class="hero-sub">Export shipments, quality control and harvest planning for Daltex citrus operations — oranges, mandarins, lemons and grapefruit.</div>
       <div class="hero-stats">
-        <div class="hstat"><div class="hstat-val">2</div><div class="hstat-lbl">Live</div></div>
-        <div class="hstat"><div class="hstat-val">1</div><div class="hstat-lbl">Coming Soon</div></div>
+        <div class="hstat"><div class="hstat-val">4</div><div class="hstat-lbl">Live</div></div>
       </div>
     </div>
   </div>
@@ -269,18 +279,22 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       </div>
     </a>
 
-    <!-- QC — COMING SOON -->
-    <div class="dash-card coming">
+    <!-- QUALITY — opens the Quality sub-hub (Raw, Export, Client QC, Funnel) -->
+    <a class="dash-card" id="dc-quality" href="citrus_quality.html" data-href="citrus_quality.html">
       <div class="dc-stripe" style="background:linear-gradient(90deg,#142850,#DC6428)"></div>
       <div class="dc-body">
         <div class="dc-header">
           <div class="dc-icon" style="background:#eff6ff">🔬</div>
-          <span class="dc-badge badge-coming">Coming Soon</span>
+          <span class="dc-badge badge-live"><i class="ti ti-circle-dot" style="font-size:9px"></i> Live</span>
         </div>
-        <div class="dc-name">Quality Control</div>
-        <div class="dc-desc">Container inspection results — defect analysis, farm / category / client benchmarking, Pareto, heatmaps and score distribution.</div>
+        <div class="dc-name">Quality</div>
+        <div class="dc-desc">Four quality dashboards in one place — raw intake inspection, export inspection, client QC reports and the quality funnel that links them.</div>
       </div>
-    </div>
+      <div class="dc-footer">
+        <div class="dc-footer-left"><span class="dc-tag">Raw</span><span class="dc-tag">Export</span><span class="dc-tag">Client QC</span><span class="dc-tag">Funnel</span></div>
+        <span class="dc-open">Open <i class="ti ti-arrow-right"></i></span>
+      </div>
+    </a>
 
     <!-- HARVEST FUNNEL — LIVE -->
     <a class="dash-card" id="dc-harvest" href="citrus_harvest_funnel.html">

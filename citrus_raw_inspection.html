@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8"></script>
+<script>window.__DALOS_ACCESS_CHECK={fn:'has_dashboard_access',args:{p_product:'citrus',p_dashboard:'raw_inspection'}};</script>
+<script src="gate.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Citrus Raw Inspection · Daltex Analytics</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="alternate icon" href="favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confident corporate reporting, DalOS Analytics house style
+   IDEA: the intake QC sheet turned into an exec scorecard — trucks in, defects out, decision
+   PICTURE: daily defect-level trend per packhouse, then the decision strip
+   COLOUR and TYPE: DalOS Analytics tokens (navy, burnt orange, cool canvas), Plus Jakarta Sans + IBM Plex Mono
+   LAYOUT: navy topbar, navy hero with headline stats, filter bar, chart panels, scorecard, roadmap cards */
+:root{
+  --navy:#142850;--navy2:#1a3668;--orange:#DC6428;
+  --bg:#f4f6fb;--white:#fff;--border:#e2e6f0;
+  --text:#0e1f3d;--text2:#4a5778;--text3:#8a95b0;
+  --font:'Plus Jakarta Sans',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+  --shadow:0 1px 4px rgba(20,40,80,.08);
+  --shadow2:0 4px 20px rgba(20,40,80,.12);
+  --r:8px;--r2:12px;
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font);overflow-x:clip}
+.top{position:sticky;top:0;z-index:5;background:var(--navy);box-shadow:0 2px 12px rgba(20,40,80,.3);display:flex;align-items:center;gap:12px;padding:10px 24px;min-height:56px;flex-wrap:wrap}
+.logo{width:36px;height:36px;border-radius:9px;background:var(--orange);color:#fff;font:600 17px var(--mono);display:grid;place-items:center}
+.brand{color:#fff;font-weight:700;font-size:18px;letter-spacing:-.3px}.brand b{color:var(--orange);font-weight:700}
+.brand small{display:block;font-size:11px;font-weight:500;color:rgba(255,255,255,.45);letter-spacing:0}
+.top .sp{flex:1}
+.pill{font:500 11px var(--mono);color:rgba(255,255,255,.75);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:5px 11px;white-space:nowrap}
+.pill.demo{color:#fed7aa;border-color:rgba(220,100,40,.5);background:rgba(220,100,40,.15)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--navy) 0%,#1e3a6e 60%,var(--navy2) 100%);padding:44px 32px 48px;color:#fff}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.04)}
+.hero::before{width:420px;height:420px;right:-120px;top:-180px}.hero::after{width:260px;height:260px;right:160px;bottom:-170px;background:rgba(220,100,40,.08)}
+.hin{position:relative;max-width:1400px;margin:0 auto}
+.crumb{font-size:12px;color:rgba(255,255,255,.4);margin-bottom:10px}
+.hero h1{margin:0 0 8px;font-size:clamp(28px,3.6vw,40px);font-weight:800;letter-spacing:-.5px;line-height:1.1;text-wrap:balance}
+.hero p{margin:0;color:rgba(255,255,255,.6);font-size:15px;max-width:760px}
+.hst{display:flex;flex-wrap:wrap;gap:14px 40px;margin-top:26px}
+.hst div{min-width:120px}.hst b{display:block;font:600 clamp(22px,2.4vw,28px) var(--mono);white-space:nowrap}
+.hst span{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.42)}
+.wrap{max-width:1400px;margin:0 auto;padding:28px 32px 48px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:12px 16px;margin-bottom:22px}
+.bar label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-right:4px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.seg button{font:600 13px var(--font);color:var(--text2);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:7px 14px;min-height:36px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}
+.panel{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:20px;transition:box-shadow .2s,transform .2s}
+.panel:hover{box-shadow:var(--shadow2)}
+.panel h2{margin:0;font-size:15px;font-weight:700;color:var(--navy);letter-spacing:-.2px}
+.panel .sub{font-size:12px;color:var(--text3);margin:2px 0 14px}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c6{grid-column:span 6}.c12{grid-column:span 12}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin-top:8px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pr{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:13px;padding:5px 0}
+.pr .t{height:14px;background:var(--bg);border-radius:4px;overflow:hidden}.pr .t i{display:block;height:100%;border-radius:4px}
+.pr .v{font:500 12px var(--mono);text-align:right;color:var(--navy)}
+.pr .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}
+.stk{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--bg)}
+.stk i{display:block;height:100%}
+.sr{margin:6px 0 16px}.sr .h{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--navy);margin-bottom:6px}
+.sr .h span{font:500 12px var(--mono);color:var(--text2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);font-weight:700;text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #eef1f7;color:var(--text)}
+td.m,th.m{text-align:right;font-family:var(--mono);white-space:nowrap}
+tr:hover td{background:#fafbfd}
+.mb{display:inline-block;width:60px;height:6px;background:var(--bg);border-radius:3px;vertical-align:middle;margin-left:8px;overflow:hidden}.mb i{display:block;height:100%;background:var(--orange)}
+.chip{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.ok{color:#15803d;background:#dcfce7}.bad{color:#dc2626;background:#fef2f2}.warn{color:#92400e;background:#fffbeb;border:1px solid #fde68a}
+.scroll{overflow-x:auto}
+.note{font-size:12px;color:var(--text3);margin-top:10px}
+.sec{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin:36px 0 14px}
+.sec h3{margin:0;font-size:18px;font-weight:700;color:var(--navy)}.sec p{margin:0;font-size:13px;color:var(--text3)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);overflow:hidden;transition:box-shadow .2s,transform .2s,border-color .2s;display:flex;flex-direction:column}
+.card:hover{box-shadow:var(--shadow2);transform:translateY(-2px);border-color:#cfd6e6}
+.card .b{padding:16px 18px;flex:1}.card h4{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--navy)}
+.card p{margin:0;font-size:12.5px;color:var(--text2)}
+.card .f{padding:9px 18px;background:#fafbfd;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.bl{color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0}.bc{color:#4a5778;background:#f1f3f8;border:1px solid var(--border)}.bb{color:#c2410c;background:#fff7ed;border:1px solid #fed7aa}
+.badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;border-radius:20px;padding:3px 9px}
+.tg{font-size:10px;color:var(--text2);background:var(--bg);border-radius:6px;padding:2px 7px;margin-right:4px}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hm{border-collapse:separate;border-spacing:3px}
+.hm th{font-size:10px;letter-spacing:0;text-transform:none;white-space:normal;text-align:center;vertical-align:bottom;min-width:52px;padding:4px 2px;border:0;line-height:1.2}
+.hm th.l,.hm td.l{text-align:left;min-width:150px}
+.hm td{font:500 12px var(--mono);text-align:center;padding:7px 4px;border:0;border-radius:4px;white-space:nowrap}
+.hm td.l{font:600 13px var(--font);color:var(--navy);background:none}.hm td.l small{display:block;font-weight:500;font-size:11px;color:var(--text3)}
+.hm td.z{color:#c3cad9}.hm tr:hover td{filter:brightness(.97)}
+.stages{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr);gap:10px;align-items:stretch;margin-bottom:18px}
+.stg{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:16px 18px;border-top:4px solid var(--navy)}
+.stg.e{border-top-color:var(--orange)}.stg.q{border-top-color:#8a95b0;background:#fafbfd}
+.stg .k{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.stg .v{font:600 28px var(--mono);color:var(--navy);margin:4px 0 2px}.stg .s{font-size:12px;color:var(--text2)}
+.arr{display:grid;place-items:center;color:var(--text3);font-size:22px}
+.tb{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-left:8px}
+.dn{color:#15803d}.up{color:#dc2626}
+.bar select{font:600 13px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:7px 12px;min-height:36px;max-width:190px;cursor:pointer}
+.bar select#tPk{max-width:260px}.bar select:disabled{opacity:.5;cursor:default}
+.bar select:focus-visible,.rst:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.rst{font:600 12px var(--font);color:var(--orange);background:none;border:1.5px solid var(--orange);border-radius:20px;padding:7px 14px;min-height:36px;cursor:pointer;margin-left:auto}
+.rst:hover{background:var(--orange);color:#fff}
+/* Per-panel controls, top-right of each panel */
+.pc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pc label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.pc select{font:600 12.5px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:6px 11px;min-height:34px;cursor:pointer;max-width:170px}
+.pc select:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.pc2 select{max-width:140px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.panel .ph{margin-bottom:4px}
+/* Drill-through */
+.clk{cursor:pointer}
+.pr.clk{border-radius:6px;padding:5px 6px;margin:0 -6px}.pr.clk:hover{background:#fafbfd}.pr.clk:hover .n{color:var(--orange)}
+.pr.on{background:#fff7ed}.pr.on .n{color:var(--orange);font-weight:700}
+.sr.clk{border-radius:8px;padding:6px 8px;margin:0 -8px 10px}.sr.clk:hover{background:#fafbfd}.sr.clk:hover .h{color:var(--orange)}
+tr.clk:hover td{background:#fff7ed}.hm tr.clk:hover td.l{color:var(--orange)}
+.hm td[data-def]{cursor:pointer}
+svg .clk:hover{fill:rgba(220,100,40,.18)}
+.drill{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;min-height:24px}
+.drill .dl{font-size:11.5px;color:var(--text3)}
+.dc{font:600 12px var(--font);color:#c2410c;background:#fff7ed;border:1px solid #fed7aa;border-radius:20px;padding:4px 11px;cursor:pointer}
+.dc:hover{background:#ffedd5}.dc:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.ov{position:fixed;inset:0;z-index:30;background:rgba(14,31,61,.5);display:none;place-items:center;padding:16px}
+.ov.open{display:grid}
+.md{background:var(--white);border-radius:var(--r2);box-shadow:0 20px 60px rgba(14,31,61,.35);width:100%;max-width:620px;max-height:88vh;overflow:auto;padding:22px 24px}
+.md.wide{max-width:1000px}
+.mf{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--border)}
+.mg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ml{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-right:2px}
+.mc{font:600 11.5px var(--font);color:var(--text2);background:var(--white);border:1px solid var(--border);border-radius:999px;padding:4px 11px;cursor:pointer}
+.mc:hover{border-color:var(--navy)}.mc.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.mc:focus-visible,.msel:focus-visible,.mrs:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.msel{font:600 12px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:5px 10px;cursor:pointer;max-width:220px}
+.mrs{font:600 11.5px var(--font);color:var(--orange);background:none;border:0;cursor:pointer;padding:4px 2px;margin-left:auto}.mrs:hover{text-decoration:underline}
+.mcard{border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;margin-bottom:14px}
+.mcard h2{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--navy)}.mcard .ph h2{margin:0}
+.mcard .sub{font-size:12px;color:var(--text3);margin:2px 0 10px}
+.bk{font:600 12px var(--font);color:var(--orange);background:none;border:0;padding:0;margin-bottom:8px;cursor:pointer}.bk:hover{text-decoration:underline}
+.mh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+.mh h3{margin:2px 0;font-size:20px;font-weight:800;color:var(--navy);letter-spacing:-.3px}
+.mk{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.mx{font-size:16px;color:var(--text2);background:var(--bg);border:1px solid var(--border);border-radius:50%;width:34px;height:34px;cursor:pointer;flex:none}
+.mx:hover{color:#fff;background:var(--navy)}
+.ms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.ms div{background:var(--bg);border-radius:var(--r);padding:10px 12px}.ms b{display:block;font:600 18px var(--mono);color:var(--navy)}
+.ms span{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)}
+@media(max-width:560px){.ms{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.c8,.c4,.c6{grid-column:span 12}}
+@media(max-width:760px){.stages{grid-template-columns:minmax(0,1fr)}.arr{transform:rotate(90deg);height:20px}}
+@media(max-width:768px){.top{padding:10px 14px}.brand small{display:none}.hero{padding:26px 16px 30px}.hst div{flex:1 1 40%}.wrap{padding:16px 12px 36px}.pr{grid-template-columns:7.5em minmax(0,1fr) 3.2em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">D</div>
+  <a class="brand" href="index.html" style="text-decoration:none">Dal<b>OS</b> Analytics<small>Citrus · Quality</small></a>
+  <div class="sp"></div>
+  <a class="pill" href="citrus_quality.html" style="text-decoration:none">← Quality</a><span class="pill demo" title="Snapshot of the Raw Inspection for Packhouse sheet, 10 Nov – 2 Dec 2026. Live data comes once the sheet sync is built.">Preview · snapshot</span>
+  <span class="pill" id="rng">Season 2026/27</span>
+</header>
+
+<section class="hero"><div class="hin">
+  <div class="crumb"><a href="index.html" style="color:inherit">Home</a> / <a href="citrus_hub.html" style="color:inherit">Citrus</a> / <a href="citrus_quality.html" style="color:inherit">Quality</a> / Raw Inspection</div>
+  <h1 id="ttl">Raw <span style="color:var(--orange)">Inspection</span></h1>
+  <p id="lede">Raw fruit received at the packhouses: defect levels, where they come from, and the accept or reject decision for each truck.</p>
+  <div class="hst" id="hst"></div>
+</div></section>
+
+<main class="wrap">
+  <section class="blk">
+  <div class="bar">
+    <div><label for="fPh">Packhouse</label><select id="fPh"></select></div>
+    <div><label for="fCat">Category</label><select id="fCat"></select></div>
+    <div><label for="fVr">Variety</label><select id="fVr"></select></div>
+    <div><label for="fFarm">Farm</label><select id="fFarm"></select></div>
+    <div><label for="fPk">Plot</label><select id="fPk"></select></div>
+    <div><label for="fDec">Decision</label><select id="fDec"></select></div>
+    <button type="button" class="rst" id="fReset">Reset</button>
+    <div class="drill"><span class="dl">Tip: click a day, defect, packhouse, dot or row to see the trucks behind it</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel c8">
+      <div class="ph"><div><h2>Defect level by day, by <span id="tT">packhouse</span></h2>
+      <div class="sub">Average total defect % per truck (each row = one truck, counted equally)</div></div>
+      <div class="pc"><label for="vTrend">Show by</label><select id="vTrend"></select></div></div>
+      <div class="fig" id="trend"><svg role="img" aria-label="Daily defect trend"></svg></div>
+      <div class="leg" id="tleg"></div>
+    </div>
+    <div class="panel c4">
+      <div class="ph"><div><h2>Top defects</h2>
+      <div class="sub" id="pSub">Average % across all trucks, coloured by defect group</div></div>
+      <div class="pc pc2"><label for="vPdec" class="sr-only">Trucks</label><select id="vPdec"></select><label for="vPgrp" class="sr-only">Defect group</label><select id="vPgrp"></select></div></div>
+      <div id="pareto"></div>
+      <div class="leg" id="gleg"></div>
+    </div>
+
+    <div class="panel c6">
+      <div class="ph"><div><h2>Defect groups by <span id="gT">packhouse</span></h2>
+      <div class="sub">What makes up the total defect %</div></div>
+      <div class="pc"><label for="vGroups">Show by</label><select id="vGroups"></select></div></div>
+      <div id="groups" style="max-height:440px;overflow-y:auto"></div>
+    </div>
+    <div class="panel c6">
+      <div class="ph"><div><h2>Defect % and decision, by <span id="sT">packhouse</span></h2>
+      <div class="sub">One dot per truck · green accepted, red rejected</div></div>
+      <div class="pc"><label for="vStrip">Show by</label><select id="vStrip"></select></div></div>
+      <div class="fig" id="strip" style="min-height:220px"><svg role="img" aria-label="Defect percent by decision"></svg></div>
+      <div class="note" id="stripNote"></div>
+    </div>
+
+    <div class="panel c12">
+      <div class="ph"><div><h2>Scorecard by <span id="scT">plot</span></h2>
+      <div class="sub">Sorted by average defect % · plots marked “not in Land Cloud” need fixing with the Agro team</div></div>
+      <div class="pc"><label for="vScore">Show by</label><select id="vScore"></select></div></div>
+      <div class="scroll"><table id="score"></table></div>
+    </div>
+
+    <div class="panel c12">
+      <div class="ph"><div><h2>Defect profile by <span id="byT">variety</span></h2>
+      <div class="sub">Average % of each defect per truck · darker orange = higher · follows the filters above</div></div>
+      <div class="pc"><label for="vHeat">Show by</label><select id="vHeat"></select></div></div>
+      <div class="scroll"><table class="hm" id="heat"></table></div>
+    </div>
+
+    <div class="panel c12" id="trkP">
+      <div class="ph"><div><h2>Trucks</h2>
+      <div class="sub" id="trkSub">Every truck behind the numbers above · click a truck for its full defect breakdown</div></div>
+      <div class="pc"><label for="vTrk">Show</label><select id="vTrk"></select></div></div>
+      <div class="scroll" style="max-height:520px;overflow-y:auto"><table id="trk"></table></div>
+    </div>
+  </div>
+  </section>
+
+
+  <p class="note">Built on a snapshot of the Raw Inspection for Packhouse combined sheet, 10 Nov – 2 Dec 2026. Total defect % is the sum of all defect columns, as in the V2 sheets. Each row is one truck and every truck counts equally. Live data will come from Supabase once the sheet sync is built.</p>
+</main>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mdT"><div class="md" id="md"></div></div>
+
+<script>
+{
+const DEF=[['Blemish','External'],['Green colour','External'],['Sunburn','External'],['Navel defects','External'],['Linear split','External'],['Net split','External'],['Mechanical damage','External'],['Injuries','External'],['Softness','External'],['Pesticide burn','External'],['Fading','External'],['Thrips','Insect'],['Mites','Insect'],['Scales','Insect'],['Mealybug','Insect'],['Fruit fly','Insect'],['Atrophy','Internal'],['Alternaria','Rot'],['Black rot','Rot'],['Brown rot','Rot'],['Penicillium','Rot'],['Long stem','Harvest'],['Stem pull','Harvest'],['Injuries (harvest)','Harvest'],['Bruising / oil spots','Harvest']];
+const GC={External:'#142850',Insect:'#d97706',Internal:'#6d28d9',Rot:'#dc2626',Harvest:'#2563EB'};
+const PC={'Kafr El Zayat':'#142850','Karma':'#DC6428'};
+const MISSING=new Set(['Salma|13|26B','Salma|13|26C','Salma|13|27B']);
+const GF='Grape Fruit|Star Ruby',SC='Soft Citrus|Nova',LE='Lemon|Lemon Eureka',MV='Soft Citrus|Mierav';
+const RAW=[
+['K','10/11','Nour',GF,'49','01A',264,'A','3 7.7 .6 0 0 0 .9 0 .8 0 0 1.1 0 0 .2 0 0 0 0 0 0 .8 .3 0 2'],
+['K','10/11','Nour',GF,'49','01A',264,'A','2.2 36.5 .5 0 0 0 0 0 0 0 0 .5 0 0 0 0 0 0 0 0 0 0 0 0 1.5'],
+['K','11/11','Nour',GF,'49','01A',600,'A','3.1 48.2 0 0 .2 0 1.7 .5 0 0 0 .2 0 0 0 0 0 0 .8 0 0 1.7 0 0 1.8'],
+['K','12/11','Nour',GF,'49','01A',600,'A','5.1 45.5 .5 0 0 0 1 0 0 0 0 .5 0 0 0 0 0 0 .7 0 0 3.1 0 0 2.3'],
+['K','13/11','Nour',GF,'49','02B',600,'A','7.1 32.2 .4 0 0 0 .8 .4 0 0 0 1.3 0 0 0 0 0 0 .4 0 0 5.5 0 0 2.5'],
+['K','14/11','Nour',GF,'49','02B',600,'A','3.2 29.6 .8 0 0 0 1.5 .4 0 0 0 1.6 0 0 0 0 0 0 0 0 0 1.6 0 0 3.2'],
+['K','15/11','Nour',GF,'49','02B',600,'A','2.4 44.5 0 0 0 0 .4 .4 0 0 0 1.4 0 0 0 0 0 0 1.3 0 0 .4 0 .4 7.2'],
+['K','16/11','Nour',GF,'49','02B',150,'A','1.6 28.5 0 0 0 0 0 .8 0 0 0 1.1 0 0 0 0 0 0 .8 0 0 5.5 0 0 1.6'],
+['K','16/11','Nour',GF,'49','02A',450,'A','2.3 36.5 0 0 0 0 .3 .6 0 0 0 .3 0 0 0 0 0 0 .3 0 0 5.8 0 0 1.5'],
+['K','17/11','Salma',SC,'13','26C',1220,'A','1.6 9.5 2 .8 .8 .5 .3 .5 0 0 0 0 0 0 0 0 0 0 .1 0 0 3.5 .1 .9 .2'],
+['K','17/11','Nour',GF,'49','02A',120,'A','2.1 25.8 0 0 0 0 0 0 0 0 0 .9 0 0 0 0 0 0 0 0 0 1.1 0 0 1.5'],
+['K','17/11','Nour',GF,'49','01A',480,'A','2.4 48.5 0 0 0 0 0 0 0 0 0 .9 0 0 0 0 0 0 0 0 0 2.2 0 0 1.4'],
+['K','18/11','Salma',SC,'13','26C',1220,'A','2 9.9 1.8 .7 1.3 .7 .2 .8 0 0 0 0 0 .2 0 0 0 0 0 0 0 4.2 0 .6 .3'],
+['K','19/11','Salma',SC,'13','26C',400,'A','1 4.5 2.8 1.4 1.5 0 1.1 0 0 0 0 0 0 .1 0 0 0 0 .09 0 .09 2.6 0 1.1 .1'],
+['K','19/11','Salma',SC,'13','26B',820,'A','1 4.5 2.8 1.4 1.5 0 1.1 0 0 0 0 0 0 .1 0 0 0 0 .09 0 .09 2.6 0 1.1 .1'],
+['K','20/11','Salma',SC,'13','26A',1220,'A','2.1 8.4 5.1 .4 .8 1.9 .9 1.7 0 0 0 0 0 0 0 0 .7 0 .3 0 .1 0 0 .6 2.4'],
+['K','20/11','Salma',SC,'13','26A',600,'A','1.9 2.7 5 .2 2.5 1.5 .8 .5 0 0 0 0 0 .1 0 .1 0 0 .1 0 0 3 .1 .2 .6'],
+['K','21/11','Salma',SC,'13','26A',600,'A','.6 8.5 5.3 .6 1.1 .5 2.5 .5 0 0 0 0 1.2 .3 0 0 0 0 .3 0 .2 1.6 0 .3 .9'],
+['K','21/11','Salma',SC,'13','26A',1220,'A','.4 6.9 3.4 .4 .8 .4 1 .3 0 0 0 0 2.7 .1 .1 0 0 0 .6 0 0 .8 0 .1 .4'],
+['K','22/11','Salma',SC,'13','26A',600,'A','.7 4.1 3.4 .4 3.1 2.2 .4 .2 0 0 0 0 .5 .2 0 0 0 0 .1 0 0 3.3 .1 0 .4'],
+['K','22/11','Salma',SC,'13','26A',1220,'A','.9 3.2 2.1 .4 2.2 1.5 .7 .1 0 0 0 0 .4 0 0 0 0 0 0 0 0 3.4 0 .4 .2'],
+['K','24/11','Layla',GF,'00','01A',1220,'A','2.1 29.5 .5 0 0 0 1.8 0 0 0 0 0 0 0 0 0 0 0 .9 0 0 3.1 .3 0 1.1'],
+['K','25/11','Salma',LE,'13','27A',584,'A','4 9.7 1 0 0 0 .8 .2 0 0 0 0 1 0 0 0 0 0 0 0 0 2.4 0 .7 .5'],
+['K','25/11','Layla',GF,'00','01A',1220,'A','1.4 32.5 .5 0 0 0 .8 .5 0 0 0 .2 0 0 0 0 0 0 2.2 0 0 6 .8 0 1.2'],
+['K','26/11','Salma',LE,'13','27A',584,'A','3.1 10.6 .9 0 0 0 .7 .6 0 0 0 0 .6 0 0 0 0 0 0 0 0 2.4 0 .2 5.2'],
+['K','26/11','Layla',GF,'00','01A',1220,'A','2.1 23.5 .3 0 0 0 2.5 .9 0 0 .3 .3 0 0 0 0 0 0 .6 0 0 5.5 .3 0 3.1'],
+['K','27/11','Salma',LE,'13','27A',584,'A','3.5 4.5 1.3 0 0 0 .7 .3 .5 0 0 0 0 0 0 0 0 0 0 0 0 1.1 .1 0 3'],
+['K','27/11','Layla',GF,'00','01A',1220,'A','.9 37.5 .9 0 0 0 .6 .3 0 0 0 0 0 0 0 0 0 0 1.7 0 0 3.7 .2 0 2.5'],
+['K','28/11','Layla',GF,'00','01A',1260,'A','.5 27.8 .3 0 0 0 .7 1.1 0 0 0 .3 0 0 0 0 0 0 1 0 0 5.3 0 0 2.6'],
+['K','28/11','Salma',LE,'13','27A',600,'A','.5 1.3 3.5 0 0 0 2.5 0 .7 0 0 0 2 0 0 0 0 0 0 0 0 0 0 .7 26'],
+['K','28/11','Salma',LE,'13','27A',584,'A','.7 1.5 4.2 0 0 0 1.5 0 .5 0 0 0 3.1 0 0 0 0 0 0 0 0 0 0 .5 25.2'],
+['K','28/11','Nour',LE,'47','02A',1260,'A','.5 .5 1.7 0 0 0 .7 0 .7 0 0 0 4.1 0 0 0 0 0 15 0 .2 0 0 0 1'],
+['K','28/11','Nour',LE,'47','02A',1220,'A','.5 .7 1.5 0 0 0 .5 0 .3 0 0 0 2.1 0 0 0 0 0 13.7 0 0 0 0 0 1.3'],
+['K','29/11','Salma',LE,'13','27A',600,'A','3 4.8 2.6 0 0 0 .4 .6 .2 0 0 0 .7 0 0 0 0 0 0 0 0 1.7 0 .3 3.8'],
+['K','29/11','Layla',GF,'00','01A',1220,'A','.6 10.5 .9 0 0 0 .3 .9 0 0 0 0 0 0 0 0 0 0 .3 0 0 4.8 0 0 2.5'],
+['K','29/11','Salma',LE,'13','27B',569,'A','3 2.8 3.5 0 0 0 .6 1 .2 0 0 0 .7 0 0 0 0 0 0 0 0 1.6 0 .1 4'],
+['K','29/11','Nour',LE,'47','02A',1220,'A','3.2 0 0 0 0 0 .2 .3 .8 0 0 0 1.5 .1 0 0 0 0 1.2 0 0 2 0 0 3.8'],
+['K','29/11','Nour',LE,'47','02A',1260,'A','2.4 0 0 0 0 0 .4 .6 0 0 0 0 1.3 0 0 0 0 0 0 0 0 .9 0 .9 4.6'],
+['K','30/11','Layla',GF,'00','01A',1220,'A','1.25 20.5 .3 0 0 0 .3 .3 0 0 0 0 0 0 0 0 0 0 .9 0 0 2.1 0 0 3'],
+['K','30/11','Salma',LE,'13','27A',1220,'A','0 1.7 1.3 0 0 0 .5 0 0 0 0 0 3.4 0 0 0 0 0 0 0 0 1.2 0 0 9.6'],
+['K','30/11','Salma',LE,'13','27A',600,'A','0 1.4 1 0 0 0 .5 0 .4 0 0 0 1.4 0 0 0 0 0 0 0 .2 .5 0 0 3.7'],
+['K','30/11','Nour',LE,'48','04A',1260,'A','0 2.1 2.8 0 0 0 .7 0 1.4 0 0 0 2.4 0 .6 0 0 0 7.1 0 .2 3.3 0 0 5.6'],
+['K','30/11','Nour',LE,'48','04A',1220,'A','0 1.4 4.3 0 0 0 0 .7 .5 0 0 0 4 0 0 0 0 0 1.6 0 0 6.3 0 0 .6'],
+['K','01/12','Layla',GF,'00','01A',1220,'A','1.1 28.7 2.2 0 0 0 1.1 .3 0 0 0 0 0 0 0 0 0 0 .3 0 0 3.5 0 0 2.5'],
+['K','01/12','Salma',LE,'13','27B',1220,'A','0 4 2.5 0 0 0 1 0 .4 0 0 0 1.7 0 0 0 0 0 0 0 0 .5 0 0 17.7'],
+['K','01/12','Salma',LE,'13','27B',1220,'A','0 4.5 2.2 0 0 0 1.5 0 .6 0 0 0 3.7 0 0 0 0 0 0 0 0 2.8 0 0 9.3'],
+['K','01/12','Nour',LE,'47','04A',1260,'A','0 1.3 1.5 0 0 0 1 0 0 0 0 0 2.2 0 0 0 0 0 .3 0 .2 6.1 .7 1 7'],
+['K','01/12','Nour',LE,'47','04A',1260,'A','0 1 2.7 0 0 0 1.3 0 1 0 0 0 2 0 0 0 0 0 1.1 0 .2 6 0 .5 12'],
+['K','01/12','Nour',LE,'47','02A',1260,'A','.5 .7 2.3 0 0 0 1 0 0 0 0 0 1.3 .2 0 0 0 0 4.2 0 .3 6.5 .6 0 7.5'],
+['K','02/12','Layla',GF,'00','01A',1220,'A','1.4 7.7 .7 0 0 0 1.6 .3 0 0 0 .3 0 0 0 0 0 0 1.6 0 0 6.4 .3 .3 2.2'],
+['K','02/12','Nour',LE,'47','04A',1220,'A','3.7 0 4.8 0 0 0 1.2 .5 .7 0 0 0 1.3 0 0 0 0 0 3.9 .1 0 1.7 0 0 12.6'],
+['K','02/12','Nour',LE,'47','03A',1220,'A','3 6.6 5.2 0 0 0 3.6 0 .2 0 0 .3 4.4 0 0 0 0 0 3.5 0 .1 5.8 0 .9 6.4'],
+['M','19/11','Salma',SC,'13','26C',264,'A','2.1 .9 1.2 0 .8 .9 1.2 0 0 0 0 0 1.1 .9 0 0 0 0 0 0 0 2 .1 6.9 2'],
+['M','23/11','Salma',SC,'13','26B',584,'A','1.5 2.5 1.5 3.5 3.2 2.1 1.5 .3 0 0 0 0 5.2 .5 0 0 .3 0 .5 0 .4 1.6 1.4 1.1 .2'],
+['M','23/11','Salma',SC,'13','26B',1200,'A','1.2 1.9 .8 2.1 2.9 3.1 1.1 0 0 0 0 0 4.5 .3 0 0 0 0 0 0 0 4.2 .3 .9 .8'],
+['M','23/11','Hana',SC,'02','04A',600,'R','2.1 1.5 1.9 1.5 2.1 2.5 1.2 1.1 0 0 0 0 4.2 .5 0 .2 .5 0 0 0 .5 5.5 1.2 0 1.8'],
+['M','24/11','Salma',SC,'13','26B',1200,'A','2.8 2.9 .6 2.1 2.6 .8 .9 0 0 0 0 0 1.5 .6 0 0 0 0 0 0 0 1.8 1.2 .8 1.2'],
+['M','24/11','Salma',SC,'13','26B',584,'A','1.6 1.9 1.1 2.5 2.5 1.9 1.1 .4 0 0 0 0 4.5 .6 0 0 0 0 0 0 0 2.1 1.1 .5 .5'],
+['M','24/11','Hana',SC,'02','04A',600,'A','1.5 2.1 1.4 1.6 2.5 4.1 1.5 0 0 0 0 0 4.8 .8 0 0 .2 .1 0 0 0 4.9 0 .3 2.1'],
+['M','25/11','Hana',SC,'02','04A',600,'R','4.1 6.3 4.1 1.78 2.5 4.5 1.2 1.1 0 0 0 .8 4.1 0 0 .2 0 0 0 0 .5 7.5 1.2 .5 1.5'],
+['M','25/11','Salma',SC,'13','26C',1200,'R','1.2 1.7 1 2.8 2.5 1.2 1.1 1 0 0 0 0 4.5 3.5 0 .3 0 0 0 .3 0 1.2 .8 1 3.5'],
+['M','26/11','Salma',SC,'13','26A',1200,'R','2 4.5 1 1.1 1 2.3 .8 1.1 0 0 0 1 3 1 0 .1 0 .5 0 0 0 1.6 .8 0 1.2'],
+['M','26/11','Hana',SC,'02','04A',600,'R','2 .5 1.5 1 3 5 1.1 1.2 0 0 0 .8 4 0 0 .5 0 .3 .2 0 .5 4.5 1.3 .5 1.2'],
+['M','27/11','Salma',SC,'13','26A',1200,'R','3.3 7.5 4 .8 1.9 2.4 1.2 0 0 0 0 .8 2.5 1.8 0 0 0 0 .2 0 0 2.8 1.1 2.5 1.1'],
+['M','27/11','Hana',SC,'02','04A',600,'R','2 3 2.5 .8 2.5 4.5 1.1 1 0 0 0 1.6 4 .4 0 .1 0 .2 .3 0 .5 2 .5 2 2.5'],
+['M','28/11','Salma',SC,'13','26A',1200,'R','2.1 5.4 3.2 3.5 2.3 5.2 1.5 0 0 0 0 0 2.5 3.1 0 0 0 0 0 0 .2 6.2 2.1 2.6 2'],
+['M','28/11','Hana',SC,'02','04A',1200,'R','1.9 3.6 3.5 2 3.5 6.5 1.2 0 0 0 0 0 2.1 0 0 0 0 0 0 0 .4 4.2 0 3.1 1.2'],
+['M','29/11','Salma',SC,'13','26A',1200,'R','2 6 4 3.4 1.2 3 .8 .5 0 0 0 0 3 1 .4 .2 0 0 0 0 .1 5.2 1 1.2 2.3'],
+['M','29/11','Hana',SC,'02','04A',1200,'R','3 5.2 3 3.2 3.1 5.2 1.1 1.2 0 0 0 0 4 .5 0 .2 0 0 0 0 .3 7.5 2.1 1.3 1.9'],
+['M','30/11','Salma',SC,'13','26A',584,'R','2.1 4.2 2.1 2.5 1.5 3.1 1.2 1.1 0 0 0 0 2.1 1.1 0 0 0 0 0 0 0 3.2 1.2 1.5 3.5'],
+['M','30/11','Hana',SC,'02','03A',1200,'R','2.5 4.6 1.5 3.2 1.5 3.5 2.1 1.5 0 0 0 0 1.8 1 0 0 0 0 .5 0 .1 8.2 1.2 7.1 1.5'],
+['M','30/11','Hana',SC,'02','03A',1200,'R','3 2.4 2.5 2 2.2 5.1 1.1 2.1 0 0 0 0 2.8 1 0 0 0 0 .8 0 .2 6.5 1.1 6 2.1'],
+['M','30/11','El Khair',MV,'10','05A',1200,'R','1.6 2.3 1.1 2.5 .1 .5 1.5 2.5 0 0 0 0 3.5 .5 0 0 0 0 0 0 0 4.6 1.1 2.5 13.5'],
+['M','01/12','Salma',SC,'13','26A',600,'A','2 1.6 2 2.5 .8 1.7 .7 1.1 0 0 0 0 2 .5 0 0 0 0 0 0 0 3 0 1 .5'],
+['M','01/12','Hana',SC,'02','03A',1200,'R','2.5 2.1 3.6 2.4 2.5 4.9 1.3 1.5 0 0 0 .6 2.6 2 0 0 0 0 .2 0 .1 4.5 .5 1.5 2.1'],
+['M','01/12','Hana',SC,'02','03A',1200,'R','2.1 3 4.5 2.2 1.1 2.7 1.1 1.2 0 0 0 0 1.6 .8 0 .1 0 0 0 0 .2 6.2 .5 1.2 1.1'],
+['M','01/12','El Khair',MV,'10','05A',1200,'R','1.6 2.5 1.5 1 .5 1.2 .7 .5 0 0 0 1.2 3.5 1 0 0 0 0 0 0 0 6.8 1.6 2 23'],
+['M','01/12','El Khair',MV,'10','05A',584,'R','1.3 2.6 1.6 3.3 .3 1.6 1 1.1 0 0 0 .8 3.3 1.2 0 0 0 0 0 0 0 7.3 .5 4.3 32'],
+['M','02/12','Hana',SC,'02','03A',600,'R','1.5 3.5 3.2 1.5 1.5 7.2 1.5 0 0 0 0 0 3.9 .5 0 0 0 0 0 0 .2 7.8 1.5 1.5 .8'],
+['M','02/12','Hana',SC,'02','03A',1200,'A','2 2.5 1.9 1.2 1.1 6.5 1.2 .6 0 0 0 0 4.1 .5 0 0 0 0 0 0 0 6.5 1.2 1.2 .5'],
+['M','02/12','Salma',SC,'13','26A',584,'R','2.5 12.5 2.8 1.2 .2 2.5 1.5 2.1 0 0 0 0 4.2 .5 0 0 0 0 0 0 0 3.5 1.2 2.2 3.7']
+];
+const rows=RAW.map(r=>{const d=r[8].split(' ').map(Number),[cat,vr]=r[3].split('|'),[dd,mm]=r[1].split('/');
+  return{ph:r[0]==='K'?'Kafr El Zayat':'Karma',date:r[1],key:(+mm<6?+mm+12:+mm)*100+ +dd,farm:r[2],cat,vr,sec:r[4],plot:r[5],box:r[6],dec:r[7],d,tot:d.reduce((a,b)=>a+b,0)}});
+rows.forEach((r,i)=>{r.i=i;r.pk=r.farm+'|'+r.sec+'-'+r.plot;r.dn=r.dec==='R'?'Rejected':'Accepted'});
+/* Filters (dropdowns). Drill-through never changes these: it opens a pop-up instead */
+const S={ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',dec:'All',by:'Variety'};
+const FK={ph:r=>r.ph,cat:r=>r.cat,vr:r=>r.vr,farm:r=>r.farm,pk:r=>r.pk,dec:r=>r.dn};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=n=>n.toFixed(1);
+/* Raw % = simple average per row: each row is one truck and counts equally (not weighted by boxes) */
+const wavg=(rs,fn)=>rs.length?rs.reduce((s,r)=>s+fn(r),0)/rs.length:0;
+const MON=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dl=k=>{const m=Math.floor(k/100),d=k%100;return d+' '+MON[m>12?m-12:m]};
+
+const ALL={vr:'All varieties',ph:'All packhouses',cat:'All categories',farm:'All farms',pk:'All plots',dec:'All decisions'};
+const optHtml=(opts,cur,key)=>opts.map(o=>`<option value="${esc(o)}"${cur===o?' selected':''}>${esc(o==='All'?ALL[key]||'All':o)}</option>`).join('');
+function seg(id,key,opts){const el=document.getElementById(id);
+  el.innerHTML=optHtml(opts,S[key],key);el.onchange=()=>{S[key]=el.value;render()}}
+
+/* A row passes when it matches every filter except `skip` (used to build each dropdown from the other choices) */
+const match=(r,skip)=>Object.keys(FK).every(k=>k===skip||S[k]==='All'||FK[k](r)===S[k]);
+const cur=skip=>rows.filter(r=>match(r,skip));
+/* Linked dropdowns: each list shows only values that still have trucks under the other choices */
+function filters(){
+  for(let pass=0,changed=true;changed&&pass<6;pass++){changed=false;
+    for(const k of Object.keys(FK))if(S[k]!=='All'&&!cur(k).some(r=>FK[k](r)===S[k])){S[k]='All';changed=true}}
+  [['fPh','ph'],['fCat','cat'],['fVr','vr'],['fFarm','farm'],['fDec','dec']].forEach(([id,k])=>seg(id,k,['All',...[...new Set(cur(k).map(FK[k]))].sort()]));
+  /* Plot: grouped by farm, each plot labelled with its varieties */
+  const el=document.getElementById('fPk'),m=new Map();
+  for(const r of cur('pk')){if(!m.has(r.pk))m.set(r.pk,new Set());m.get(r.pk).add(r.vr)}
+  const farms=[...new Set([...m.keys()].map(k=>k.split('|')[0]))].sort();
+  el.innerHTML=`<option value="All">All plots</option>`+farms.map(f=>`<optgroup label="${esc(f)}">`+[...m.keys()].filter(k=>k.split('|')[0]===f).sort().map(k=>`<option value="${esc(k)}"${k===S.pk?' selected':''}>${esc(k.split('|')[1])} · ${esc([...m.get(k)].sort().join(', '))}</option>`).join('')+'</optgroup>').join('');
+  el.onchange=()=>{S.pk=el.value;render()};
+}
+document.getElementById('fReset').onclick=()=>{Object.keys(FK).forEach(k=>S[k]='All');render()};
+
+function hero(rs){
+  const box=rs.reduce((a,r)=>a+r.box,0),rej=rs.filter(r=>r.dec==='R'),rb=rej.reduce((a,r)=>a+r.box,0);
+  const ks=rs.map(r=>r.key);
+  document.getElementById('rng').textContent=rs.length?dl(Math.min(...ks))+' – '+dl(Math.max(...ks))+' 2026':'No trucks';
+  const st=[[rs.length,'Trucks inspected'],[box.toLocaleString('en-GB'),'Boxes received'],[f1(wavg(rs,r=>r.tot))+'%','Avg total defect'],[(rs.length?f1(rej.length/rs.length*100):'0.0')+'%','Trucks rejected'],[new Set(rs.map(r=>r.farm+r.sec+r.plot)).size,'Plots supplying']];
+  document.getElementById('hst').innerHTML=st.map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
+}
+
+/* Per-panel views: each panel has its own control in its top-right corner (Show by / decision / defect group).
+   They only change that panel; the filter bar still applies to everything. */
+const GD={ph:['Packhouse',r=>r.ph,k=>k],cat:['Category',r=>r.cat,k=>k],vr:['Variety',r=>r.vr,k=>k],farm:['Farm',r=>r.farm,k=>k],
+  plot:['Plot',r=>r.pk+'|'+r.vr,k=>{const p=k.split('|');return p[0]+' '+p[1]+' · '+p[2]}]};
+const grp=(rs,dim)=>{const m=new Map();for(const r of rs){const k=GD[dim][1](r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}return m};
+const PAL=['#142850','#DC6428','#2563EB','#16a34a','#6d28d9','#d97706','#0891b2','#be185d'];
+const colOf=(dim,keys)=>{const m={};keys.forEach((k,i)=>m[k]=dim==='ph'&&PC[k]?PC[k]:PAL[i%PAL.length]);return m};
+const plotMiss=k=>{const p=k.split('|'),s=(p[1]||'').split('-');return MISSING.has(p[0]+'|'+s[0]+'|'+s[1])};
+const DECF={All:()=>true,Accepted:r=>r.dec==='A',Rejected:r=>r.dec==='R'};
+const V={trend:'ph',pdec:'All',pgrp:'All',groups:'ph',strip:'ph',score:'plot',heat:'vr',trk:'All'};
+function pSel(id,key,opts){const el=document.getElementById(id);
+  el.innerHTML=opts.map(([v,l])=>`<option value="${v}"${V[key]===v?' selected':''}>${esc(l)}</option>`).join('');el.onchange=()=>{V[key]=el.value;render()}}
+const byOpts=ks=>ks.map(k=>[k,GD[k][0]]);
+const decOpts=[['All','All trucks'],['Accepted','Accepted only'],['Rejected','Rejected only']];
+pSel('vTrend','trend',byOpts(['ph','cat','vr','farm']));
+pSel('vPdec','pdec',decOpts);
+pSel('vPgrp','pgrp',[['All','All groups'],...Object.keys(GC).map(g=>[g,g])]);
+pSel('vGroups','groups',byOpts(['ph','cat','vr','farm','plot']));
+pSel('vStrip','strip',byOpts(['ph','cat','vr','farm']));
+pSel('vScore','score',byOpts(['plot','farm','vr','ph']));
+pSel('vHeat','heat',byOpts(['vr','plot','farm','ph','cat']));
+pSel('vTrk','trk',decOpts);
+const nm=dim=>GD[dim][0].toLowerCase();
+const setT=(id,t)=>{document.getElementById(id).textContent=t};
+
+const trendSvg=document.querySelector('#trend svg'),stripSvg=document.querySelector('#strip svg');
+function drawTrend(){const rs=cur(),W=trendSvg.clientWidth,H=trendSvg.clientHeight;setT('tT',nm(V.trend));if(!W)return;
+  const keys=[...new Set(rs.map(r=>r.key))].sort((a,b)=>a-b),gm=grp(rs,V.trend),gs=[...gm.keys()].sort(),C=colOf(V.trend,gs);
+  const ser=gs.map(p=>({p,pts:keys.map(k=>{const x=gm.get(p).filter(r=>r.key===k);return x.length?{k,v:wavg(x,r=>r.tot)}:null}).filter(Boolean)}));
+  const mx=Math.max(10,...ser.flatMap(s=>s.pts.map(q=>q.v))),top=Math.ceil(mx/10)*10;
+  const L=40,R=12,T=12,B=28,iw=W-L-R,ih=H-T-B,sm=W<520;
+  const X=k=>L+(keys.length<2?iw/2:keys.indexOf(k)/(keys.length-1)*iw),Y=v=>T+ih-v/top*ih;
+  let g='';for(let v=0;v<=top;v+=10)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e6f0"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-family="IBM Plex Mono" font-size="11" fill="#8a95b0">${v}%</text>`;
+  const step=Math.ceil(keys.length/(sm?4:8));keys.forEach((k,i)=>{if(i%step===0||i===keys.length-1)g+=`<text x="${X(k)}" y="${H-8}" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#8a95b0">${dl(k)}</text>`});
+  for(const s of ser){const c=C[s.p];g+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${s.pts.map(q=>X(q.k)+','+Y(q.v)).join(' ')}"/>`;
+    g+=s.pts.map(q=>`<circle cx="${X(q.k)}" cy="${Y(q.v)}" r="3.5" fill="#fff" stroke="${c}" stroke-width="2" pointer-events="none"></circle><circle class="clk" data-day="${q.k}" data-dg="${V.trend}" data-dv="${esc(s.p)}" cx="${X(q.k)}" cy="${Y(q.v)}" r="11" fill="transparent"><title>${esc(s.p)} · ${dl(q.k)}: ${f1(q.v)}% · click to see the trucks</title></circle>`).join('')}
+  trendSvg.innerHTML=keys.length?g:`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8a95b0">No trucks</text>`;
+  document.getElementById('tleg').innerHTML=gs.map(p=>`<span><i style="background:${C[p]}"></i>${esc(p)}</span>`).join('');
+}
+function drawStrip(){const rs=cur();setT('sT',nm(V.strip));
+  const gm=grp(rs,V.strip),lanes=[...gm.keys()].sort(),box=document.getElementById('strip'),want=Math.max(220,lanes.length*46+30)+'px';
+  if(box.style.minHeight!==want)box.style.minHeight=want;
+  const W=stripSvg.clientWidth,H=stripSvg.clientHeight;if(!W)return;
+  const L=110,R=14,top=Math.max(10,Math.ceil(Math.max(0,...rs.map(r=>r.tot))/10)*10),X=v=>L+v/top*(W-L-R),lh=(H-30)/Math.max(1,lanes.length);
+  let g='';for(let v=0;v<=top;v+=10)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="4" y2="${H-24}" stroke="#e2e6f0"/><text x="${X(v)}" y="${H-8}" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#8a95b0">${v}%</text>`;
+  lanes.forEach((p,i)=>{const cy=4+lh*i+lh/2,lb=p.length>15?p.slice(0,14)+'…':p;g+=`<text x="0" y="${cy+4}" font-size="12" font-weight="600" fill="#142850"><title>${esc(p)}</title>${esc(lb)}</text>`;
+    gm.get(p).forEach((r,j)=>{const jy=cy+((j*37)%21-10)*lh/60;g+=`<circle class="clk" data-i="${r.i}" cx="${X(r.tot)}" cy="${jy}" r="6" fill="${r.dec==='R'?'#dc2626':'#16a34a'}" fill-opacity=".75" stroke="#fff"><title>${r.date} · ${esc(r.farm)} ${esc(r.plot)} · ${f1(r.tot)}% · ${r.dn} · click for truck detail</title></circle>`})});
+  stripSvg.innerHTML=lanes.length?g:`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8a95b0">No trucks</text>`;
+  const a=rs.filter(r=>r.dec==='A'),rj=rs.filter(r=>r.dec==='R');
+  document.getElementById('stripNote').textContent=rs.length?`Accepted trucks range up to ${f1(Math.max(0,...a.map(r=>r.tot)))}%; the lowest rejected truck is ${rj.length?f1(Math.min(...rj.map(r=>r.tot)))+'%':'–'}. The two packhouses are not using the same threshold, and Star Ruby's Green colour (colour harvest) is accepted even when high.`:'';
+}
+
+function pareto(rs){const x=rs.filter(DECF[V.pdec]);
+  setT('pSub',(V.pdec==='All'?'Average % across all trucks':'Average % across '+V.pdec.toLowerCase()+' trucks')+(V.pgrp==='All'?', coloured by defect group':' · '+V.pgrp+' defects only'));
+  const v=DEF.map((d,i)=>({ix:i,n:d[0],g:d[1],v:wavg(x,r=>r.d[i])})).filter(o=>V.pgrp==='All'||o.g===V.pgrp).sort((a,b)=>b.v-a.v).slice(0,10),mx=Math.max(.1,v[0]?.v||0);
+  document.getElementById('pareto').innerHTML=x.length?v.map(o=>`<div class="pr clk" data-def="${o.ix}" title="Click to see the trucks with ${esc(o.n)}"><span class="n">${esc(o.n)}</span><span class="t"><i style="width:${o.v/mx*100}%;background:${GC[o.g]}"></i></span><span class="v">${f1(o.v)}%</span></div>`).join(''):'<p class="note">No trucks</p>';
+  document.getElementById('gleg').innerHTML=Object.entries(GC).map(([k,c])=>`<span><i style="background:${c}"></i>${k}</span>`).join('');
+}
+function groups(rs){const G=Object.keys(GC),gm=grp(rs,V.groups),disp=GD[V.groups][2];setT('gT',nm(V.groups));
+  const L=[...gm.entries()].map(([k,x])=>{const gv=G.map(g=>({g,v:wavg(x,r=>DEF.reduce((s,d,i)=>s+(d[1]===g?r.d[i]:0),0))}));return{k,x,gv,t:gv.reduce((a,b)=>a+b.v,0)}}).sort((a,b)=>b.t-a.t);
+  document.getElementById('groups').innerHTML=L.map(o=>{const t=o.t||1;
+    return`<div class="sr clk" data-dg="${V.groups}" data-dv="${esc(o.k)}" title="Click to see these trucks"><div class="h">${esc(disp(o.k))}<span>${f1(o.t)}% total · ${o.x.length} truck${o.x.length===1?'':'s'}</span></div><div class="stk">${o.gv.map(q=>`<i style="width:${q.v/t*100}%;background:${GC[q.g]}" title="${q.g}: ${f1(q.v)}%"></i>`).join('')}</div>
+    <div class="leg">${o.gv.filter(q=>q.v>0).map(q=>`<span><i style="background:${GC[q.g]}"></i>${q.g} ${f1(q.v)}%</span>`).join('')}</div></div>`}).join('')||'<p class="note">No trucks</p>';
+}
+function score(rs){const dim=V.score,gm=grp(rs,dim),disp=GD[dim][2];setT('scT',nm(dim));
+  const L=[...gm.entries()].map(([k,x])=>{const a=wavg(x,r=>r.tot),tops=DEF.map((d,i)=>({n:d[0],v:wavg(x,r=>r.d[i])})).sort((p,q)=>q.v-p.v);
+    return{k,ph:[...new Set(x.map(r=>r.ph))].join(', '),vr:[...new Set(x.map(r=>r.vr))].sort().join(', '),n:x.length,box:x.reduce((s,r)=>s+r.box,0),a,top:tops[0],rej:x.filter(r=>r.dec==='R').length,miss:dim==='plot'&&plotMiss(k)}}).sort((p,q)=>q.a-p.a);
+  const mx=Math.max(1,...L.map(x=>x.a)),showVr=dim==='farm'||dim==='ph',showPh=dim!=='ph';
+  document.getElementById('score').innerHTML=`<thead><tr><th>${GD[dim][0]}</th>${showVr?'<th>Varieties</th>':''}${showPh?'<th>Packhouse</th>':''}<th class="m">Trucks</th><th class="m">Boxes</th><th class="m">Avg defect</th><th>Top defect</th><th class="m">Rejected</th></tr></thead><tbody>`+
+  (L.map(x=>`<tr class="clk" data-dg="${dim}" data-dv="${esc(x.k)}" title="Click to see these trucks"><td><b>${esc(disp(x.k))}</b> ${x.miss?'<span class="chip warn">not in Land Cloud</span>':''}</td>${showVr?`<td>${esc(x.vr)}</td>`:''}${showPh?`<td>${esc(x.ph)}</td>`:''}<td class="m">${x.n}</td><td class="m">${x.box.toLocaleString('en-GB')}</td><td class="m">${f1(x.a)}%<span class="mb"><i style="width:${x.a/mx*100}%"></i></span></td><td>${esc(x.top.n)} <span style="color:var(--text3);font-family:var(--mono);font-size:12px">${f1(x.top.v)}%</span></td><td class="m">${x.rej?`<span class="chip bad">${x.rej} of ${x.n}</span>`:'<span class="chip ok">0</span>'}</td></tr>`).join('')||'<tr><td colspan="8" class="note">No trucks</td></tr>')+'</tbody>';
+}
+
+const SH=['Blemish','Green','Sunburn','Navel','Linear split','Net split','Mech. damage','Injuries','Softness','Pesticide','Fading','Thrips','Mites','Scales','Mealybug','Fruit fly','Atrophy','Alternaria','Black rot','Brown rot','Penicil­lium','Long stem','Stem pull','Injuries harvest','Bruising'];
+function heat(rs){const dim=V.heat,gm=grp(rs,dim),disp=GD[dim][2];setT('byT',nm(dim));
+  const avg=DEF.map((d,i)=>wavg(rs,r=>r.d[i])),cols=avg.map((v,i)=>({i,v})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v).map(c=>c.i);
+  const L=[...gm.entries()].map(([k,x])=>({k,x,v:DEF.map((d,i)=>wavg(x,r=>r.d[i])),t:wavg(x,r=>r.tot)})).sort((a,b)=>b.t-a.t);
+  const mx=Math.max(.1,...L.flatMap(o=>cols.map(i=>o.v[i])));
+  const cell=(v,i)=>{if(v<.005)return`<td class="z" data-def="${i}">·</td>`;const a=Math.sqrt(v/mx)*.92;return`<td data-def="${i}" style="background:rgba(220,100,40,${a.toFixed(2)});color:${a>.55?'#fff':'#0e1f3d'}">${v<10?v.toFixed(1):Math.round(v)}</td>`};
+  const lab=o=>{const extra=dim==='vr'?o.x[0].cat+' · ':dim==='farm'||dim==='ph'?[...new Set(o.x.map(r=>r.vr))].sort().join(', ')+' · ':'';
+    return`${esc(disp(o.k))}${dim==='plot'&&plotMiss(o.k)?' <span class="chip warn">not in Land Cloud</span>':''}<small>${esc(extra)}${o.x.length} trucks</small>`};
+  document.getElementById('heat').innerHTML=L.length?`<thead><tr><th class="l">${GD[dim][0]}</th>${cols.map(i=>`<th>${SH[i]}</th>`).join('')}<th>Total</th></tr></thead><tbody>`+
+    L.map(o=>`<tr class="clk" data-dg="${dim}" data-dv="${esc(o.k)}" title="Click a row to see its trucks, or a cell to see them sorted by that defect"><td class="l">${lab(o)}</td>${cols.map(i=>cell(o.v[i],i)).join('')}<td style="background:#142850;color:#fff;font-weight:600">${f1(o.t)}</td></tr>`).join('')+'</tbody>':'<tr><td>No trucks</td></tr>';
+}
+
+/* Truck table, shared by the page list and the drill pop-up. `d` = defect index to show and sort by */
+const topDef=r=>{let b=0;r.d.forEach((v,i)=>{if(v>r.d[b])b=i});return r.d[b]>0?DEF[b][0]+' '+f1(r.d[b])+'%':'–'};
+function truckTable(L,d){
+  return`<thead><tr><th>Date</th><th>Packhouse</th><th>Farm</th><th>Plot</th><th>Variety</th><th class="m">Boxes</th>${d!=null?`<th class="m" style="color:var(--orange)">${esc(DEF[d][0])}</th>`:''}<th class="m">Total defect</th><th>Top defect</th><th>Decision</th></tr></thead><tbody>`+
+   (L.map(r=>`<tr class="clk" data-i="${r.i}"><td class="m" style="text-align:left">${dl(r.key)}</td><td>${esc(r.ph)}</td><td><b>${esc(r.farm)}</b></td><td class="m" style="text-align:left">${esc(r.sec+'-'+r.plot)}</td><td>${esc(r.vr)}</td><td class="m">${r.box.toLocaleString('en-GB')}</td>${d!=null?`<td class="m" style="color:var(--orange);font-weight:600">${f1(r.d[d])}%</td>`:''}<td class="m">${f1(r.tot)}%</td><td>${esc(topDef(r))}</td><td><span class="chip ${r.dec==='R'?'bad':'ok'}">${r.dn}</span></td></tr>`).join('')||'<tr><td colspan="10" class="note">No trucks</td></tr>')+'</tbody>';
+}
+/* Truck list on the page: follows the filters and its own decision control, newest first */
+function trucks(rs){const L=rs.filter(DECF[V.trk]).sort((a,b)=>b.key-a.key||b.tot-a.tot);
+  document.getElementById('trkSub').textContent=`${L.length} truck${L.length===1?'':'s'} · newest first · click a truck for its full defect breakdown`;
+  document.getElementById('trk').innerHTML=truckTable(L);
+}
+
+/* Drill-through pop-up (same pattern as the Labor Budget drill). It never changes the page filters.
+   Each level is a frame on STACK: a list of trucks (with its own in-pop filters + a breakdown that drills
+   one level deeper) or one truck's detail. Back pops a frame. In-pop filter options come from the drilled
+   set before filtering, and a filter group only shows when it has more than one choice. */
+const ov=document.getElementById('ov'),md=document.getElementById('md');let lastFocus=null,STACK=[];
+const MFK={ph:['Packhouse',r=>r.ph],farm:['Farm',r=>r.farm],vr:['Variety',r=>r.vr],dec:['Decision',r=>r.dn]};
+const BDK={pk:['Plot',r=>r.pk,k=>k.replace('|',' ')],farm:['Farm',r=>r.farm,k=>k],vr:['Variety',r=>r.vr,k=>k],day:['Day',r=>String(r.key),k=>dl(+k)],ph:['Packhouse',r=>r.ph,k=>k],dec:['Decision',r=>r.dn,k=>k]};
+function newFrame(kicker,title,list,d){return{kicker,title,list,d:d==null?null:d,mf:{ph:[],farm:[],vr:[],dec:[],pk:'All'},by:null}}
+function head(kicker,title,sub){
+  return`<div class="mh"><div>${STACK.length>1?'<button type="button" class="bk" data-act="back">← Back</button>':''}<div class="mk">${kicker}</div><h3 id="mdT">${title}</h3>${sub?`<div class="mk" style="text-transform:none;letter-spacing:0">${sub}</div>`:''}</div><button type="button" class="mx" data-act="close" aria-label="Close">✕</button></div>`}
+function show(wide){
+  if(!ov.classList.contains('open')){lastFocus=document.activeElement;ov.classList.add('open')}
+  md.classList.toggle('wide',wide);md.scrollTop=0;const x=md.querySelector('[data-act=close]');if(x)x.focus();
+}
+/* Open a new drill. From the page it starts a fresh stack; from inside the pop-up it goes one level deeper */
+function openDrill(kicker,title,list,d,deeper){if(!deeper||!ov.classList.contains('open'))STACK=[];STACK.push(newFrame(kicker,title,list,d));renderPop()}
+function openTruck(i,deeper){if(!deeper||!ov.classList.contains('open'))STACK=[];STACK.push({truck:i});renderPop()}
+function frameRows(f){
+  return f.list.filter(r=>Object.keys(MFK).every(k=>!f.mf[k].length||f.mf[k].includes(MFK[k][1](r)))&&(f.mf.pk==='All'||r.pk===f.mf.pk));
+}
+function renderPop(){const f=STACK[STACK.length-1];if(!f){closePop();return}
+  if(f.truck!==undefined){renderTruck(f.truck);return}
+  const d=f.d,val=r=>d!=null?r.d[d]:r.tot,mLbl=d!=null?'Avg '+esc(DEF[d][0]):'Avg total defect';
+  /* in-pop filters: options from the drilled set; drop choices no longer present */
+  f.opts={};
+  for(const k of Object.keys(MFK)){f.opts[k]=[...new Set(f.list.map(MFK[k][1]))].sort();f.mf[k]=f.mf[k].filter(v=>f.opts[k].includes(v))}
+  const pks=[...new Set(f.list.map(r=>r.pk))].sort();if(!pks.includes(f.mf.pk))f.mf.pk='All';
+  const chip=(on,label,act)=>`<button type="button" class="mc${on?' on':''}" data-act="${act}">${esc(label)}</button>`;
+  const groups=Object.keys(MFK).filter(k=>f.opts[k].length>1).map(k=>`<div class="mg"><span class="ml">${MFK[k][0]}</span>${chip(!f.mf[k].length,'All','chip:'+k+':')}${f.opts[k].map((v,j)=>chip(f.mf[k].includes(v),v,'chip:'+k+':'+j)).join('')}</div>`).join('');
+  const plotSel=pks.length>1?`<div class="mg"><span class="ml">Plot</span><select class="msel" data-act="pk"><option value="All">All plots</option>${pks.map(k=>`<option value="${esc(k)}"${k===f.mf.pk?' selected':''}>${esc(k.replace('|',' '))}</option>`).join('')}</select></div>`:'';
+  const active=Object.keys(MFK).some(k=>f.mf[k].length)||f.mf.pk!=='All';
+  const bar=(groups||plotSel)?`<div class="mf">${groups}${plotSel}${active?'<button type="button" class="mrs" data-act="clear">Clear pop-up filters</button>':''}</div>`:'';
+  const L=frameRows(f).sort((a,b)=>d!=null?b.d[d]-a.d[d]:b.key-a.key||b.tot-a.tot);
+  const rej=L.filter(r=>r.dec==='R').length,box=L.reduce((s,r)=>s+r.box,0);
+  /* breakdown: any dimension with 2+ values in the filtered rows; click a row to drill one level deeper */
+  const dims=Object.keys(BDK).filter(k=>new Set(L.map(BDK[k][1])).size>1);
+  if(!dims.includes(f.by))f.by=dims[0]||null;
+  let bdHtml='';
+  if(f.by){const[lbl,kf,disp]=BDK[f.by],m=new Map();for(const r of L){const k=kf(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}
+    f.bk=[...m.entries()].map(([k,x])=>({k,x,v:wavg(x,val),rj:x.filter(r=>r.dec==='R').length})).sort((a,b)=>f.by==='day'?+a.k-+b.k:b.v-a.v);
+    const mx=Math.max(.1,...f.bk.map(o=>o.v));
+    bdHtml=`<div class="mcard"><div class="ph"><div><h2>Breakdown</h2><div class="sub">${mLbl} by ${lbl.toLowerCase()} · click a row to drill one level deeper</div></div>
+      <select class="msel" data-act="by" aria-label="Breakdown by">${Object.keys(BDK).map(k=>`<option value="${k}"${k===f.by?' selected':''}${dims.includes(k)?'':' disabled'}>By ${BDK[k][0].toLowerCase()}</option>`).join('')}</select></div>
+      <div class="scroll"><table><thead><tr><th>${lbl}</th><th class="m">Trucks</th><th class="m">${mLbl}</th><th class="m">Rejected</th></tr></thead><tbody>${f.bk.map((o,j)=>`<tr class="clk" data-act="bk:${j}"><td><b>${esc(disp(o.k))}</b></td><td class="m">${o.x.length}</td><td class="m">${f1(o.v)}%<span class="mb"><i style="width:${o.v/mx*100}%"></i></span></td><td class="m">${o.rj?`<span class="chip bad">${o.rj} of ${o.x.length}</span>`:'<span class="chip ok">0</span>'}</td></tr>`).join('')}</tbody></table></div></div>`}
+  md.innerHTML=head(esc(f.kicker),esc(f.title),'Within the page filters'+(d!=null?' · sorted by '+esc(DEF[d][0]):' · newest first')+' · click a truck for its full breakdown')+bar+
+   (L.length?`<div class="ms"><div><b>${L.length}</b><span>Trucks</span></div><div><b>${box.toLocaleString('en-GB')}</b><span>Boxes</span></div><div><b>${f1(wavg(L,val))}%</b><span>${mLbl}</span></div><div><b>${rej} of ${L.length}</b><span>Rejected</span></div></div>
+   ${bdHtml}<div class="mcard"><h2>Trucks</h2><div class="scroll"><table>${truckTable(L,d)}</table></div></div>`
+   :'<p class="note" style="text-align:center;padding:30px 0">No trucks match these pop-up filters. Adjust the filters above.</p>');
+  show(true);
+}
+function renderTruck(i){const r=rows[i];
+  const ds=DEF.map((x,k)=>({n:x[0],g:x[1],v:r.d[k]})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),mx=Math.max(.1,...ds.map(x=>x.v));
+  const gs=Object.keys(GC).map(g=>({g,v:ds.filter(x=>x.g===g).reduce((s,x)=>s+x.v,0)})).filter(x=>x.v>0);
+  md.innerHTML=head(`Truck · ${esc(r.ph)} · ${dl(r.key)} 2026`,`${esc(r.farm)} ${esc(r.sec+'-'+r.plot)}${MISSING.has(r.farm+'|'+r.sec+'|'+r.plot)?' <span class="chip warn">not in Land Cloud</span>':''}`,`${esc(r.cat)} · ${esc(r.vr)}`)+
+   `<div class="ms"><div><b>${r.box.toLocaleString('en-GB')}</b><span>Boxes</span></div><div><b>${f1(r.tot)}%</b><span>Total defect</span></div><div><b><span class="chip ${r.dec==='R'?'bad':'ok'}" style="font-size:12px">${r.dn}</span></b><span>Decision</span></div><div><b>${ds.length}</b><span>Defects found</span></div></div>
+   <div class="stk" style="margin:4px 0 6px">${gs.map(o=>`<i style="width:${o.v/r.tot*100}%;background:${GC[o.g]}" title="${o.g}: ${f1(o.v)}%"></i>`).join('')}</div>
+   <div class="leg" style="margin-bottom:14px">${gs.map(o=>`<span><i style="background:${GC[o.g]}"></i>${o.g} ${f1(o.v)}%</span>`).join('')}</div>
+   ${ds.map(x=>`<div class="pr"><span class="n">${esc(x.n)}</span><span class="t"><i style="width:${x.v/mx*100}%;background:${GC[x.g]}"></i></span><span class="v">${x.v<10?x.v.toFixed(2).replace(/0$/,''):f1(x.v)}%</span></div>`).join('')||'<p class="note">No defects recorded</p>'}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" class="rst" style="margin:0" data-act="plot:${i}">All trucks from this plot</button></div>`;
+  show(false);
+}
+/* One handler for everything inside the pop-up */
+md.addEventListener('click',e=>{const t=e.target.closest('[data-act],tr[data-i]');if(!t)return;
+  if(t.matches('tr[data-i]')){openTruck(+t.dataset.i,true);return}
+  const a=t.dataset.act,f=STACK[STACK.length-1];if(a==='pk'||a==='by')return;
+  if(a==='close'){closePop();return}
+  if(a==='back'){STACK.pop();renderPop();return}
+  if(a==='clear'){f.mf={ph:[],farm:[],vr:[],dec:[],pk:'All'};renderPop();return}
+  if(a.startsWith('chip:')){const[,k,j]=a.split(':');if(j===''){f.mf[k]=[]}else{const v=f.opts[k][+j],s=f.mf[k];s.includes(v)?s.splice(s.indexOf(v),1):s.push(v)}renderPop();return}
+  if(a.startsWith('bk:')){const o=f.bk[+a.slice(3)],lbl=BDK[f.by][0],disp=BDK[f.by][2];openDrill(f.title+' › '+lbl,disp(o.k),o.x,f.d,true);return}
+  if(a.startsWith('plot:')){const r=rows[+a.slice(5)];openDrill('Plot',`${r.farm} ${r.sec}-${r.plot} · ${r.vr}`,cur().filter(x=>x.pk===r.pk&&x.vr===r.vr),null,true)}
+});
+md.addEventListener('change',e=>{const t=e.target,f=STACK[STACK.length-1];if(!f||!t.dataset)return;
+  if(t.dataset.act==='pk'){f.mf.pk=t.value;renderPop()}
+  if(t.dataset.act==='by'){f.by=t.value;renderPop()}
+});
+function closePop(){ov.classList.remove('open');STACK=[];if(lastFocus)lastFocus.focus()}
+ov.onclick=e=>{if(e.target===ov)closePop()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('open'))closePop()});
+
+/* One click handler for every chart: each opens the pop-up, none touches the filters.
+   data-dg / data-dv = the dimension and value a bar, line point or row stands for. */
+document.querySelector('main').addEventListener('click',e=>{
+  const t=e.target.closest('[data-day],[data-def],[data-dg],[data-i]');if(!t||t.closest('.bar'))return;
+  const ds=t.dataset,rs=cur(),inG=(dim,v)=>r=>GD[dim][1](r)===v;
+  if(ds.i!==undefined){openTruck(+ds.i);return}
+  if(ds.day!==undefined){const k=+ds.day;openDrill('Day · '+GD[ds.dg][2](ds.dv),dl(k)+' 2026',rs.filter(r=>r.key===k&&inG(ds.dg,ds.dv)(r)));return}
+  if(ds.def!==undefined){const i=+ds.def,row=t.closest('[data-dg]');
+    if(row)openDrill(GD[row.dataset.dg][0]+' · '+DEF[i][0],GD[row.dataset.dg][2](row.dataset.dv),rs.filter(inG(row.dataset.dg,row.dataset.dv)),i);
+    else{const dec=t.closest('#pareto')?V.pdec:'All';openDrill('Defect'+(dec!=='All'?' · '+dec.toLowerCase()+' trucks':''),DEF[i][0]+' — trucks where it was found',rs.filter(DECF[dec]).filter(r=>r.d[i]>0),i)}
+    return}
+  if(ds.dg!==undefined)openDrill(GD[ds.dg][0],GD[ds.dg][2](ds.dv),rs.filter(inG(ds.dg,ds.dv)));
+});
+
+function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);score(rs);heat(rs);trucks(rs);drawTrend();drawStrip()}
+const ro1=new ResizeObserver(drawTrend);ro1.observe(trendSvg);
+const ro2=new ResizeObserver(drawStrip);ro2.observe(stripSvg);
+render();
+}
+</script>
+<script src="switcher.js" defer></script>
+<script src="rail.js" defer></script>
+</body>
+</html>
