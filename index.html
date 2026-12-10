@@ -771,9 +771,14 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
         {k:'budget',n:'Labor Budget',ic:'💰',bg:'#f4f6fb',st:'live',href:'labor_budget.html?product=Grapes',d:'Labor budget vs actual — cost per feddan, buckets, operations and monthly tracking.'}]},
       citrus:{name:'Citrus',hub:'citrus_hub.html',items:[
         {k:'shipments',n:'Shipments',ic:'📦',bg:'#f0fdf4',st:'live',href:'citrus_overview.html',d:'Full export shipment analysis — markets, farms, categories, varieties, clients and carton types.'},
-        {n:'Quality',ic:'🔬',bg:'#eff6ff',st:'live',href:'citrus_quality.html',d:'Raw intake inspection, export inspection, client QC and the quality funnel — four dashboards in one place.'},
+        {n:'Quality',ic:'🔬',bg:'#eff6ff',st:'live',psub:'citrus_quality',d:'Raw intake inspection, export inspection, client QC and the quality funnel — four dashboards in one place.'},
         {k:'harvest',n:'Harvest Funnel',ic:'🌱',bg:'#f0fdf4',st:'live',href:'citrus_harvest_funnel.html',d:'Harvest to packhouse to export conversion and budget vs actual, with a season compare mode.'},
         {k:'budget',n:'Labor Budget',ic:'💰',bg:'#fef2f2',st:'live',href:'labor_budget.html?product=Citrus',d:'Labor budget vs actual — cost per feddan, buckets, operations and monthly tracking.'}]},
+      citrus_quality:{name:'Quality',parent:'citrus',acc:'citrus',hub:'citrus_quality.html',items:[
+        {k:'raw_inspection',n:'Raw Inspection',ic:'🚚',bg:'#fff7ed',st:'live',href:'citrus_raw_inspection.html',d:'Raw fruit received at the packhouses — defect levels by truck, farm, plot and variety, with accept / reject decisions.'},
+        {k:'export_inspection',n:'Export Inspection',ic:'📋',bg:'#eff6ff',st:'soon',d:'Packed fruit inspected before export — defect rates per inspection session.'},
+        {k:'qc',n:'Client QC',ic:'🔬',bg:'#fef2f2',st:'soon',d:'Container inspection results reported by clients at arrival.'},
+        {k:'quality_funnel',n:'Quality Funnel',ic:'🔗',bg:'#f0fdf4',st:'soon',d:'Raw → export → client QC, traced from the same plots.'}]},
       mango:{name:'Mango',hub:'mango_hub.html',items:[
         {k:'shipments',n:'Shipments',ic:'📦',bg:'#f0fdf4',st:'live',href:'mango_overview.html',d:'Full export shipment analysis — markets, farms, varieties, clients and carton types.'},
         {k:'qc',n:'Quality Control',ic:'🔬',bg:'#eff6ff',st:'new',href:'mango_qc.html',d:'Container inspection results — defect analysis across 5 sections, benchmarking, Pareto and heatmaps.'},
@@ -813,10 +818,10 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     function tile(it,i,key,ctx){
       var soon=it.st==='soon', locked=!soon&&!canOpen(key,it.k);
       var p=PILL[it.st]||PILL.live;
-      var tag=(soon||locked)?'div':(it.sub?'button':'a');
+      var tag=(soon||locked)?'div':((it.sub||it.psub)?'button':'a');
       var a='class="dtile'+(soon?' soon':'')+(locked?' locked':'')+'" style="animation-delay:'+(i*90)+'ms"';
       if(tag==='a') a+=' href="'+esc(it.href)+'"';
-      if(tag==='button') a+=' type="button" onclick="deptDrill(\''+it.sub+'\')"';
+      if(tag==='button') a+=' type="button" onclick="'+(it.psub?'prodDrill':'deptDrill')+'(\''+(it.psub||it.sub)+'\')"';
       var pill=locked?'<span class="dt-pill lock"><i class="ti ti-lock"></i> No access</span>':'<span class="dt-pill '+p[1]+'">'+p[0]+'</span>';
       var h='<'+tag+' '+a+'><div class="dt-head"><div class="dt-ico" style="background:'+it.bg+'">'+it.ic+'</div>'
         +'<div class="dt-txt"><div class="dt-name">'+esc(it.n)+'</div>'+pill+'</div>'
@@ -869,10 +874,16 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       var d=DASH[p]; if(!d) return;
       ps.prod=p;
       ['orchards','pivot'].forEach(function(x){document.getElementById('grid-'+x).classList.remove('show');});
-      renderTiles(document.getElementById('grid-dash'),d.items,p,d.name);
-      setBar('prod',[CAT_NAME[ps.cat],d.name],d.hub);
+      var par=d.parent&&DASH[d.parent];
+      renderTiles(document.getElementById('grid-dash'),d.items,d.acc||p,par?par.name+' · '+d.name:d.name);
+      setBar('prod',[CAT_NAME[ps.cat]].concat(par?[par.name,d.name]:[d.name]),d.hub);
     }
-    window.prodBack=function(){ if(ps.prod) showCatLevel(); else if(ps.cat) window.pickCat(ps.cat); };
+    window.prodDrill=drillProduct;   /* sub-lists inside a product, e.g. Citrus › Quality */
+    window.prodBack=function(){
+      var d=ps.prod&&DASH[ps.prod];
+      if(d&&d.parent) drillProduct(d.parent);
+      else if(ps.prod) showCatLevel(); else if(ps.cat) window.pickCat(ps.cat);
+    };
 
     var cp=document.getElementById('cat-panel');
     cp.addEventListener('click',function(e){
