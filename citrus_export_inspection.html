@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8"></script>
+<script>window.__DALOS_ACCESS_CHECK={fn:'has_dashboard_access',args:{p_product:'citrus',p_dashboard:'export_inspection'}};</script>
+<script src="gate.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Citrus Export Inspection · Daltex Analytics</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="alternate icon" href="favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confident corporate reporting, DalOS Analytics house style
+   IDEA: the intake QC sheet turned into an exec scorecard — sessions in, defects out, decision
+   PICTURE: daily defect-level trend per packhouse, then the decision strip
+   COLOUR and TYPE: DalOS Analytics tokens (navy, burnt orange, cool canvas), Plus Jakarta Sans + IBM Plex Mono
+   LAYOUT: navy topbar, navy hero with headline stats, filter bar, chart panels, scorecard, roadmap cards */
+:root{
+  --navy:#142850;--navy2:#1a3668;--orange:#DC6428;
+  --bg:#f4f6fb;--white:#fff;--border:#e2e6f0;
+  --text:#0e1f3d;--text2:#4a5778;--text3:#8a95b0;
+  --font:'Plus Jakarta Sans',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+  --shadow:0 1px 4px rgba(20,40,80,.08);
+  --shadow2:0 4px 20px rgba(20,40,80,.12);
+  --r:8px;--r2:12px;
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font);overflow-x:clip}
+.top{position:sticky;top:0;z-index:5;background:var(--navy);box-shadow:0 2px 12px rgba(20,40,80,.3);display:flex;align-items:center;gap:12px;padding:10px 24px;min-height:56px;flex-wrap:wrap}
+.logo{width:36px;height:36px;border-radius:9px;background:var(--orange);color:#fff;font:600 17px var(--mono);display:grid;place-items:center}
+.brand{color:#fff;font-weight:700;font-size:18px;letter-spacing:-.3px}.brand b{color:var(--orange);font-weight:700}
+.brand small{display:block;font-size:11px;font-weight:500;color:rgba(255,255,255,.45);letter-spacing:0}
+.top .sp{flex:1}
+.pill{font:500 11px var(--mono);color:rgba(255,255,255,.75);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:5px 11px;white-space:nowrap}
+.pill.demo{color:#fed7aa;border-color:rgba(220,100,40,.5);background:rgba(220,100,40,.15)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--navy) 0%,#1e3a6e 60%,var(--navy2) 100%);padding:44px 32px 48px;color:#fff}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.04)}
+.hero::before{width:420px;height:420px;right:-120px;top:-180px}.hero::after{width:260px;height:260px;right:160px;bottom:-170px;background:rgba(220,100,40,.08)}
+.hin{position:relative;max-width:1400px;margin:0 auto}
+.crumb{font-size:12px;color:rgba(255,255,255,.4);margin-bottom:10px}
+.hero h1{margin:0 0 8px;font-size:clamp(28px,3.6vw,40px);font-weight:800;letter-spacing:-.5px;line-height:1.1;text-wrap:balance}
+.hero p{margin:0;color:rgba(255,255,255,.6);font-size:15px;max-width:760px}
+.hst{display:flex;flex-wrap:wrap;gap:14px 40px;margin-top:26px}
+.hst div{min-width:120px}.hst b{display:block;font:600 clamp(22px,2.4vw,28px) var(--mono);white-space:nowrap}
+.hst span{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.42)}
+.wrap{max-width:1400px;margin:0 auto;padding:28px 32px 48px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:12px 16px;margin-bottom:22px}
+.bar label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-right:4px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.seg button{font:600 13px var(--font);color:var(--text2);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:7px 14px;min-height:36px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}
+.panel{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:20px;transition:box-shadow .2s,transform .2s}
+.panel:hover{box-shadow:var(--shadow2)}
+.panel h2{margin:0;font-size:15px;font-weight:700;color:var(--navy);letter-spacing:-.2px}
+.panel .sub{font-size:12px;color:var(--text3);margin:2px 0 14px}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c6{grid-column:span 6}.c12{grid-column:span 12}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin-top:8px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pr{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:13px;padding:5px 0}
+.pr .t{height:14px;background:var(--bg);border-radius:4px;overflow:hidden}.pr .t i{display:block;height:100%;border-radius:4px}
+.pr .v{font:500 12px var(--mono);text-align:right;color:var(--navy)}
+.pr .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}
+.stk{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--bg)}
+.stk i{display:block;height:100%}
+.sr{margin:6px 0 16px}.sr .h{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--navy);margin-bottom:6px}
+.sr .h span{font:500 12px var(--mono);color:var(--text2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);font-weight:700;text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #eef1f7;color:var(--text)}
+td.m,th.m{text-align:right;font-family:var(--mono);white-space:nowrap}
+tr:hover td{background:#fafbfd}
+.mb{display:inline-block;width:60px;height:6px;background:var(--bg);border-radius:3px;vertical-align:middle;margin-left:8px;overflow:hidden}.mb i{display:block;height:100%;background:var(--orange)}
+.chip{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.ok{color:#15803d;background:#dcfce7}.bad{color:#dc2626;background:#fef2f2}.warn{color:#92400e;background:#fffbeb;border:1px solid #fde68a}
+.scroll{overflow-x:auto}
+.note{font-size:12px;color:var(--text3);margin-top:10px}
+.sec{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin:36px 0 14px}
+.sec h3{margin:0;font-size:18px;font-weight:700;color:var(--navy)}.sec p{margin:0;font-size:13px;color:var(--text3)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);overflow:hidden;transition:box-shadow .2s,transform .2s,border-color .2s;display:flex;flex-direction:column}
+.card:hover{box-shadow:var(--shadow2);transform:translateY(-2px);border-color:#cfd6e6}
+.card .b{padding:16px 18px;flex:1}.card h4{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--navy)}
+.card p{margin:0;font-size:12.5px;color:var(--text2)}
+.card .f{padding:9px 18px;background:#fafbfd;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.bl{color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0}.bc{color:#4a5778;background:#f1f3f8;border:1px solid var(--border)}.bb{color:#c2410c;background:#fff7ed;border:1px solid #fed7aa}
+.badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;border-radius:20px;padding:3px 9px}
+.tg{font-size:10px;color:var(--text2);background:var(--bg);border-radius:6px;padding:2px 7px;margin-right:4px}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hm{border-collapse:separate;border-spacing:3px}
+.hm th{font-size:10px;letter-spacing:0;text-transform:none;white-space:normal;text-align:center;vertical-align:bottom;min-width:52px;padding:4px 2px;border:0;line-height:1.2}
+.hm th.l,.hm td.l{text-align:left;min-width:150px}
+.hm td{font:500 12px var(--mono);text-align:center;padding:7px 4px;border:0;border-radius:4px;white-space:nowrap}
+.hm td.l{font:600 13px var(--font);color:var(--navy);background:none}.hm td.l small{display:block;font-weight:500;font-size:11px;color:var(--text3)}
+.hm td.z{color:#c3cad9}.hm tr:hover td{filter:brightness(.97)}
+.stages{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr);gap:10px;align-items:stretch;margin-bottom:18px}
+.stg{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:16px 18px;border-top:4px solid var(--navy)}
+.stg.e{border-top-color:var(--orange)}.stg.q{border-top-color:#8a95b0;background:#fafbfd}
+.stg .k{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.stg .v{font:600 28px var(--mono);color:var(--navy);margin:4px 0 2px}.stg .s{font-size:12px;color:var(--text2)}
+.arr{display:grid;place-items:center;color:var(--text3);font-size:22px}
+.tb{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-left:8px}
+.dn{color:#15803d}.up{color:#dc2626}
+.bar select{font:600 13px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:7px 12px;min-height:36px;max-width:190px;cursor:pointer}
+.bar select#tPk{max-width:260px}.bar select:disabled{opacity:.5;cursor:default}
+.bar select:focus-visible,.rst:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.rst{font:600 12px var(--font);color:var(--orange);background:none;border:1.5px solid var(--orange);border-radius:20px;padding:7px 14px;min-height:36px;cursor:pointer;margin-left:auto}
+.rst:hover{background:var(--orange);color:#fff}
+/* Per-panel controls, top-right of each panel */
+.pc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pc label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.pc select{font:600 12.5px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:6px 11px;min-height:34px;cursor:pointer;max-width:170px}
+.pc select:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.pc2 select{max-width:140px}
+.pf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-2px 0 12px}
+.pf:empty{display:none}
+.pf select,.pf input{font:600 12.5px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:6px 11px;min-height:34px;max-width:190px;cursor:pointer}
+.pf input{min-width:220px;cursor:text;font-weight:500}
+.pf select:focus-visible,.pf input:focus-visible,.pfx:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.pf select.on{border-color:var(--orange);background:#fff7ed}
+.pfx{font:600 12px var(--font);color:var(--orange);background:none;border:0;cursor:pointer;padding:6px 4px}
+.exp{border:1px solid #f3c7ad;background:#fff7ed;cursor:pointer;color:var(--orange);font:700 12px/1 var(--font);width:22px;height:22px;padding:0;margin-right:6px;border-radius:6px;vertical-align:middle}
+.exp:hover{background:#ffedd5}.exp:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
+.exp[aria-expanded="true"]{background:var(--orange);color:#fff;border-color:var(--orange)}
+.xsp{display:inline-block;width:28px}
+tr.sub>td{background:#fbfaf7;padding:4px 10px 10px 34px!important;border-top:0}
+.subt{width:auto;min-width:420px;font-size:12.5px;border:1px solid var(--border);border-radius:8px;background:#fff}
+.subt th{font-size:10.5px}.subt td,.subt th{padding:6px 12px!important}
+@media(max-width:560px){.pf select,.pf input{max-width:none;flex:1 1 45%}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.panel .ph{margin-bottom:4px}
+/* Drill-through */
+.clk{cursor:pointer}
+.pr.clk{border-radius:6px;padding:5px 6px;margin:0 -6px}.pr.clk:hover{background:#fafbfd}.pr.clk:hover .n{color:var(--orange)}
+.pr.on{background:#fff7ed}.pr.on .n{color:var(--orange);font-weight:700}
+.sr.clk{border-radius:8px;padding:6px 8px;margin:0 -8px 10px}.sr.clk:hover{background:#fafbfd}.sr.clk:hover .h{color:var(--orange)}
+tr.clk:hover td{background:#fff7ed}.hm tr.clk:hover td.l{color:var(--orange)}
+.hm td[data-def]{cursor:pointer}
+svg .clk:hover{fill:rgba(220,100,40,.18)}
+.drill{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;min-height:24px}
+.drill .dl{font-size:11.5px;color:var(--text3)}
+.dc{font:600 12px var(--font);color:#c2410c;background:#fff7ed;border:1px solid #fed7aa;border-radius:20px;padding:4px 11px;cursor:pointer}
+.dc:hover{background:#ffedd5}.dc:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.ov{position:fixed;inset:0;z-index:30;background:rgba(14,31,61,.5);display:none;place-items:center;padding:16px}
+.ov.open{display:grid}
+.md{background:var(--white);border-radius:var(--r2);box-shadow:0 20px 60px rgba(14,31,61,.35);width:100%;max-width:620px;max-height:88vh;overflow:auto;padding:22px 24px}
+.md.wide{max-width:1000px}
+.mf{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--border)}
+.mg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ml{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-right:2px}
+.mc{font:600 11.5px var(--font);color:var(--text2);background:var(--white);border:1px solid var(--border);border-radius:999px;padding:4px 11px;cursor:pointer}
+.mc:hover{border-color:var(--navy)}.mc.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.mc:focus-visible,.msel:focus-visible,.mrs:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.msel{font:600 12px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:5px 10px;cursor:pointer;max-width:220px}
+.msel.on{border-color:var(--orange);background:#fff7ed}
+.mrs{font:600 11.5px var(--font);color:var(--orange);background:none;border:0;cursor:pointer;padding:4px 2px;margin-left:auto}.mrs:hover{text-decoration:underline}
+.mcard{border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;margin-bottom:14px}
+.mcard h2{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--navy)}.mcard .ph h2{margin:0}
+.mcard .sub{font-size:12px;color:var(--text3);margin:2px 0 10px}
+.bk{font:600 12px var(--font);color:var(--orange);background:none;border:0;padding:0;margin-bottom:8px;cursor:pointer}.bk:hover{text-decoration:underline}
+.mh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+.mh h3{margin:2px 0;font-size:20px;font-weight:800;color:var(--navy);letter-spacing:-.3px}
+.mk{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.mx{font-size:16px;color:var(--text2);background:var(--bg);border:1px solid var(--border);border-radius:50%;width:34px;height:34px;cursor:pointer;flex:none}
+.mx:hover{color:#fff;background:var(--navy)}
+.ms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.ms div{background:var(--bg);border-radius:var(--r);padding:10px 12px}.ms b{display:block;font:600 18px var(--mono);color:var(--navy)}
+.ms span{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)}
+@media(max-width:560px){.ms{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.c8,.c4,.c6{grid-column:span 12}}
+@media(max-width:760px){.stages{grid-template-columns:minmax(0,1fr)}.arr{transform:rotate(90deg);height:20px}}
+@media(max-width:768px){.top{padding:10px 14px}.brand small{display:none}.hero{padding:26px 16px 30px}.hst div{flex:1 1 40%}.wrap{padding:16px 12px 36px}.pr{grid-template-columns:7.5em minmax(0,1fr) 3.2em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">D</div>
+  <a class="brand" href="index.html" style="text-decoration:none">Dal<b>OS</b> Analytics<small>Citrus · Quality</small></a>
+  <div class="sp"></div>
+  <a class="pill" href="citrus_quality.html" style="text-decoration:none">← Quality</a><span class="pill demo" id="syncPill" title="Read live from the DalOS inspection app">Live · inspection app</span>
+  <span class="pill" id="rng">Season 2026/27</span>
+</header>
+
+<section class="hero"><div class="hin">
+  <div class="crumb"><a href="index.html" style="color:inherit">Home</a> / <a href="citrus_hub.html" style="color:inherit">Citrus</a> / <a href="citrus_quality.html" style="color:inherit">Quality</a> / Export Inspection</div>
+  <h1 id="ttl">Export <span style="color:var(--orange)">Inspection</span></h1>
+  <p id="lede">Packed fruit checked before export: defect levels per inspection session, where they come from, and the decision for each container.</p>
+  <div class="hst" id="hst"></div>
+</div></section>
+
+<main class="wrap">
+  <section class="blk">
+  <div class="bar">
+    <div><label for="fPh">Packhouse</label><select id="fPh"></select></div>
+    <div><label for="fCat">Category</label><select id="fCat"></select></div>
+    <div><label for="fVr">Variety</label><select id="fVr"></select></div>
+    <div><label for="fFarm">Farm</label><select id="fFarm"></select></div>
+    <div><label for="fPk">Plot</label><select id="fPk"></select></div>
+    <div><label for="fCl">Client</label><select id="fCl"></select></div>
+    <div><label for="fDec">Decision</label><select id="fDec"></select></div>
+    <button type="button" class="rst" id="fReset">Reset</button>
+    <div class="drill"><span class="dl">Tip: click a day, defect, packhouse, dot or row to see the sessions behind it</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel c8">
+      <div class="ph"><div><h2>Defect level by day, by <span id="tT">packhouse</span></h2>
+      <div class="sub">Average total defect % per inspection session (each session counted equally)</div></div>
+      <div class="pc"><label for="vTrend">Show by</label><select id="vTrend"></select></div></div>
+      <div class="fig" id="trend"><svg role="img" aria-label="Daily defect trend"></svg></div>
+      <div class="leg" id="tleg"></div>
+    </div>
+    <div class="panel c4">
+      <div class="ph"><div><h2>Top defects</h2>
+      <div class="sub" id="pSub">Average % across all sessions, coloured by defect group</div></div>
+      <div class="pc pc2"><label for="vPdec" class="sr-only">Sessions</label><select id="vPdec"></select><label for="vPgrp" class="sr-only">Defect group</label><select id="vPgrp"></select></div></div>
+      <div id="pareto"></div>
+      <div class="leg" id="gleg"></div>
+    </div>
+
+    <div class="panel c6">
+      <div class="ph"><div><h2>Defect groups by <span id="gT">packhouse</span></h2>
+      <div class="sub">What makes up the total defect %</div></div>
+      <div class="pc"><label for="vGroups">Show by</label><select id="vGroups"></select></div></div>
+      <div id="groups" style="max-height:440px;overflow-y:auto"></div>
+    </div>
+    <div class="panel c6">
+      <div class="ph"><div><h2>Defect % and decision, by <span id="sT">packhouse</span></h2>
+      <div class="sub">One dot per inspection session · green accepted, red rejected</div></div>
+      <div class="pc"><label for="vStrip">Show by</label><select id="vStrip"></select></div></div>
+      <div class="fig" id="strip" style="min-height:220px"><svg role="img" aria-label="Defect percent by decision"></svg></div>
+      <div class="note" id="stripNote"></div>
+    </div>
+
+    <div class="panel c12">
+      <div class="ph"><div><h2>Defect profile by <span id="byT">variety</span></h2>
+      <div class="sub">Average % of each defect per session · darker orange = higher · follows the filters above</div></div>
+      <div class="pc"><label for="vHeat">Show by</label><select id="vHeat"></select></div></div>
+      <div class="scroll"><table class="hm" id="heat"></table></div>
+    </div>
+
+    <div class="panel c12">
+      <div class="ph"><div><h2>Scorecard by <span id="scT">plot</span></h2>
+      <div class="sub">Sorted by average defect % · each session counted equally</div></div>
+      <div class="pc"><label for="vScore">Show by</label><select id="vScore"></select></div></div>
+      <div class="pf" id="pfScore" role="group" aria-label="Scorecard filters"></div>
+      <div class="scroll"><table id="score"></table></div>
+    </div>
+
+    <div class="panel c12" id="trkP">
+      <div class="ph"><div><h2>Sessions</h2>
+      <div class="sub" id="trkSub">Every session behind the numbers above · click a session for its full defect breakdown</div></div>
+      <div class="pc"><label for="vTrk">Show</label><select id="vTrk"></select></div></div>
+      <div class="pf" id="pfTrk" role="group" aria-label="Session list filters"></div>
+      <div class="scroll" style="max-height:520px;overflow-y:auto"><table id="trk"></table></div>
+    </div>
+  </div>
+  </section>
+
+
+  <p class="note">Data comes live from the DalOS inspection app (citrus, KZ and Karma, from August 2026). One inspection session = one inspection ID (for example CT-2027-0026). A session's defect % is the average over its samples; sessions are then averaged equally, so a session with many samples doesn't outweigh a small one. A session's total matches the “avg total defect” saved in the app. When a session has samples from more than one farm or plot, farm and plot views use each source's own samples.</p>
+</main>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mdT"><div class="md" id="md"></div></div>
+
+<script>
+{
+const DK=[['blemish','Blemish','External'],['green','Green colour','External'],['sunburn','Sunburn','External'],['navel','Unhealed navel','External'],['liner_spl','Liner split','External'],['net_spl','Net split','External'],['mech_dmg','Mechanical damage','External'],['injuries_e','Injuries','External'],['softness','Softness','External'],['pest_burn','Pesticide burn','External'],['fading','Fading','External'],
+  ['thrips','Thrips','Insect'],['acarus','Acarus / mites','Insect'],['scale','Scale insect','Insect'],['mealy','Mealy bug','Insect'],['fruit_fly','Fruit fly','Insect'],
+  ['atrophy','Atrophy','Internal'],['size_var','Size variation','Internal'],
+  ['alternaria','Alternaria','Rot'],['black_rot','Black rot','Rot'],['brown_rot','Brown rot','Rot'],['penicillium','Penicillium','Rot'],
+  ['long_stem','Long stem','Harvest'],['stem_pull','Stem pull','Harvest'],['injuries_h','Injuries (harvest)','Harvest'],['oil_spots','Oil spots / bruising','Harvest']];
+const DEF=DK.map(x=>[x[1],x[2]]);
+const GC={External:'#142850',Insect:'#d97706',Internal:'#6d28d9',Rot:'#dc2626',Harvest:'#2563EB'};
+const PC={'Kafr El Zayat':'#142850','Karma':'#DC6428'};
+const MISSING=new Set();
+/* Live data: view v_export_inspection_sessions = one row per inspection session (inspections.id),
+   defect % per session already averaged over its samples. Follows the inspections RLS. */
+const SB='https://sfyjvgjwvtwkrnqrvqyc.supabase.co';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmeWp2Z2p3dnR3a3JucXJ2cXljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NzIxNjYsImV4cCI6MjA5MDQ0ODE2Nn0.FjA75XZsp0Kx5Xam_rrnYoAHX4JHKey6vEFCH_zlMuQ';
+const PHN={KZ:'Kafr El Zayat',Karma:'Karma'};
+const DECN={A:'Accepted',SA:'Special accept',R:'Rejected',SR:'Special reject'};
+/* Mixed sessions: each sample records its own farm and plot in the app. A session with samples from more
+   than one farm/plot is split into "parts", one per source, each with ONLY its own samples' defects.
+   Farm and plot views and filters use the parts (toF = one part per farm, toP = one per farm+plot);
+   everything else uses whole sessions, so overall totals count each session once. */
+const toF=rs=>rs.flatMap(r=>r.fparts||[r]);
+const toP=rs=>rs.flatMap(r=>r.pparts||[r]);
+const exD=(dim,rs)=>dim==='farm'?toF(rs):dim==='plot'||dim==='pk'?toP(rs):rs;
+const has=(v,x)=>Array.isArray(v)?v.includes(x):v===x;
+const vals=v=>Array.isArray(v)?v:[v];
+const any=(v,list)=>vals(v).some(x=>list.includes(x));
+let rows=[],SYNCED=null;
+async function loadRows(){
+  const cols='id,season,packhouse_id,date,decision,farm,plot,multi_farm,variety,category,client,country,class_name,container_number,samples,pallets,brix,defects,avg_total_defect,sources';
+  const H={apikey:ANON,Authorization:'Bearer '+ANON},out=[];
+  for(let off=0;;off+=1000){
+    const r=await fetch(SB+'/rest/v1/v_export_inspection_sessions?select='+cols+'&product_id=eq.citrus&packhouse_id=in.(KZ,Karma)&date=gte.2026-08-01&order=date.asc,id.asc&limit=1000&offset='+off,{headers:H});
+    if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));
+    const j=await r.json();out.push(...j);if(j.length<1000)break;
+  }
+  rows=out.map(x=>{const [y,m,dd]=x.date.split('-').map(Number),dv=x.defects||{},d=DK.map(k=>+dv[k[0]]||0);
+    const pl=String(x.plot||''),ix=pl.indexOf('-'),dc=String(x.decision||'A').toUpperCase();
+    return{id:x.id,ph:PHN[x.packhouse_id]||x.packhouse_id,date:String(dd).padStart(2,'0')+'/'+String(m).padStart(2,'0'),y,key:(m<6?m+12:m)*100+dd,
+      farm:x.farm||'—',cat:x.category||'—',vr:x.variety||'—',sec:ix>0?pl.slice(0,ix):'',plot:ix>0?pl.slice(ix+1):(pl||'—'),box:+x.samples||0,pal:+x.pallets||0,
+      cl:x.client||'(no client)',co:x.country||'—',cls:x.class_name||'—',ctr:x.container_number||'',brix:x.brix==null?null:+x.brix,multi:!!x.multi_farm,src:x.sources||null,season:x.season,
+      dec:dc.endsWith('R')?'R':'A',dn:DECN[dc]||dc,d,tot:d.reduce((a,b)=>a+b,0),saved:x.avg_total_defect==null?null:+x.avg_total_defect}});
+  rows.forEach((r,i)=>{r.i=i;r.pk=r.farm+'|'+(r.sec?r.sec+'-':'')+r.plot;
+    if(!r.src)return;
+    const part=(farm,plot,n,d)=>{const p=String(plot||''),ix=p.indexOf('-'),sec=ix>0?p.slice(0,ix):'',pt=ix>0?p.slice(ix+1):(p||'—');
+      return Object.assign({},r,{farm:farm||'—',sec,plot:pt,pk:(farm||'—')+'|'+(sec?sec+'-':'')+pt,box:n,d,tot:d.reduce((a,b)=>a+b,0),part:true,fparts:null,pparts:null})};
+    r.pparts=r.src.map(s=>part(s.farm,s.plot,+s.samples||0,DK.map(k=>+(s.defects||{})[k[0]]||0)));
+    const byF=new Map();for(const p of r.pparts){if(!byF.has(p.farm))byF.set(p.farm,[]);byF.get(p.farm).push(p)}
+    r.fparts=[...byF.values()].map(ps=>{if(ps.length===1)return ps[0];const n=ps.reduce((a,p)=>a+p.box,0);
+      const fp=part(ps[0].farm,ps.length>1?'':ps[0].sec+'-'+ps[0].plot,n,DK.map((k,j)=>ps.reduce((a,p)=>a+p.d[j]*p.box,0)/(n||1)));
+      fp.plot=ps.map(p=>pl(p)).join(' + ');fp.sec='';fp.pparts=ps;return fp});
+    r.srcLbl=r.pparts.map(p=>p.farm+' '+pl(p)+' ('+p.box+' sample'+(p.box===1?'':'s')+')');
+    for(const p of [...r.pparts,...r.fparts]){p.srcLbl=r.srcLbl;p.of=r}});
+}/* Filters (dropdowns). Drill-through never changes these: it opens a pop-up instead */
+const S={ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',cl:'All',dec:'All',by:'Variety'};
+const FK={ph:r=>r.ph,cat:r=>r.cat,vr:r=>r.vr,farm:r=>r.farm,pk:r=>r.pk,cl:r=>r.cl,dec:r=>r.dn};
+const pl=r=>(r.sec?r.sec+'-':'')+r.plot;
+/* What a row shows in Farm / Plot: a whole mixed session lists every source, a filtered part only its own */
+const srcsOf=r=>r.pparts||[r];
+const farmTxt=r=>[...new Set(srcsOf(r).map(p=>p.farm))].join(' + ');
+const plotTxt=r=>srcsOf(r).map(p=>pl(p)).join(' + ');
+const srcTxt=r=>{const s=srcsOf(r);return new Set(s.map(p=>p.farm)).size===1?s[0].farm+' '+plotTxt(r):s.map(p=>p.farm+' '+pl(p)).join(' + ')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=n=>n.toFixed(1);
+/* Export % = simple average over sessions: each inspection session counts equally (its own % is already the average of its samples) */
+const wavg=(rs,fn)=>rs.length?rs.reduce((s,r)=>s+fn(r),0)/rs.length:0;
+const MON=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dl=k=>{const m=Math.floor(k/100),d=k%100;return d+' '+MON[m>12?m-12:m]};
+
+const ALL={vr:'All varieties',ph:'All packhouses',cat:'All categories',farm:'All farms',pk:'All plots',cl:'All clients',dec:'All decisions'};
+const optHtml=(opts,cur,key)=>opts.map(o=>`<option value="${esc(o)}"${cur===o?' selected':''}>${esc(o==='All'?ALL[key]||'All':o)}</option>`).join('');
+function seg(id,key,opts){const el=document.getElementById(id);
+  el.innerHTML=optHtml(opts,S[key],key);el.onchange=()=>{S[key]=el.value;render()}}
+
+/* A row passes when it matches every filter except `skip` (used to build each dropdown from the other choices) */
+const match=(r,skip)=>Object.keys(FK).every(k=>k===skip||S[k]==='All'||has(FK[k](r),S[k]));
+/* level: plot parts when a plot is chosen (or listing plots), farm parts for farms, otherwise whole sessions */
+const cur=skip=>((S.pk!=='All'||skip==='pk')?toP(rows):(S.farm!=='All'||skip==='farm')?toF(rows):rows).filter(r=>match(r,skip));
+/* Linked dropdowns: each list shows only values that still have sessions under the other choices */
+function filters(){
+  for(let pass=0,changed=true;changed&&pass<6;pass++){changed=false;
+    for(const k of Object.keys(FK))if(S[k]!=='All'&&!cur(k).some(r=>has(FK[k](r),S[k]))){S[k]='All';changed=true}}
+  [['fPh','ph'],['fCat','cat'],['fVr','vr'],['fFarm','farm'],['fCl','cl'],['fDec','dec']].forEach(([id,k])=>seg(id,k,['All',...[...new Set(cur(k).flatMap(r=>vals(FK[k](r))))].sort()]));
+  /* Plot: grouped by farm, each plot labelled with its varieties */
+  const el=document.getElementById('fPk'),m=new Map();
+  for(const r of cur('pk')){if(!m.has(r.pk))m.set(r.pk,new Set());m.get(r.pk).add(r.vr)}
+  const farms=[...new Set([...m.keys()].map(k=>k.split('|')[0]))].sort();
+  el.innerHTML=`<option value="All">All plots</option>`+farms.map(f=>`<optgroup label="${esc(f)}">`+[...m.keys()].filter(k=>k.split('|')[0]===f).sort().map(k=>`<option value="${esc(k)}"${k===S.pk?' selected':''}>${esc(k.split('|')[1])} · ${esc([...m.get(k)].sort().join(', '))}</option>`).join('')+'</optgroup>').join('');
+  el.onchange=()=>{S.pk=el.value;render()};
+}
+document.getElementById('fReset').onclick=()=>{Object.keys(FK).forEach(k=>S[k]='All');render()};
+
+function hero(rs){
+  const box=rs.reduce((a,r)=>a+r.box,0),rej=rs.filter(r=>r.dec==='R'),rb=rej.reduce((a,r)=>a+r.box,0);
+  const ks=rs.map(r=>r.key);
+  document.getElementById('rng').textContent=rs.length?dl(Math.min(...ks))+' – '+dl(Math.max(...ks))+' '+Math.max(...rs.map(r=>r.y)):'No sessions';
+  const st=[[rs.length,'Inspection sessions'],[box.toLocaleString('en-GB'),'Samples checked'],[f1(wavg(rs,r=>r.tot))+'%','Avg total defect'],[rej.length+' of '+rs.length,'Rejected'],[new Set(rs.map(r=>r.cl)).size,'Clients']];
+  document.getElementById('hst').innerHTML=st.map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
+}
+
+/* Per-panel views: each panel has its own control in its top-right corner (Show by / decision / defect group).
+   They only change that panel; the filter bar still applies to everything. */
+const GD={ph:['Packhouse',r=>r.ph,k=>k],cat:['Category',r=>r.cat,k=>k],vr:['Variety',r=>r.vr,k=>k],farm:['Farm',r=>r.farm,k=>k],cl:['Client',r=>r.cl,k=>k],co:['Country',r=>r.co,k=>k],cls:['Class',r=>r.cls,k=>k],
+  plot:['Plot',r=>r.pk+'|'+r.vr,k=>{const p=k.split('|');return p[0]+' '+p[1]+' · '+p[2]}]};
+const grp=(rs,dim)=>{const m=new Map();for(const r of exD(dim,rs))for(const k of vals(GD[dim][1](r))){if(!m.has(k))m.set(k,[]);m.get(k).push(r)}return m};
+const PAL=['#142850','#DC6428','#2563EB','#16a34a','#6d28d9','#d97706','#0891b2','#be185d'];
+const colOf=(dim,keys)=>{const m={};keys.forEach((k,i)=>m[k]=dim==='ph'&&PC[k]?PC[k]:PAL[i%PAL.length]);return m};
+const plotMiss=k=>{const p=k.split('|'),s=(p[1]||'').split('-');return MISSING.has(p[0]+'|'+s[0]+'|'+s[1])};
+const DECF={All:()=>true,Accepted:r=>r.dec==='A',Rejected:r=>r.dec==='R'};
+const V={trend:'ph',pdec:'All',pgrp:'All',groups:'ph',strip:'ph',score:'plot',heat:'vr',trk:'All'};
+function pSel(id,key,opts){const el=document.getElementById(id);
+  el.innerHTML=opts.map(([v,l])=>`<option value="${v}"${V[key]===v?' selected':''}>${esc(l)}</option>`).join('');el.onchange=()=>{V[key]=el.value;render()}}
+const byOpts=ks=>ks.map(k=>[k,GD[k][0]]);
+const decOpts=[['All','All sessions'],['Accepted','Accepted only'],['Rejected','Rejected only']];
+pSel('vTrend','trend',byOpts(['ph','cat','vr','farm','cls']));
+pSel('vPdec','pdec',decOpts);
+pSel('vPgrp','pgrp',[['All','All groups'],...Object.keys(GC).map(g=>[g,g])]);
+pSel('vGroups','groups',byOpts(['ph','cat','vr','farm','plot','cl','co','cls']));
+pSel('vStrip','strip',byOpts(['ph','cat','vr','farm','cls']));
+pSel('vScore','score',byOpts(['plot','farm','vr','cl','co','cls','ph']));
+pSel('vHeat','heat',byOpts(['vr','plot','farm','cl','co','cls','ph','cat']));
+pSel('vTrk','trk',decOpts);
+const nm=dim=>GD[dim][0].toLowerCase();
+const setT=(id,t)=>{document.getElementById(id).textContent=t};
+
+const trendSvg=document.querySelector('#trend svg'),stripSvg=document.querySelector('#strip svg');
+function drawTrend(){const rs=cur(),W=trendSvg.clientWidth,H=trendSvg.clientHeight;setT('tT',nm(V.trend));if(!W)return;
+  const keys=[...new Set(rs.map(r=>r.key))].sort((a,b)=>a-b),gm=grp(rs,V.trend),gs=[...gm.keys()].sort(),C=colOf(V.trend,gs);
+  const ser=gs.map(p=>({p,pts:keys.map(k=>{const x=gm.get(p).filter(r=>r.key===k);return x.length?{k,v:wavg(x,r=>r.tot)}:null}).filter(Boolean)}));
+  const mx=Math.max(10,...ser.flatMap(s=>s.pts.map(q=>q.v))),top=Math.ceil(mx/10)*10;
+  const L=40,R=12,T=12,B=28,iw=W-L-R,ih=H-T-B,sm=W<520;
+  const X=k=>L+(keys.length<2?iw/2:keys.indexOf(k)/(keys.length-1)*iw),Y=v=>T+ih-v/top*ih;
+  let g='';for(let v=0;v<=top;v+=10)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e6f0"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-family="IBM Plex Mono" font-size="11" fill="#8a95b0">${v}%</text>`;
+  const step=Math.ceil(keys.length/(sm?4:8));keys.forEach((k,i)=>{if(i%step===0||i===keys.length-1)g+=`<text x="${X(k)}" y="${H-8}" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#8a95b0">${dl(k)}</text>`});
+  for(const s of ser){const c=C[s.p];g+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${s.pts.map(q=>X(q.k)+','+Y(q.v)).join(' ')}"/>`;
+    g+=s.pts.map(q=>`<circle cx="${X(q.k)}" cy="${Y(q.v)}" r="3.5" fill="#fff" stroke="${c}" stroke-width="2" pointer-events="none"></circle><circle class="clk" data-day="${q.k}" data-dg="${V.trend}" data-dv="${esc(s.p)}" cx="${X(q.k)}" cy="${Y(q.v)}" r="11" fill="transparent"><title>${esc(s.p)} · ${dl(q.k)}: ${f1(q.v)}% · click to see the sessions</title></circle>`).join('')}
+  trendSvg.innerHTML=keys.length?g:`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8a95b0">No sessions</text>`;
+  document.getElementById('tleg').innerHTML=gs.map(p=>`<span><i style="background:${C[p]}"></i>${esc(p)}</span>`).join('');
+}
+function drawStrip(){const rs=cur();setT('sT',nm(V.strip));
+  const gm=grp(rs,V.strip),lanes=[...gm.keys()].sort(),box=document.getElementById('strip'),want=Math.max(220,lanes.length*46+30)+'px';
+  if(box.style.minHeight!==want)box.style.minHeight=want;
+  const W=stripSvg.clientWidth,H=stripSvg.clientHeight;if(!W)return;
+  const L=110,R=14,top=Math.max(10,Math.ceil(Math.max(0,...rs.map(r=>r.tot))/10)*10),X=v=>L+v/top*(W-L-R),lh=(H-30)/Math.max(1,lanes.length);
+  let g='';for(let v=0;v<=top;v+=10)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="4" y2="${H-24}" stroke="#e2e6f0"/><text x="${X(v)}" y="${H-8}" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#8a95b0">${v}%</text>`;
+  lanes.forEach((p,i)=>{const cy=4+lh*i+lh/2,lb=p.length>15?p.slice(0,14)+'…':p;g+=`<text x="0" y="${cy+4}" font-size="12" font-weight="600" fill="#142850"><title>${esc(p)}</title>${esc(lb)}</text>`;
+    gm.get(p).forEach((r,j)=>{const jy=cy+((j*37)%21-10)*lh/60;g+=`<circle class="clk" data-i="${r.i}" cx="${X(r.tot)}" cy="${jy}" r="6" fill="${r.dec==='R'?'#dc2626':'#16a34a'}" fill-opacity=".75" stroke="#fff"><title>${r.date} · ${esc(srcTxt(r))} · ${f1(r.tot)}% · ${r.dn} · click for session detail</title></circle>`})});
+  stripSvg.innerHTML=lanes.length?g:`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8a95b0">No sessions</text>`;
+  const a=rs.filter(r=>r.dec==='A'),rj=rs.filter(r=>r.dec==='R');
+  document.getElementById('stripNote').textContent=rs.length?`Accepted sessions range up to ${f1(Math.max(0,...a.map(r=>r.tot)))}%${rj.length?'; rejected sessions start at '+f1(Math.min(...rj.map(r=>r.tot)))+'%':'; no rejected sessions in this selection'}.`:'';
+}
+
+function pareto(rs){const x=rs.filter(DECF[V.pdec]);
+  setT('pSub',(V.pdec==='All'?'Average % across all sessions':'Average % across '+V.pdec.toLowerCase()+' sessions')+(V.pgrp==='All'?', coloured by defect group':' · '+V.pgrp+' defects only'));
+  const v=DEF.map((d,i)=>({ix:i,n:d[0],g:d[1],v:wavg(x,r=>r.d[i])})).filter(o=>V.pgrp==='All'||o.g===V.pgrp).sort((a,b)=>b.v-a.v).slice(0,10),mx=Math.max(.1,v[0]?.v||0);
+  document.getElementById('pareto').innerHTML=x.length?v.map(o=>`<div class="pr clk" data-def="${o.ix}" title="Click to see the sessions with ${esc(o.n)}"><span class="n">${esc(o.n)}</span><span class="t"><i style="width:${o.v/mx*100}%;background:${GC[o.g]}"></i></span><span class="v">${f1(o.v)}%</span></div>`).join(''):'<p class="note">No sessions</p>';
+  document.getElementById('gleg').innerHTML=Object.entries(GC).map(([k,c])=>`<span><i style="background:${c}"></i>${k}</span>`).join('');
+}
+function groups(rs){const G=Object.keys(GC),gm=grp(rs,V.groups),disp=GD[V.groups][2];setT('gT',nm(V.groups));
+  const L=[...gm.entries()].map(([k,x])=>{const gv=G.map(g=>({g,v:wavg(x,r=>DEF.reduce((s,d,i)=>s+(d[1]===g?r.d[i]:0),0))}));return{k,x,gv,t:gv.reduce((a,b)=>a+b.v,0)}}).sort((a,b)=>b.t-a.t);
+  document.getElementById('groups').innerHTML=L.map(o=>{const t=o.t||1;
+    return`<div class="sr clk" data-dg="${V.groups}" data-dv="${esc(o.k)}" title="Click to see these sessions"><div class="h">${esc(disp(o.k))}<span>${f1(o.t)}% total · ${o.x.length} session${o.x.length===1?'':'s'}</span></div><div class="stk">${o.gv.map(q=>`<i style="width:${q.v/t*100}%;background:${GC[q.g]}" title="${q.g}: ${f1(q.v)}%"></i>`).join('')}</div>
+    <div class="leg">${o.gv.filter(q=>q.v>0).map(q=>`<span><i style="background:${GC[q.g]}"></i>${q.g} ${f1(q.v)}%</span>`).join('')}</div></div>`}).join('')||'<p class="note">No sessions</p>';
+}
+function score(rs){const dim=V.score,gm=grp(rs,dim),disp=GD[dim][2];setT('scT',nm(dim));
+  const L=[...gm.entries()].map(([k,x])=>{const a=wavg(x,r=>r.tot),tops=DEF.map((d,i)=>({n:d[0],v:wavg(x,r=>r.d[i])})).sort((p,q)=>q.v-p.v);
+    return{k,ph:[...new Set(x.map(r=>r.ph))].join(', '),vr:[...new Set(x.map(r=>r.vr))].sort().join(', '),n:x.length,box:x.reduce((s,r)=>s+r.box,0),a,top:tops[0],rej:x.filter(r=>r.dec==='R').length,miss:dim==='plot'&&plotMiss(k)}}).sort((p,q)=>q.a-p.a);
+  const mx=Math.max(1,...L.map(x=>x.a)),showVr=dim==='farm'||dim==='ph',showPh=dim!=='ph';
+  document.getElementById('score').innerHTML=`<thead><tr><th>${GD[dim][0]}</th>${showVr?'<th>Varieties</th>':''}${showPh?'<th>Packhouse</th>':''}<th class="m">Sessions</th><th class="m">Samples</th><th class="m">Avg defect</th><th>Top defect</th><th class="m">Rejected</th></tr></thead><tbody>`+
+  (L.map(x=>`<tr class="clk" data-dg="${dim}" data-dv="${esc(x.k)}" title="Click to see these sessions"><td><b>${esc(disp(x.k))}</b> ${x.miss?'<span class="chip warn">not in Land Cloud</span>':''}</td>${showVr?`<td>${esc(x.vr)}</td>`:''}${showPh?`<td>${esc(x.ph)}</td>`:''}<td class="m">${x.n}</td><td class="m">${x.box.toLocaleString('en-GB')}</td><td class="m">${f1(x.a)}%<span class="mb"><i style="width:${x.a/mx*100}%"></i></span></td><td>${esc(x.top.n)} <span style="color:var(--text3);font-family:var(--mono);font-size:12px">${f1(x.top.v)}%</span></td><td class="m">${x.rej?`<span class="chip bad">${x.rej} of ${x.n}</span>`:'<span class="chip ok">0</span>'}</td></tr>`).join('')||'<tr><td colspan="8" class="note">No sessions</td></tr>')+'</tbody>';
+}
+
+const SH=['Blemish','Green','Sunburn','Navel','Liner split','Net split','Mech. damage','Injuries','Softness','Pesticide','Fading','Thrips','Mites','Scale','Mealy bug','Fruit fly','Atrophy','Size var.','Alternaria','Black rot','Brown rot','Penicil­lium','Long stem','Stem pull','Injuries harvest','Oil spots'];
+function heat(rs){const dim=V.heat,gm=grp(rs,dim),disp=GD[dim][2];setT('byT',nm(dim));
+  const avg=DEF.map((d,i)=>wavg(rs,r=>r.d[i])),cols=avg.map((v,i)=>({i,v})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v).map(c=>c.i);
+  const L=[...gm.entries()].map(([k,x])=>({k,x,v:DEF.map((d,i)=>wavg(x,r=>r.d[i])),t:wavg(x,r=>r.tot)})).sort((a,b)=>b.t-a.t);
+  const mx=Math.max(.1,...L.flatMap(o=>cols.map(i=>o.v[i])));
+  const cell=(v,i)=>{if(v<.005)return`<td class="z" data-def="${i}">·</td>`;const a=Math.sqrt(v/mx)*.92;return`<td data-def="${i}" style="background:rgba(220,100,40,${a.toFixed(2)});color:${a>.55?'#fff':'#0e1f3d'}">${v<10?v.toFixed(1):Math.round(v)}</td>`};
+  const lab=o=>{const extra=dim==='vr'?o.x[0].cat+' · ':dim==='farm'||dim==='ph'?[...new Set(o.x.map(r=>r.vr))].sort().join(', ')+' · ':'';
+    return`${esc(disp(o.k))}${dim==='plot'&&plotMiss(o.k)?' <span class="chip warn">not in Land Cloud</span>':''}<small>${esc(extra)}${o.x.length} sessions</small>`};
+  document.getElementById('heat').innerHTML=L.length?`<thead><tr><th class="l">${GD[dim][0]}</th>${cols.map(i=>`<th>${SH[i]}</th>`).join('')}<th>Total</th></tr></thead><tbody>`+
+    L.map(o=>`<tr class="clk" data-dg="${dim}" data-dv="${esc(o.k)}" title="Click a row to see its sessions, or a cell to see them sorted by that defect"><td class="l">${lab(o)}</td>${cols.map(i=>cell(o.v[i],i)).join('')}<td style="background:#142850;color:#fff;font-weight:600">${f1(o.t)}</td></tr>`).join('')+'</tbody>':'<tr><td>No sessions</td></tr>';
+}
+
+/* Panel filters: the Scorecard and the Sessions list each have their own filter row, applied on top of
+   the page filters and only to that panel. Lists are linked inside the panel, like the page filters. */
+const PFD={ph:['All packhouses',r=>r.ph],farm:['All farms',r=>r.farm],vr:['All varieties',r=>r.vr],cl:['All clients',r=>r.cl],cls:['All classes',r=>r.cls]};
+const PF={score:{ph:'All',farm:'All',vr:'All',cl:'All',cls:'All'},trk:{ph:'All',farm:'All',vr:'All',cl:'All',cls:'All',q:''}};
+const pfHit=(p,skip)=>r=>Object.keys(PFD).every(k=>k===skip||PF[p][k]==='All'||has(PFD[k][1](r),PF[p][k]));
+const pfQ=p=>r=>{const q=(PF[p].q||'').trim().toLowerCase();return !q||[r.id,farmTxt(r),plotTxt(r),...((r.of||r).pparts||[]).map(p=>p.farm+' '+pl(p)),r.vr,r.cl,r.co,r.ctr].join(' ').toLowerCase().includes(q)};
+const pfOk=p=>r=>pfHit(p)(r)&&pfQ(p)(r);
+const pfRows=(p,rs)=>(PF[p].farm!=='All'?toF(rs):rs).filter(pfOk(p));
+function pfBar(p,id,rs0){const el=document.getElementById(id),f=PF[p],rs=toF(rs0);
+  for(let pass=0,ch=true;ch&&pass<5;pass++){ch=false;for(const k of Object.keys(PFD))if(f[k]!=='All'&&!rs.filter(pfHit(p,k)).some(r=>has(PFD[k][1](r),f[k]))){f[k]='All';ch=true}}
+  let h=Object.keys(PFD).map(k=>{const o=[...new Set(rs.filter(pfHit(p,k)).flatMap(r=>vals(PFD[k][1](r))))].sort();if(o.length<2&&f[k]==='All')return'';
+    return`<select data-pf="${p}" data-k="${k}" aria-label="${PFD[k][0].replace('All ','')}"${f[k]!=='All'?' class="on"':''}><option value="All">${PFD[k][0]}</option>${o.map(v=>`<option value="${esc(v)}"${v===f[k]?' selected':''}>${esc(v)}</option>`).join('')}</select>`}).join('');
+  if('q' in f)h+=`<input type="search" data-pf="${p}" data-k="q" placeholder="Search ID, farm, plot, client, container…" value="${esc(f.q)}" aria-label="Search sessions">`;
+  if(Object.keys(PFD).some(k=>f[k]!=='All')||f.q)h+=`<button type="button" class="pfx" data-pf="${p}" data-k="clear">Clear</button>`;
+  el.innerHTML=h;
+}
+const pfMain=document.querySelector('main');
+pfMain.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.pf||t.dataset.k==='q')return;PF[t.dataset.pf][t.dataset.k]=t.value;render()});
+pfMain.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.k!=='q')return;PF[t.dataset.pf].q=t.value;
+  trucks(pfRows('trk',cur()))});
+pfMain.addEventListener('click',e=>{const t=e.target.closest('.pfx');if(!t)return;const p=t.dataset.pf;Object.keys(PFD).forEach(k=>PF[p][k]='All');if('q' in PF[p])PF[p].q='';render()});
+/* Truck table, shared by the page list and the drill pop-up. `d` = defect index to show and sort by */
+const topDef=r=>{let b=0;r.d.forEach((v,i)=>{if(v>r.d[b])b=i});return r.d[b]>0?DEF[b][0]+' '+f1(r.d[b])+'%':'–'};
+/* Mixed-session tag: names the other source(s). On a part row the numbers are that source's own samples */
+function srcTag(r){if(!r.srcLbl)return'';const me=r.part?(r.pparts||[r]).map(p=>p.pk):[r.pk],o=(r.of||r).pparts.filter(p=>!me.includes(p.pk));
+  if(!o.length)return'';const f0=o[0],lab=f0.farm===r.farm?pl(f0):f0.farm;
+  return` <span class="chip warn" title="Mixed session: ${esc(r.srcLbl.join(', '))}.${r.part?' This row shows only these samples.':' Farm and plot views split it by each sample&#39;s own farm and plot.'}">+ ${esc(lab)}${o.length>1?' +'+(o.length-1):''}</span>`}
+/* Sources of a mixed session for its drop-down. On a filtered row (a part) only that farm/plot is listed */
+function subRow(r,d){const src=r.part?(r.pparts||[r]):r.pparts;
+  return`<tr class="sub" hidden><td colspan="13"><table class="subt"><thead><tr><th>Farm</th><th>Plot</th><th class="m">Samples</th>${d!=null?`<th class="m">${esc(DEF[d][0])}</th>`:''}<th class="m">Total defect</th><th>Top defect</th></tr></thead><tbody>${src.map(p=>`<tr><td><b>${esc(p.farm)}</b></td><td class="m" style="text-align:left">${esc(pl(p))}</td><td class="m">${p.box}</td>${d!=null?`<td class="m">${f1(p.d[d])}%</td>`:''}<td class="m">${f1(p.tot)}%</td><td>${esc(topDef(p))}</td></tr>`).join('')}</tbody></table>${r.part?`<div class="note" style="margin:6px 0 0">Showing only the filtered ${src.length>1?'plots':'source'}. Clear the farm/plot filter to see every source of this inspection.</div>`:''}</td></tr>`}
+/* open/close a drop-down without opening the pop-up */
+function toggleSub(b){const tr=b.closest('tr'),sub=tr.nextElementSibling,open=b.getAttribute('aria-expanded')!=='true';
+  b.setAttribute('aria-expanded',open);b.textContent=open?'▾':'▸';if(sub&&sub.classList.contains('sub'))sub.hidden=!open}
+function truckTable(L,d){
+  return`<thead><tr><th>Date</th><th>Inspection</th><th>Packhouse</th><th>Farm</th><th>Plot</th><th>Variety</th><th>Client</th><th class="m">Samples</th>${d!=null?`<th class="m" style="color:var(--orange)">${esc(DEF[d][0])}</th>`:''}<th class="m">Total defect</th><th>Top defect</th><th>Decision</th></tr></thead><tbody>`+
+   (L.map(r=>`<tr class="clk" data-i="${r.i}"><td class="m" style="text-align:left">${r.srcLbl?`<button type="button" class="exp" aria-expanded="false" aria-label="Show the farms and plots in ${esc(r.id)}" title="Show the farms and plots in this inspection">▸</button>`:'<span class="xsp"></span>'}${dl(r.key)}</td><td class="m" style="text-align:left">${esc(r.id)}</td><td>${esc(r.ph)}</td><td><b>${esc(farmTxt(r))}</b>${r.part?srcTag(r):''}</td><td class="m" style="text-align:left">${esc(plotTxt(r))}</td><td>${esc(r.vr)}</td><td>${esc(r.cl)}</td><td class="m">${r.box}</td>${d!=null?`<td class="m" style="color:var(--orange);font-weight:600">${f1(r.d[d])}%</td>`:''}<td class="m">${f1(r.tot)}%</td><td>${esc(topDef(r))}</td><td><span class="chip ${r.dec==='R'?'bad':'ok'}">${esc(r.dn)}</span></td></tr>${r.srcLbl?subRow(r,d):''}`).join('')||'<tr><td colspan="12" class="note">No sessions</td></tr>')+'</tbody>';
+}/* Truck list on the page: follows the filters and its own decision control, newest first */
+function trucks(rs){const L=rs.filter(DECF[V.trk]).sort((a,b)=>b.key-a.key||b.tot-a.tot);
+  document.getElementById('trkSub').textContent=`${L.length} session${L.length===1?'':'s'} · newest first · click a session for its full defect breakdown`;
+  document.getElementById('trk').innerHTML=truckTable(L);
+}
+
+/* Drill-through pop-up (same pattern as the Labor Budget drill). It never changes the page filters.
+   Each level is a frame on STACK: a list of sessions (with its own in-pop filters + a breakdown that drills
+   one level deeper) or one session's detail. Back pops a frame. In-pop filter options come from the drilled
+   set before filtering, and a filter group only shows when it has more than one choice. */
+const ov=document.getElementById('ov'),md=document.getElementById('md');let lastFocus=null,STACK=[];
+const MFK={ph:['Packhouse',r=>r.ph],farm:['Farm',r=>r.farm],vr:['Variety',r=>r.vr],cl:['Client',r=>r.cl],dec:['Decision',r=>r.dn]};
+const BDK={pk:['Plot',r=>r.pk,k=>k.replace('|',' ')],farm:['Farm',r=>r.farm,k=>k],cl:['Client',r=>r.cl,k=>k],co:['Country',r=>r.co,k=>k],cls:['Class',r=>r.cls,k=>k],vr:['Variety',r=>r.vr,k=>k],day:['Day',r=>String(r.key),k=>dl(+k)],ph:['Packhouse',r=>r.ph,k=>k],dec:['Decision',r=>r.dn,k=>k]};
+function newFrame(kicker,title,list,d){return{kicker,title,list,d:d==null?null:d,mf:{ph:[],farm:[],vr:[],cl:[],dec:[],pk:'All'},by:null}}
+function head(kicker,title,sub){
+  return`<div class="mh"><div>${STACK.length>1?'<button type="button" class="bk" data-act="back">← Back</button>':''}<div class="mk">${kicker}</div><h3 id="mdT">${title}</h3>${sub?`<div class="mk" style="text-transform:none;letter-spacing:0">${sub}</div>`:''}</div><button type="button" class="mx" data-act="close" aria-label="Close">✕</button></div>`}
+function show(wide){
+  if(!ov.classList.contains('open')){lastFocus=document.activeElement;ov.classList.add('open')}
+  md.classList.toggle('wide',wide);md.scrollTop=0;const x=md.querySelector('[data-act=close]');if(x)x.focus();
+}
+/* Open a new drill. From the page it starts a fresh stack; from inside the pop-up it goes one level deeper */
+function openDrill(kicker,title,list,d,deeper){if(!deeper||!ov.classList.contains('open'))STACK=[];STACK.push(newFrame(kicker,title,list,d));renderPop()}
+function openTruck(i,deeper){if(!deeper||!ov.classList.contains('open'))STACK=[];STACK.push({truck:i});renderPop()}
+/* same levels as the page: plot parts when a plot is chosen, farm parts when a farm is chosen */
+const lev=(f,k)=>(f.mf.pk!=='All'||k==='pk')?toP(f.list):(f.mf.farm.length||k==='farm')?toF(f.list):f.list;
+function frameRows(f){
+  return lev(f).filter(r=>Object.keys(MFK).every(k=>!f.mf[k].length||any(MFK[k][1](r),f.mf[k]))&&(f.mf.pk==='All'||r.pk===f.mf.pk));
+}
+function renderPop(){const f=STACK[STACK.length-1];if(!f){closePop();return}
+  if(f.truck!==undefined){renderTruck(f.truck,f);return}
+  const d=f.d,val=r=>d!=null?r.d[d]:r.tot,mLbl=d!=null?'Avg '+esc(DEF[d][0]):'Avg total defect';
+  /* in-pop filters: options from the drilled set; drop choices no longer present */
+  f.opts={};
+  for(const k of Object.keys(MFK)){f.opts[k]=[...new Set(exD(k,f.list).flatMap(r=>vals(MFK[k][1](r))))].sort();f.mf[k]=f.mf[k].filter(v=>f.opts[k].includes(v))}
+  const pks=[...new Set(toP(f.list).map(r=>r.pk))].sort();if(!pks.includes(f.mf.pk))f.mf.pk='All';
+  const chip=(on,label,act)=>`<button type="button" class="mc${on?' on':''}" data-act="${act}">${esc(label)}</button>`;
+  /* dropdowns, linked: each list shows only values left under the other pop-up choices */
+  const others=(k,r)=>Object.keys(MFK).every(o=>o===k||!f.mf[o].length||any(MFK[o][1](r),f.mf[o]))&&(f.mf.pk==='All'||r.pk===f.mf.pk);
+  const groups=Object.keys(MFK).filter(k=>f.opts[k].length>1).map(k=>{const o=[...new Set(lev(f,k).filter(r=>others(k,r)).flatMap(r=>vals(MFK[k][1](r))))].sort();
+    return`<div class="mg"><span class="ml">${MFK[k][0]}</span><select class="msel${f.mf[k].length?' on':''}" data-act="mf:${k}" aria-label="${MFK[k][0]}"><option value="">All</option>${o.map(v=>`<option value="${esc(v)}"${f.mf[k][0]===v?' selected':''}>${esc(v)}</option>`).join('')}</select></div>`}).join('');
+  const plotSel=pks.length>1?`<div class="mg"><span class="ml">Plot</span><select class="msel" data-act="pk"><option value="All">All plots</option>${pks.map(k=>`<option value="${esc(k)}"${k===f.mf.pk?' selected':''}>${esc(k.replace('|',' '))}</option>`).join('')}</select></div>`:'';
+  const active=Object.keys(MFK).some(k=>f.mf[k].length)||f.mf.pk!=='All';
+  const bar=(groups||plotSel)?`<div class="mf">${groups}${plotSel}${active?'<button type="button" class="mrs" data-act="clear">Clear pop-up filters</button>':''}</div>`:'';
+  const L=frameRows(f).sort((a,b)=>d!=null?b.d[d]-a.d[d]:b.key-a.key||b.tot-a.tot);
+  const rej=L.filter(r=>r.dec==='R').length,box=L.reduce((s,r)=>s+r.box,0);
+  /* breakdown: any dimension with 2+ values in the filtered rows; click a row to drill one level deeper */
+  const dims=Object.keys(BDK).filter(k=>new Set(exD(k,L).flatMap(r=>vals(BDK[k][1](r)))).size>1);
+  if(!dims.includes(f.by))f.by=dims[0]||null;
+  let bdHtml='';
+  if(f.by){const[lbl,kf,disp]=BDK[f.by],m=new Map();for(const r of exD(f.by,L))for(const k of vals(kf(r))){if(!m.has(k))m.set(k,[]);m.get(k).push(r)}
+    f.bk=[...m.entries()].map(([k,x])=>({k,x,v:wavg(x,val),rj:x.filter(r=>r.dec==='R').length})).sort((a,b)=>f.by==='day'?+a.k-+b.k:b.v-a.v);
+    const mx=Math.max(.1,...f.bk.map(o=>o.v));
+    bdHtml=`<div class="mcard"><div class="ph"><div><h2>Breakdown</h2><div class="sub">${mLbl} by ${lbl.toLowerCase()} · click a row to drill one level deeper</div></div>
+      <select class="msel" data-act="by" aria-label="Breakdown by">${Object.keys(BDK).map(k=>`<option value="${k}"${k===f.by?' selected':''}${dims.includes(k)?'':' disabled'}>By ${BDK[k][0].toLowerCase()}</option>`).join('')}</select></div>
+      <div class="scroll"><table><thead><tr><th>${lbl}</th><th class="m">Sessions</th><th class="m">${mLbl}</th><th class="m">Rejected</th></tr></thead><tbody>${f.bk.map((o,j)=>`<tr class="clk" data-act="bk:${j}"><td><b>${esc(disp(o.k))}</b></td><td class="m">${o.x.length}</td><td class="m">${f1(o.v)}%<span class="mb"><i style="width:${o.v/mx*100}%"></i></span></td><td class="m">${o.rj?`<span class="chip bad">${o.rj} of ${o.x.length}</span>`:'<span class="chip ok">0</span>'}</td></tr>`).join('')}</tbody></table></div></div>`}
+  md.innerHTML=head(esc(f.kicker),esc(f.title),'Within the page filters'+(d!=null?' · sorted by '+esc(DEF[d][0]):' · newest first')+' · click a session for its full breakdown')+bar+
+   (L.length?`<div class="ms"><div><b>${L.length}</b><span>Sessions</span></div><div><b>${box.toLocaleString('en-GB')}</b><span>Samples</span></div><div><b>${f1(wavg(L,val))}%</b><span>${mLbl}</span></div><div><b>${rej} of ${L.length}</b><span>Rejected</span></div></div>
+   ${bdHtml}<div class="mcard"><h2>Sessions</h2><div class="scroll"><table>${truckTable(L,d)}</table></div></div>`
+   :'<p class="note" style="text-align:center;padding:30px 0">No sessions match these pop-up filters. Adjust the filters above.</p>');
+  show(true);
+}
+/* Session detail. A mixed session gets a Farm filter: pick a farm (or one of its plots) to see the defects
+   of that source's own samples only. Decision and Brix always belong to the whole inspection. */
+function renderTruck(i,f){const r=rows[i];
+  const opts=r.pparts?r.fparts.flatMap(fp=>fp.pparts&&fp.pparts.length>1?[{x:fp,l:fp.farm+' · all plots'},...fp.pparts.map(p=>({x:p,l:fp.farm+' '+pl(p)}))]:[{x:fp,l:fp.farm+' '+pl(fp)}]):[];
+  const sel=f&&f.src!=null&&opts[f.src]?opts[f.src]:null,x0=sel?sel.x:r;
+  const srcBar=opts.length?`<div class="mf"><div class="mg"><span class="ml">Farm</span><select class="msel${sel?' on':''}" data-act="src" aria-label="Show defects for"><option value="">All farms · whole inspection</option>${opts.map((o,j)=>`<option value="${j}"${sel===o?' selected':''}>${esc(o.l)} · ${o.x.box} sample${o.x.box===1?'':'s'}</option>`).join('')}</select></div>${sel?'<button type="button" class="mrs" data-act="srcAll">Show whole inspection</button>':''}</div>${sel?`<p class="note" style="margin:-6px 0 12px">Defects below are from ${esc(sel.l)}'s ${x0.box} samples only. Decision and Brix are for the whole inspection.</p>`:''}`:'';
+  const ds=DEF.map((x,k)=>({n:x[0],g:x[1],v:x0.d[k]})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),mx=Math.max(.1,...ds.map(x=>x.v));
+  const gs=Object.keys(GC).map(g=>({g,v:ds.filter(x=>x.g===g).reduce((s,x)=>s+x.v,0)})).filter(x=>x.v>0);
+  md.innerHTML=head(`Inspection ${esc(r.id)} · ${esc(r.ph)} · ${dl(r.key)} ${r.y}`,(r.pparts?r.pparts.map(p=>`${esc(p.farm)} ${esc(pl(p))}`).join(' <span style="color:var(--orange)">+</span> '):`${esc(r.farm)} ${esc(pl(r))}`)+(r.pparts?' <span class="chip warn">mixed</span>':''),`${esc(r.cat)} · ${esc(r.vr)} · ${esc(r.cls)} · ${esc(r.cl)}${r.co!=='—'?' ('+esc(r.co)+')':''}${r.ctr?' · container '+esc(r.ctr):''}`)+srcBar+
+   `<div class="ms"><div><b>${sel?x0.box+' of '+r.box:r.box+' · '+r.pal}</b><span>${sel?'Samples':'Samples · pallets'}</span></div><div><b>${f1(x0.tot)}%</b><span>Total defect${sel?' · '+esc(x0.farm):''}</span></div><div><b><span class="chip ${r.dec==='R'?'bad':'ok'}" style="font-size:12px">${esc(r.dn)}</span></b><span>Decision</span></div><div><b>${r.brix==null?'–':r.brix.toFixed(1)}</b><span>Avg Brix</span></div></div>
+   <div class="stk" style="margin:4px 0 6px">${gs.map(o=>`<i style="width:${o.v/(x0.tot||1)*100}%;background:${GC[o.g]}" title="${o.g}: ${f1(o.v)}%"></i>`).join('')}</div>
+   <div class="leg" style="margin-bottom:14px">${gs.map(o=>`<span><i style="background:${GC[o.g]}"></i>${o.g} ${f1(o.v)}%</span>`).join('')}</div>
+   ${ds.map(x=>`<div class="pr"><span class="n">${esc(x.n)}</span><span class="t"><i style="width:${x.v/mx*100}%;background:${GC[x.g]}"></i></span><span class="v">${x.v<10?x.v.toFixed(2).replace(/0$/,''):f1(x.v)}%</span></div>`).join('')||'<p class="note">No defects recorded</p>'}
+   ${r.pparts?`<div class="mcard" style="margin-top:16px"><h2>Split by source</h2><div class="sub" style="margin-bottom:8px">Each sample records its own farm and plot. Farm and plot views use these figures.</div><div class="scroll"><table><thead><tr><th>Farm</th><th>Plot</th><th class="m">Samples</th><th class="m">Total defect</th><th>Top defect</th></tr></thead><tbody>${r.pparts.map(p=>`<tr><td><b>${esc(p.farm)}</b></td><td class="m" style="text-align:left">${esc(pl(p))}</td><td class="m">${p.box}</td><td class="m">${f1(p.tot)}%</td><td>${esc(topDef(p))}</td></tr>`).join('')}</tbody></table></div></div>`:''}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">${(r.pparts||[r]).map((p,j)=>`<button type="button" class="rst" style="margin:0" data-act="plot:${i}:${j}">All sessions from ${r.pparts?esc(p.farm+' '+pl(p)):'this plot'}</button>`).join('')}</div>`;
+  show(false);
+}
+/* One handler for everything inside the pop-up */
+md.addEventListener('click',e=>{const xb=e.target.closest('.exp');if(xb){toggleSub(xb);return}
+  if(e.target.closest('tr.sub'))return;
+  const t=e.target.closest('[data-act],tr[data-i]');if(!t)return;
+  if(t.matches('tr[data-i]')){openTruck(+t.dataset.i,true);return}
+  const a=t.dataset.act,f=STACK[STACK.length-1];if(a==='pk'||a==='by'||a==='src'||a.startsWith('mf:'))return;
+  if(a==='srcAll'){f.src=null;renderPop();return}
+  if(a==='close'){closePop();return}
+  if(a==='back'){STACK.pop();renderPop();return}
+  if(a==='clear'){f.mf={ph:[],farm:[],vr:[],cl:[],dec:[],pk:'All'};renderPop();return}
+  if(a.startsWith('chip:')){const[,k,j]=a.split(':');if(j===''){f.mf[k]=[]}else{const v=f.opts[k][+j],s=f.mf[k];s.includes(v)?s.splice(s.indexOf(v),1):s.push(v)}renderPop();return}
+  if(a.startsWith('bk:')){const o=f.bk[+a.slice(3)],lbl=BDK[f.by][0],disp=BDK[f.by][2];openDrill(f.title+' › '+lbl,disp(o.k),o.x,f.d,true);return}
+  if(a.startsWith('plot:')){const[,ix,j]=a.split(':'),r0=rows[+ix],r=r0.pparts?r0.pparts[+j||0]:r0;openDrill('Plot',`${r.farm} ${pl(r)} · ${r.vr}`,cur('pk').filter(x=>x.pk===r.pk&&x.vr===r.vr),null,true)}
+});
+md.addEventListener('change',e=>{const t=e.target,f=STACK[STACK.length-1];if(!f||!t.dataset)return;
+  if(t.dataset.act==='pk'){f.mf.pk=t.value;renderPop()}
+  if(t.dataset.act==='by'){f.by=t.value;renderPop()}
+  if(t.dataset.act==='src'){f.src=t.value===''?null:+t.value;renderPop();return}
+  if(t.dataset.act.startsWith('mf:')){f.mf[t.dataset.act.slice(3)]=t.value?[t.value]:[];renderPop()}
+});
+function closePop(){ov.classList.remove('open');STACK=[];if(lastFocus)lastFocus.focus()}
+ov.onclick=e=>{if(e.target===ov)closePop()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('open'))closePop()});
+
+/* One click handler for every chart: each opens the pop-up, none touches the filters.
+   data-dg / data-dv = the dimension and value a bar, line point or row stands for. */
+document.querySelector('main').addEventListener('click',e=>{
+  const xb=e.target.closest('.exp');if(xb){toggleSub(xb);return}
+  if(e.target.closest('tr.sub'))return;
+  const t=e.target.closest('[data-day],[data-def],[data-dg],[data-i]');if(!t||t.closest('.bar'))return;
+  const ds=t.dataset,rs=t.closest('#score')?pfRows('score',cur()):cur(),inG=(dim,v)=>r=>has(GD[dim][1](r),v);
+  if(ds.i!==undefined){openTruck(+ds.i);return}
+  if(ds.day!==undefined){const k=+ds.day;{const dr=exD(ds.dg,rs).filter(r=>r.key===k&&inG(ds.dg,ds.dv)(r));openDrill('Day · '+GD[ds.dg][2](ds.dv),dl(k)+' '+(dr[0]?dr[0].y:''),dr);}return}
+  if(ds.def!==undefined){const i=+ds.def,row=t.closest('[data-dg]');
+    if(row)openDrill(GD[row.dataset.dg][0]+' · '+DEF[i][0],GD[row.dataset.dg][2](row.dataset.dv),exD(row.dataset.dg,rs).filter(inG(row.dataset.dg,row.dataset.dv)),i);
+    else{const dec=t.closest('#pareto')?V.pdec:'All';openDrill('Defect'+(dec!=='All'?' · '+dec.toLowerCase()+' sessions':''),DEF[i][0]+' — sessions where it was found',rs.filter(DECF[dec]).filter(r=>r.d[i]>0),i)}
+    return}
+  if(ds.dg!==undefined)openDrill(GD[ds.dg][0],GD[ds.dg][2](ds.dv),exD(ds.dg,rs).filter(inG(ds.dg,ds.dv)));
+});
+
+function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);
+  pfBar('score','pfScore',rs);score(pfRows('score',rs));heat(rs);
+  pfBar('trk','pfTrk',rs);trucks(pfRows('trk',rs));drawTrend();drawStrip()}
+(async()=>{
+  const hst=document.getElementById('hst');hst.innerHTML='<div><b>…</b><span>Loading inspection sessions</span></div>';
+  try{await loadRows()}catch(e){hst.innerHTML='<div><b>!</b><span>Could not load data: '+esc(e.message)+'</span></div>';return}
+  const sy=document.getElementById('syncPill');
+  if(sy&&SYNCED&&false)sy.textContent='Synced '+new Date(SYNCED).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  render();
+  new ResizeObserver(drawTrend).observe(trendSvg);
+  new ResizeObserver(drawStrip).observe(stripSvg);
+})();
+}
+</script>
+<script src="switcher.js" defer></script>
+<script src="rail.js" defer></script>
+</body>
+</html>

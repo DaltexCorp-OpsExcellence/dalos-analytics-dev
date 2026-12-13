@@ -32,6 +32,8 @@
       if(wsRole.toLowerCase()==='admin'){
         var dra=document.getElementById('dc-raw');
         if(dra){dra.classList.remove('locked');dra.setAttribute('href','citrus_raw_inspection.html');}
+        var dea=document.getElementById('dc-export');
+        if(dea){dea.classList.remove('locked');dea.setAttribute('href','citrus_export_inspection.html');}
         return;
       }
 
@@ -54,9 +56,10 @@
         }
       }
 
-      // Raw Inspection is built. Export Inspection, Client QC and Quality Funnel are Coming Soon;
-      // when one is built give its card an id and add it here (keys: export_inspection, qc, quality_funnel).
-      var LIVE={raw_inspection:{id:'dc-raw',href:'citrus_raw_inspection.html',name:'Raw Inspection'}};
+      // Raw and Export Inspection are built. Client QC and Quality Funnel are Coming Soon;
+      // when one is built give its card an id and add it here (keys: qc, quality_funnel).
+      var LIVE={raw_inspection:{id:'dc-raw',href:'citrus_raw_inspection.html',name:'Raw Inspection'},
+                export_inspection:{id:'dc-export',href:'citrus_export_inspection.html',name:'Export Inspection'}};
 
       Object.keys(LIVE).forEach(function(db){
         var meta=LIVE[db];var card=document.getElementById(meta.id);
@@ -238,8 +241,8 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       <div class="hero-title">Citrus Quality</div>
       <div class="hero-sub">Follow citrus quality from the truck at the packhouse gate to the client's QC report — raw intake, export inspection, client QC and the funnel that connects them.</div>
       <div class="hero-stats">
-        <div class="hstat"><div class="hstat-val">1</div><div class="hstat-lbl">Live</div></div>
-        <div class="hstat"><div class="hstat-val">3</div><div class="hstat-lbl">Coming Soon</div></div>
+        <div class="hstat"><div class="hstat-val">2</div><div class="hstat-lbl">Live</div></div>
+        <div class="hstat"><div class="hstat-val">2</div><div class="hstat-lbl">Coming Soon</div></div>
       </div>
     </div>
   </div>
@@ -269,18 +272,22 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       </div>
     </a>
 
-    <!-- EXPORT INSPECTION — COMING SOON -->
-    <div class="dash-card coming">
+    <!-- EXPORT INSPECTION — LIVE -->
+    <a class="dash-card" id="dc-export" href="citrus_export_inspection.html" data-dk="export_inspection">
       <div class="dc-stripe" style="background:linear-gradient(90deg,#142850,#DC6428)"></div>
       <div class="dc-body">
         <div class="dc-header">
           <div class="dc-icon" style="background:#eff6ff">📋</div>
-          <span class="dc-badge badge-coming">Coming Soon</span>
+          <span class="dc-badge badge-live"><i class="ti ti-circle-dot" style="font-size:9px"></i> Live</span>
         </div>
         <div class="dc-name">Export Inspection</div>
         <div class="dc-desc">Packed-fruit inspections from DalOS Vision — defects per inspection session, pallets, decisions and trends by farm and variety.</div>
       </div>
-    </div>
+      <div class="dc-footer">
+        <div class="dc-footer-left"><span class="dc-tag">Sessions</span><span class="dc-tag">Clients</span><span class="dc-tag">Defects</span></div>
+        <span class="dc-open">Open <i class="ti ti-arrow-right"></i></span>
+      </div>
+    </a>
 
     <!-- CLIENT QC — COMING SOON -->
     <div class="dash-card coming">

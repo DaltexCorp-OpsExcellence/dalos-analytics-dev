@@ -145,6 +145,7 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
 .mc:hover{border-color:var(--navy)}.mc.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .mc:focus-visible,.msel:focus-visible,.mrs:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 .msel{font:600 12px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:5px 10px;cursor:pointer;max-width:220px}
+.msel.on{border-color:var(--orange);background:#fff7ed}
 .mrs{font:600 11.5px var(--font);color:var(--orange);background:none;border:0;cursor:pointer;padding:4px 2px;margin-left:auto}.mrs:hover{text-decoration:underline}
 .mcard{border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;margin-bottom:14px}
 .mcard h2{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--navy)}.mcard .ph h2{margin:0}
@@ -225,17 +226,17 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
     </div>
 
     <div class="panel c12">
-      <div class="ph"><div><h2>Scorecard by <span id="scT">plot</span></h2>
-      <div class="sub">Sorted by average defect % · plots marked “not in Land Cloud” need fixing with the Agro team</div></div>
-      <div class="pc"><label for="vScore">Show by</label><select id="vScore"></select></div></div>
-      <div class="scroll"><table id="score"></table></div>
-    </div>
-
-    <div class="panel c12">
       <div class="ph"><div><h2>Defect profile by <span id="byT">variety</span></h2>
       <div class="sub">Average % of each defect per truck · darker orange = higher · follows the filters above</div></div>
       <div class="pc"><label for="vHeat">Show by</label><select id="vHeat"></select></div></div>
       <div class="scroll"><table class="hm" id="heat"></table></div>
+    </div>
+
+    <div class="panel c12">
+      <div class="ph"><div><h2>Scorecard by <span id="scT">plot</span></h2>
+      <div class="sub">Sorted by average defect % · plots marked “not in Land Cloud” need fixing with the Agro team</div></div>
+      <div class="pc"><label for="vScore">Show by</label><select id="vScore"></select></div></div>
+      <div class="scroll"><table id="score"></table></div>
     </div>
 
     <div class="panel c12" id="trkP">
@@ -450,7 +451,10 @@ function renderPop(){const f=STACK[STACK.length-1];if(!f){closePop();return}
   for(const k of Object.keys(MFK)){f.opts[k]=[...new Set(f.list.map(MFK[k][1]))].sort();f.mf[k]=f.mf[k].filter(v=>f.opts[k].includes(v))}
   const pks=[...new Set(f.list.map(r=>r.pk))].sort();if(!pks.includes(f.mf.pk))f.mf.pk='All';
   const chip=(on,label,act)=>`<button type="button" class="mc${on?' on':''}" data-act="${act}">${esc(label)}</button>`;
-  const groups=Object.keys(MFK).filter(k=>f.opts[k].length>1).map(k=>`<div class="mg"><span class="ml">${MFK[k][0]}</span>${chip(!f.mf[k].length,'All','chip:'+k+':')}${f.opts[k].map((v,j)=>chip(f.mf[k].includes(v),v,'chip:'+k+':'+j)).join('')}</div>`).join('');
+  /* dropdowns, linked: each list shows only values left under the other pop-up choices */
+  const others=(k,r)=>Object.keys(MFK).every(o=>o===k||!f.mf[o].length||f.mf[o].includes(MFK[o][1](r)))&&(f.mf.pk==='All'||r.pk===f.mf.pk);
+  const groups=Object.keys(MFK).filter(k=>f.opts[k].length>1).map(k=>{const o=[...new Set(f.list.filter(r=>others(k,r)).map(MFK[k][1]))].sort();
+    return`<div class="mg"><span class="ml">${MFK[k][0]}</span><select class="msel${f.mf[k].length?' on':''}" data-act="mf:${k}" aria-label="${MFK[k][0]}"><option value="">All</option>${o.map(v=>`<option value="${esc(v)}"${f.mf[k][0]===v?' selected':''}>${esc(v)}</option>`).join('')}</select></div>`}).join('');
   const plotSel=pks.length>1?`<div class="mg"><span class="ml">Plot</span><select class="msel" data-act="pk"><option value="All">All plots</option>${pks.map(k=>`<option value="${esc(k)}"${k===f.mf.pk?' selected':''}>${esc(k.replace('|',' '))}</option>`).join('')}</select></div>`:'';
   const active=Object.keys(MFK).some(k=>f.mf[k].length)||f.mf.pk!=='All';
   const bar=(groups||plotSel)?`<div class="mf">${groups}${plotSel}${active?'<button type="button" class="mrs" data-act="clear">Clear pop-up filters</button>':''}</div>`:'';
@@ -486,7 +490,7 @@ function renderTruck(i){const r=rows[i];
 /* One handler for everything inside the pop-up */
 md.addEventListener('click',e=>{const t=e.target.closest('[data-act],tr[data-i]');if(!t)return;
   if(t.matches('tr[data-i]')){openTruck(+t.dataset.i,true);return}
-  const a=t.dataset.act,f=STACK[STACK.length-1];if(a==='pk'||a==='by')return;
+  const a=t.dataset.act,f=STACK[STACK.length-1];if(a==='pk'||a==='by'||a.startsWith('mf:'))return;
   if(a==='close'){closePop();return}
   if(a==='back'){STACK.pop();renderPop();return}
   if(a==='clear'){f.mf={ph:[],farm:[],vr:[],dec:[],pk:'All'};renderPop();return}
@@ -497,6 +501,7 @@ md.addEventListener('click',e=>{const t=e.target.closest('[data-act],tr[data-i]'
 md.addEventListener('change',e=>{const t=e.target,f=STACK[STACK.length-1];if(!f||!t.dataset)return;
   if(t.dataset.act==='pk'){f.mf.pk=t.value;renderPop()}
   if(t.dataset.act==='by'){f.by=t.value;renderPop()}
+  if(t.dataset.act.startsWith('mf:')){f.mf[t.dataset.act.slice(3)]=t.value?[t.value]:[];renderPop()}
 });
 function closePop(){ov.classList.remove('open');STACK=[];if(lastFocus)lastFocus.focus()}
 ov.onclick=e=>{if(e.target===ov)closePop()};
