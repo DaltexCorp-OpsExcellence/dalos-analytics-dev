@@ -304,7 +304,8 @@ async function loadRows(){
   const cols='id,season,packhouse_id,date,decision,farm,plot,multi_farm,variety,category,client,country,class_name,container_number,samples,pallets,brix,defects,avg_total_defect,sources';
   const H={apikey:ANON,Authorization:'Bearer '+ANON},out=[];
   for(let off=0;;off+=1000){
-    const r=await fetch(SB+'/rest/v1/v_export_inspection_sessions?select='+cols+'&product_id=eq.citrus&packhouse_id=in.(KZ,Karma)&date=gte.2026-08-01&order=date.asc,id.asc&limit=1000&offset='+off,{headers:H});
+    /* rpc = the session view with packhouse access checked once per inspection (RLS per reading timed out) */
+    const r=await fetch(SB+'/rest/v1/rpc/export_inspection_sessions?select='+cols+'&limit=1000&offset='+off,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({p_product:'citrus',p_packhouses:['KZ','Karma'],p_from:'2026-08-01'})});
     if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));
     const j=await r.json();out.push(...j);if(j.length<1000)break;
   }
