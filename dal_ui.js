@@ -18,6 +18,7 @@
 .dal-tt .r{display:flex;justify-content:space-between;gap:14px;margin:2px 0;white-space:nowrap}.dal-tt .r span{color:#dbe4f3}.dal-tt .r b{font:600 12.5px 'IBM Plex Mono',monospace}
 /* Raw Inspection filter look */
 html.dal-ui .fbar,html.dal-ui #rail{border-radius:12px}
+html.dal-ui .dalui-bar{background:#fff!important;border:1px solid #e2e6f0!important;border-radius:12px!important;box-shadow:0 1px 3px rgba(20,40,80,.06),0 4px 16px rgba(20,40,80,.07)!important}
 html.dal-ui .fbar .ms-btn,html.dal-ui .fbar select,html.dal-ui .fbar .fsel,html.dal-ui .fbar .finput,html.dal-ui .fbar .fdate,html.dal-ui .fbar input[type=date],
 html.dal-ui .fl .ms-btn,html.dal-ui .fl select,html.dal-ui .fl input[type=date],html.dal-ui #rail .ms-btn,html.dal-ui #rail select{font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif!important;color:#142850!important;background-color:#f4f6fb!important;border:1px solid #e2e6f0!important;border-radius:20px!important;padding:7px 12px!important;min-height:36px!important;cursor:pointer}
 html.dal-ui .fbar .fsel,html.dal-ui .fl select,html.dal-ui .fbar select{padding-right:30px!important}
@@ -29,14 +30,22 @@ html.dal-ui .fbtn-reset,html.dal-ui .f-reset,html.dal-ui .fbar .rst{font:600 12p
 html.dal-ui .fbtn-apply{border-radius:20px!important;min-height:36px!important;padding:7px 14px!important}
 html.dal-ui .fbar .ms-btn:focus-visible,html.dal-ui .fbar select:focus-visible,html.dal-ui .fbtn-reset:focus-visible{outline:2px solid #DC6428;outline-offset:2px}
 /* position switch */
+/* always the last item on the right of the top bar, even when other scripts add pills later */
+.dal-flt,#fltPos{order:99}
 .dal-flt{display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:2px;position:relative}
 .dal-flt span{font:500 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.6);padding:0 6px 0 8px;white-space:nowrap}
 .dal-flt button{font:600 11.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:rgba(255,255,255,.78);background:none;border:0;border-radius:16px;padding:4px 10px;cursor:pointer}
 .dal-flt button:hover{color:#fff}.dal-flt button[aria-pressed="true"]{background:#DC6428;color:#fff}
 .dal-flt button:focus-visible{outline:2px solid #fff;outline-offset:1px}
-@media(max-width:760px){.dal-flt span{display:none}}
+.dal-flt.t1 span,#fltPos.t1 span{display:none}.dal-flt.t2 button,#fltPos.t2 button{padding:4px 7px}
+#fltPos.inrow{margin-left:auto;align-self:center;flex-shrink:0;background:#f4f6fb;border-color:#e2e6f0}#fltPos.inrow button:not([aria-pressed="true"]){color:#142850}
+.dal-tb3 .dal-search-pill .pill-lbl,.dal-tb3 .dal-search-pill .dal-kbd2{display:none}.dal-tb3 .dal-search-pill{padding:0;width:34px;justify-content:center}
+.dal-fltline{display:flex;justify-content:flex-end;margin:0 0 8px;grid-column:1/-1}.dal-fltline>*{margin-left:auto}
+.dal-flt.inrow{margin-left:auto;align-self:center;flex-shrink:0;background:#f4f6fb;border-color:#e2e6f0}.dal-flt.inrow button:not([aria-pressed="true"]){color:#142850}
+@media(max-width:1199px){.dal-flt span{display:none}}
+@media(max-width:999px){.dal-flt [data-m="right"]{display:none}}
 html.dal-off .dalui-bar{display:none!important}
-html.dal-top .dalui-bar{position:sticky;top:var(--dalTop,54px);z-index:90}
+html.dal-top .dalui-bar{position:sticky!important;top:var(--dalTop,54px)!important;z-index:90}
 .dal-fsum{display:none;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
 .dal-fsum .fl2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#8a95b0;margin-right:2px}
 .dal-fsum .fc{font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#142850;background:#fff7ed;border:1px solid #DC6428;border-radius:20px;padding:4px 10px}
@@ -46,6 +55,8 @@ html.dal-top .dalui-bar{position:sticky;top:var(--dalTop,54px);z-index:90}
 @media(min-width:1000px){
 html.dal-right .dal-fhost{margin-right:262px!important}
 html.dal-right .dalui-bar{position:fixed!important;left:auto!important;right:16px!important;top:calc(var(--dalTopV,54px) + 12px)!important;width:232px!important;max-height:calc(100vh - var(--dalTopV,54px) - 24px)!important;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;z-index:95;margin:0!important;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px 14px!important}
+html.dal-right .dal-fhost .page-header>*{min-width:0;max-width:100%}
+html.dal-right .dal-fhost .cc,html.dal-right .dal-fhost .card,html.dal-right .dal-fhost .panel,html.dal-right .dal-fhost .chart-card{min-width:0}
 html.dal-right .dalui-bar::before{content:"Filters";font:800 15px 'Plus Jakarta Sans',system-ui,sans-serif;color:#142850}
 html.dal-right .dalui-bar>*,html.dal-right .dalui-bar .fbar-top,html.dal-right .dalui-bar .factions,html.dal-right .dalui-bar .date-grp,html.dal-right .dalui-bar .fgrp,html.dal-right .dalui-bar .f{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex-wrap:nowrap;width:100%;margin:0}
 html.dal-right .dalui-bar .fbar-sep,html.dal-right .dalui-bar .fbar-label,html.dal-right .dalui-bar .dal-fsum{display:none!important}
@@ -128,10 +139,36 @@ html.dal-right .dalui-bar .ms-dd{position:static!important;min-width:0!important
   const setMode=m=>{R.classList.toggle('dal-right',m==='right');R.classList.toggle('dal-off',m==='off');R.classList.toggle('dal-top',m==='top'||(m==='right'&&innerWidth<1000));
     if(m!=='top')R.classList.remove('dal-fopen');
     if(sw)sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));ls.set(KEY,m);sum();place()};
+  /* crowded top bar: drop the "Filters" word, tighten the buttons, shrink the search pill;
+     if it still does not fit on one line, sit at the right end of the tab row instead of wrapping */
+  const fitSwitch=(s,tb,anchor)=>{if(!s||!tb)return;const home=s.parentElement,row=D.querySelector('.tabs,.tabwrap');let busy=false,line=null;
+    const H=()=>tb.getBoundingClientRect().height;
+    const fit=()=>{if(busy)return;busy=true;const h0=H();if(s.parentElement!==home)home.appendChild(s);if(line)line.style.display='none';
+      /* how tall the top bar is with everything compact: the full-size switch must not make it taller (e.g. push the frozen KPIs to a 2nd line) */
+      s.classList.remove('inrow');s.classList.add('t1','t2');tb.classList.add('dal-tb3');const hc=H();
+      s.classList.remove('t1','t2');tb.classList.remove('dal-tb3');const f=tb.firstElementChild;
+      const bad=()=>{const a=s.getBoundingClientRect(),b=tb.getBoundingClientRect(),c=f.getBoundingClientRect();return a.right>Math.min(b.right,R.clientWidth)+1||Math.abs((a.top+a.bottom)/2-(c.top+c.bottom)/2)>10||b.height>hc+1};
+      const off=()=>{const a=s.getBoundingClientRect();return a.right>R.clientWidth+1||a.left<0};
+      if(bad())s.classList.add('t1');if(bad())s.classList.add('t2');if(bad())tb.classList.add('dal-tb3');
+      if(bad()){s.classList.remove('t2');tb.classList.remove('dal-tb3');s.classList.add('inrow');
+        if(row)row.appendChild(s);
+        /* phone-size screens: the tab row is wider than the screen too, so give the switch its own line just above the filters */
+        if((!row||off())&&anchor&&anchor.parentElement){if(!line){line=D.createElement('div');line.className='dal-fltline'}
+          if(line.nextElementSibling!==anchor)anchor.parentElement.insertBefore(line,anchor);line.style.display='';line.appendChild(s)}
+        /* the rest of the top bar may still not fit on one line: keep the search pill as an icon then */
+        const mid=e=>{const r=e.getBoundingClientRect();return(r.top+r.bottom)/2};const fm=mid(f);
+        if([...tb.children].some(c=>c.offsetParent&&(Math.abs(mid(c)-fm)>10||c.getBoundingClientRect().right>Math.min(tb.getBoundingClientRect().right,R.clientWidth)+1)))tb.classList.add('dal-tb3')}
+      /* the page measures its own header for sticky offsets: tell it the height changed */
+      if(Math.abs(H()-h0)>1)dispatchEvent(new Event('resize'));
+      requestAnimationFrame(()=>{busy=false})};
+    fit();setTimeout(fit,1500);setTimeout(fit,5000);addEventListener('resize',fit);
+    /* top bar contents that load later (record counts, badges) can push it out again */
+    if(window.ResizeObserver){let t=0;const ro=new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(fit,150)});[...tb.children].forEach(c=>{if(c!==s)ro.observe(c)})}};
   const initFilters=()=>{
     if(own()||fb)return!!fb||!!own();
     fb=D.querySelector('.fbar,[data-dal-filters],.rail#rail,.rail#globalFilter');if(!fb)return false;
-    fb.classList.add('dalui-bar');host=fb.parentElement;if(host)host.classList.add('dal-fhost');
+    /* the box that makes room for the right panel: the whole page body, not just the title block the bar may sit in (Extract pages) */
+    fb.classList.add('dalui-bar');host=fb.closest('.page')||fb.parentElement;if(host)host.classList.add('dal-fhost');
     scroller=findScroller(fb);
     /* a wrapper with overflow:auto that does not itself scroll stops position:sticky from working.
        Once we see which box really scrolls, clip the wrappers between it and the filter bar sideways instead. */
@@ -140,11 +177,14 @@ html.dal-right .dalui-bar .ms-dd{position:static!important;min-width:0!important
       for(let p=fb.parentElement;p&&p!==D.body&&p!==R&&p!==box;p=p.parentElement){const s=getComputedStyle(p);if(/(auto|scroll|hidden)/.test(s.overflowY+' '+s.overflowX)){p.style.overflowX='clip';p.style.overflowY='visible'}}
       place()};
     addEventListener('scroll',unblock,true);
-    const tb=topbar(),right=tb&&(tb.querySelector('.topbar-right,.tb-right')||(tb.lastElementChild&&tb.lastElementChild.tagName==='DIV'?tb.lastElementChild:null)||tb);
+    /* the switch goes in the group that ends furthest right in the top bar, so it sits in the same corner on every page */
+    const tb=topbar();let right=null;
+    if(tb){const l=tb.lastElementChild;right=(l&&l!==tb.firstElementChild&&/^(DIV|NAV)$/.test(l.tagName)&&getComputedStyle(l).display!=='none'?l:null)||tb.querySelector(':scope>.topbar-right,:scope>.tb-right')||tb}
     if(right){sw=D.createElement('div');sw.className='dal-flt';sw.id='dalFlt';sw.setAttribute('role','group');sw.setAttribute('aria-label','Where to show the filters');
       sw.innerHTML='<span>Filters</span><button type="button" data-m="top" data-dal-tt="Filters above the charts">Top</button><button type="button" data-m="right" data-dal-tt="Filters in a panel on the right">Right</button><button type="button" data-m="off" data-dal-tt="Hide the filters (the ones you picked stay applied)">Hide</button>';
-      if(right===tb)tb.appendChild(sw);else{right.insertBefore(sw,right.firstChild);right.style.display=right.style.display||'flex';right.style.alignItems='center';if(!right.style.gap)right.style.gap='10px'}
-      sw.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)})}
+      if(right===tb)tb.appendChild(sw);else{right.appendChild(sw);right.style.display=right.style.display||'flex';right.style.alignItems='center';if(!right.style.gap)right.style.gap='10px'}
+      sw.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+      fitSwitch(sw,tb,fb)}
     sentinel=D.createElement('div');sentinel.style.cssText='height:1px;margin-bottom:-1px';fb.parentElement.insertBefore(sentinel,fb);
     const watch=()=>{if(io)io.disconnect();const th=pinned();
       io=new IntersectionObserver(es=>{const e=es[0],on=!e.isIntersecting&&e.boundingClientRect.top<th+2;R.classList.toggle('dal-fz',on);if(!on)R.classList.remove('dal-fopen');sum();place()},{root:null,rootMargin:'-'+th+'px 0px 0px 0px'});io.observe(sentinel)};
@@ -183,7 +223,8 @@ html.dal-right .dalui-bar .ms-dd{position:static!important;min-width:0!important
 
   /* ---------- start: filter bars on some pages are built after data loads ---------- */
   const start=()=>{
-    if(own()||initFilters()){tour();return}
+    if(own()){fitSwitch(own(),topbar(),D.querySelector('.bar'));tour();return}
+    if(initFilters()){tour();return}
     const mo=new MutationObserver(()=>{if(initFilters()){mo.disconnect();tour()}});mo.observe(D.body,{childList:true,subtree:true});
     setTimeout(()=>mo.disconnect(),20000)};
   if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();
