@@ -192,7 +192,14 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
 
 .bar{position:sticky;top:var(--stickTop,56px);z-index:3;transition:top .2s}
 html.frz .bar .drill{display:none}html.frz .bar{padding:8px 16px}
-@media (max-width:760px){.bar{position:static}.kbar .hst{padding:6px 16px;gap:4px 16px}.kbar .hst b{font-size:14px}}</style>
+@media (max-width:760px){.bar{position:static}.kbar .hst{padding:6px 16px;gap:4px 16px}.kbar .hst b{font-size:14px}}/* hover box, same look as Citrus Shipments (citrus_dash.css .wk-tip) */
+.ttip{position:fixed;z-index:10050;pointer-events:none;display:none;background:var(--navy);color:#fff;border-radius:9px;padding:9px 11px;min-width:180px;max-width:320px;box-shadow:0 10px 28px rgba(20,40,80,.28);font-family:var(--font);font-size:12px}
+.ttip .tt-h{font-size:11px;font-weight:700;letter-spacing:.03em;color:#c7d3ea;margin-bottom:6px}.ttip .tt-h span{font-weight:600;color:#8ea3c8}
+.ttip .tt-r{display:flex;justify-content:space-between;gap:14px;margin:3px 0}
+.ttip .tt-r span{display:flex;align-items:center;gap:6px;color:#dbe4f3}
+.ttip .tt-r i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.35)}
+.ttip .tt-r b{font-family:var(--mono);font-size:12.5px;text-align:right}
+.ttip .tt-k{margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.15);font-size:10.5px;color:#8ea3c8;font-style:italic}</style>
 </head>
 <body>
 <header class="top">
@@ -413,17 +420,31 @@ pSel('vTrk','trk',decOpts);
 const nm=dim=>GD[dim][0].toLowerCase();
 const setT=(id,t)=>{document.getElementById(id).textContent=t};
 
+/* Hover boxes like Citrus Shipments: any element with data-tt="<html>" shows a navy box next to the mouse */
+const U='session',UC='Session',SZ='Samples';
+function ttBox(t,rows,hint){return'<div class="tt-h">'+t+'</div>'+rows.map(q=>'<div class="tt-r"><span>'+(q[2]?'<i style="background:'+q[2]+'"></i>':'')+q[0]+'</span><b>'+q[1]+'</b></div>').join('')+(hint?'<div class="tt-k">'+hint+'</div>':'')}
+const tt=h=>' data-tt="'+esc(h)+'"';
+const ttTop=x=>{let b=0,bv=-1;DEF.forEach((d,i)=>{const v=wavg(x,r=>r.d[i]);if(v>bv){bv=v;b=i}});return bv>0?esc(DEF[b][0])+' '+f1(bv)+'%':'–'};
+const ttRej=x=>{const n=x.filter(r=>r.dec==='R').length;return n?n+' of '+x.length:'0'};
+const ttSum=(x,sw)=>[['Avg total defect',f1(wavg(x,r=>r.tot))+'%',sw],[UC+'s',x.length],[SZ,x.reduce((a,r)=>a+r.box,0).toLocaleString('en-GB')],['Rejected',ttRej(x)],['Top defect',ttTop(x)]];
+const dotTT=r=>tt(ttBox(r.date+' <span>· '+esc(r.id)+'</span>',[['Container',esc(ctrTxt(r))],['Farm · plot',esc(srcTxt(r))],['Variety',esc(r.vr)],['Client',esc(r.cl)],['Pallets',r.pal||'–'],[SZ,r.box],['Total defect',f1(r.tot)+'%',r.dec==='R'?'#dc2626':'#16a34a'],['Top defect',ttTop([r])],['Decision',r.dn]],'Click for session detail'));
+(function(){const tip=document.createElement('div');tip.className='ttip';tip.setAttribute('role','tooltip');document.body.appendChild(tip);let cur=null;
+  const hide=()=>{tip.style.display='none';cur=null};
+  document.addEventListener('mousemove',e=>{const el=e.target.closest&&e.target.closest('[data-tt]');if(!el){if(cur)hide();return}
+    if(cur!==el){tip.innerHTML=el.getAttribute('data-tt');cur=el}tip.style.display='block';
+    const tw=tip.offsetWidth,th=tip.offsetHeight;let x=e.clientX+14,y=e.clientY-th-10;if(x+tw>innerWidth-8)x=e.clientX-tw-14;if(y<8)y=e.clientY+16;tip.style.left=x+'px';tip.style.top=y+'px'});
+  addEventListener('scroll',hide,true);document.addEventListener('click',hide,true);})();
 const trendSvg=document.querySelector('#trend svg'),stripSvg=document.querySelector('#strip svg');
 function drawTrend(){const rs=cur(),W=trendSvg.clientWidth,H=trendSvg.clientHeight;setT('tT',nm(V.trend));if(!W)return;
   const keys=[...new Set(rs.map(r=>r.key))].sort((a,b)=>a-b),gm=grp(rs,V.trend),gs=[...gm.keys()].sort(),C=colOf(V.trend,gs);
-  const ser=gs.map(p=>({p,pts:keys.map(k=>{const x=gm.get(p).filter(r=>r.key===k);return x.length?{k,v:wavg(x,r=>r.tot)}:null}).filter(Boolean)}));
+  const ser=gs.map(p=>({p,pts:keys.map(k=>{const x=gm.get(p).filter(r=>r.key===k);return x.length?{k,v:wavg(x,r=>r.tot),x}:null}).filter(Boolean)}));
   const mx=Math.max(10,...ser.flatMap(s=>s.pts.map(q=>q.v))),top=Math.ceil(mx/10)*10;
   const L=40,R=12,T=12,B=28,iw=W-L-R,ih=H-T-B,sm=W<520;
   const X=k=>L+(keys.length<2?iw/2:keys.indexOf(k)/(keys.length-1)*iw),Y=v=>T+ih-v/top*ih;
   let g='';for(let v=0;v<=top;v+=10)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e6f0"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-family="IBM Plex Mono" font-size="11" fill="#8a95b0">${v}%</text>`;
   const step=Math.ceil(keys.length/(sm?4:8));keys.forEach((k,i)=>{if(i%step===0||i===keys.length-1)g+=`<text x="${X(k)}" y="${H-8}" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#8a95b0">${dl(k)}</text>`});
   for(const s of ser){const c=C[s.p];g+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${s.pts.map(q=>X(q.k)+','+Y(q.v)).join(' ')}"/>`;
-    g+=s.pts.map(q=>`<circle cx="${X(q.k)}" cy="${Y(q.v)}" r="3.5" fill="#fff" stroke="${c}" stroke-width="2" pointer-events="none"></circle><circle class="clk" data-day="${q.k}" data-dg="${V.trend}" data-dv="${esc(s.p)}" cx="${X(q.k)}" cy="${Y(q.v)}" r="11" fill="transparent"><title>${esc(s.p)} · ${dl(q.k)}: ${f1(q.v)}% · click to see the sessions</title></circle>`).join('')}
+    g+=s.pts.map(q=>`<circle cx="${X(q.k)}" cy="${Y(q.v)}" r="3.5" fill="#fff" stroke="${c}" stroke-width="2" pointer-events="none"></circle><circle class="clk" data-day="${q.k}" data-dg="${V.trend}" data-dv="${esc(s.p)}"${tt(ttBox(esc(s.p)+' <span>· '+dl(q.k)+'</span>',ttSum(q.x,c),'Click to see the '+U+'s'))} cx="${X(q.k)}" cy="${Y(q.v)}" r="11" fill="transparent"></circle>`).join('')}
   trendSvg.innerHTML=keys.length?g:`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8a95b0">No sessions</text>`;
   document.getElementById('tleg').innerHTML=gs.map(p=>`<span><i style="background:${C[p]}"></i>${esc(p)}</span>`).join('');
 }
@@ -434,7 +455,7 @@ function drawStrip(){const rs=cur();setT('sT',nm(V.strip));
   const L=110,R=14,top=Math.max(10,Math.ceil(Math.max(0,...rs.map(r=>r.tot))/10)*10),X=v=>L+v/top*(W-L-R),lh=(H-30)/Math.max(1,lanes.length);
   let g='';for(let v=0;v<=top;v+=10)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="4" y2="${H-24}" stroke="#e2e6f0"/><text x="${X(v)}" y="${H-8}" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#8a95b0">${v}%</text>`;
   lanes.forEach((p,i)=>{const cy=4+lh*i+lh/2,lb=p.length>15?p.slice(0,14)+'…':p;g+=`<text x="0" y="${cy+4}" font-size="12" font-weight="600" fill="#142850"><title>${esc(p)}</title>${esc(lb)}</text>`;
-    gm.get(p).forEach((r,j)=>{const jy=cy+((j*37)%21-10)*lh/60;g+=`<circle class="clk" data-i="${r.i}" cx="${X(r.tot)}" cy="${jy}" r="6" fill="${r.dec==='R'?'#dc2626':'#16a34a'}" fill-opacity=".75" stroke="#fff"><title>${r.date} · ${esc(srcTxt(r))} · ${f1(r.tot)}% · ${r.dn} · click for session detail</title></circle>`})});
+    gm.get(p).forEach((r,j)=>{const jy=cy+((j*37)%21-10)*lh/60;g+=`<circle class="clk" data-i="${r.i}"${dotTT(r)} cx="${X(r.tot)}" cy="${jy}" r="6" fill="${r.dec==='R'?'#dc2626':'#16a34a'}" fill-opacity=".75" stroke="#fff"></circle>`})});
   stripSvg.innerHTML=lanes.length?g:`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8a95b0">No sessions</text>`;
   const a=rs.filter(r=>r.dec==='A'),rj=rs.filter(r=>r.dec==='R');
   document.getElementById('stripNote').textContent=rs.length?`Accepted sessions range up to ${f1(Math.max(0,...a.map(r=>r.tot)))}%${rj.length?'; rejected sessions start at '+f1(Math.min(...rj.map(r=>r.tot)))+'%':'; no rejected sessions in this selection'}.`:'';
@@ -443,13 +464,13 @@ function drawStrip(){const rs=cur();setT('sT',nm(V.strip));
 function pareto(rs){const x=rs.filter(DECF[V.pdec]);
   setT('pSub',(V.pdec==='All'?'Average % across all sessions':'Average % across '+V.pdec.toLowerCase()+' sessions')+(V.pgrp==='All'?', coloured by defect group':' · '+V.pgrp+' defects only'));
   const v=DEF.map((d,i)=>({ix:i,n:d[0],g:d[1],v:wavg(x,r=>r.d[i])})).filter(o=>V.pgrp==='All'||o.g===V.pgrp).sort((a,b)=>b.v-a.v).slice(0,10),mx=Math.max(.1,v[0]?.v||0);
-  document.getElementById('pareto').innerHTML=x.length?v.map(o=>`<div class="pr clk" data-def="${o.ix}" title="Click to see the sessions with ${esc(o.n)}"><span class="n">${esc(o.n)}</span><span class="t"><i style="width:${o.v/mx*100}%;background:${GC[o.g]}"></i></span><span class="v">${f1(o.v)}%</span></div>`).join(''):'<p class="note">No sessions</p>';
+  document.getElementById('pareto').innerHTML=x.length?v.map(o=>`<div class="pr clk" data-def="${o.ix}" ${tt(ttBox(esc(o.n)+' <span>· '+o.g+'</span>',[['Average',f1(o.v)+'%',GC[o.g]],[UC+'s with it',x.filter(r=>r.d[o.ix]>0).length+' of '+x.length],['Highest in one '+U,f1(Math.max(0,...x.map(r=>r.d[o.ix])))+'%'],['Share of total defect',(wavg(x,r=>r.tot)>0?o.v/wavg(x,r=>r.tot)*100:0).toFixed(0)+'%']],'Click to see the '+U+'s'))}><span class="n">${esc(o.n)}</span><span class="t"><i style="width:${o.v/mx*100}%;background:${GC[o.g]}"></i></span><span class="v">${f1(o.v)}%</span></div>`).join(''):'<p class="note">No sessions</p>';
   document.getElementById('gleg').innerHTML=Object.entries(GC).map(([k,c])=>`<span><i style="background:${c}"></i>${k}</span>`).join('');
 }
 function groups(rs){const G=Object.keys(GC),gm=grp(rs,V.groups),disp=GD[V.groups][2];setT('gT',nm(V.groups));
   const L=[...gm.entries()].map(([k,x])=>{const gv=G.map(g=>({g,v:wavg(x,r=>DEF.reduce((s,d,i)=>s+(d[1]===g?r.d[i]:0),0))}));return{k,x,gv,t:gv.reduce((a,b)=>a+b.v,0)}}).sort((a,b)=>b.t-a.t);
   document.getElementById('groups').innerHTML=L.map(o=>{const t=o.t||1;
-    return`<div class="sr clk" data-dg="${V.groups}" data-dv="${esc(o.k)}" title="Click to see these sessions"><div class="h">${esc(disp(o.k))}<span>${f1(o.t)}% total · ${o.x.length} session${o.x.length===1?'':'s'}</span></div><div class="stk">${o.gv.map(q=>`<i style="width:${q.v/t*100}%;background:${GC[q.g]}" title="${q.g}: ${f1(q.v)}%"></i>`).join('')}</div>
+    return`<div class="sr clk" data-dg="${V.groups}" data-dv="${esc(o.k)}"${tt(ttBox(esc(disp(o.k)),[...o.gv.filter(q=>q.v>0).map(q=>[q.g,f1(q.v)+'%',GC[q.g]]),['Total defect',f1(o.t)+'%'],[UC+'s',o.x.length],['Rejected',ttRej(o.x)]],'Click to see these '+U+'s'))}><div class="h">${esc(disp(o.k))}<span>${f1(o.t)}% total · ${o.x.length} session${o.x.length===1?'':'s'}</span></div><div class="stk">${o.gv.map(q=>`<i style="width:${q.v/t*100}%;background:${GC[q.g]}"></i>`).join('')}</div>
     <div class="leg">${o.gv.filter(q=>q.v>0).map(q=>`<span><i style="background:${GC[q.g]}"></i>${q.g} ${f1(q.v)}%</span>`).join('')}</div></div>`}).join('')||'<p class="note">No sessions</p>';
 }
 function score(rs){const dim=V.score,gm=grp(rs,dim),disp=GD[dim][2];setT('scT',nm(dim));
@@ -465,11 +486,11 @@ function heat(rs){const dim=V.heat,gm=grp(rs,dim),disp=GD[dim][2];setT('byT',nm(
   const avg=DEF.map((d,i)=>wavg(rs,r=>r.d[i])),cols=avg.map((v,i)=>({i,v})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v).map(c=>c.i);
   const L=[...gm.entries()].map(([k,x])=>({k,x,v:DEF.map((d,i)=>wavg(x,r=>r.d[i])),t:wavg(x,r=>r.tot)})).sort((a,b)=>b.t-a.t);
   const mx=Math.max(.1,...L.flatMap(o=>cols.map(i=>o.v[i])));
-  const cell=(v,i)=>{if(v<.005)return`<td class="z" data-def="${i}">·</td>`;const a=Math.sqrt(v/mx)*.92;return`<td data-def="${i}" style="background:rgba(220,100,40,${a.toFixed(2)});color:${a>.55?'#fff':'#0e1f3d'}">${v<10?v.toFixed(1):Math.round(v)}</td>`};
+  const cell=(v,i,o)=>{const h=tt(ttBox(esc(disp(o.k))+' <span>· '+esc(DEF[i][0])+'</span>',[['Average',f1(v)+'%',GC[DEF[i][1]]],[UC+'s with it',o.x.filter(r=>r.d[i]>0).length+' of '+o.x.length]],'Click to see them sorted by this defect'));if(v<.005)return`<td class="z" data-def="${i}"${h}>·</td>`;const a=Math.sqrt(v/mx)*.92;return`<td data-def="${i}"${h} style="background:rgba(220,100,40,${a.toFixed(2)});color:${a>.55?'#fff':'#0e1f3d'}">${v<10?v.toFixed(1):Math.round(v)}</td>`};
   const lab=o=>{const extra=dim==='vr'?o.x[0].cat+' · ':dim==='farm'||dim==='ph'?[...new Set(o.x.map(r=>r.vr))].sort().join(', ')+' · ':'';
     return`${esc(disp(o.k))}${dim==='plot'&&plotMiss(o.k)?' <span class="chip warn">not in Land Cloud</span>':''}<small>${esc(extra)}${o.x.length} sessions</small>`};
   document.getElementById('heat').innerHTML=L.length?`<thead><tr><th class="l">${GD[dim][0]}</th>${cols.map(i=>`<th>${SH[i]}</th>`).join('')}<th>Total</th></tr></thead><tbody>`+
-    L.map(o=>`<tr class="clk" data-dg="${dim}" data-dv="${esc(o.k)}" title="Click a row to see its sessions, or a cell to see them sorted by that defect"><td class="l">${lab(o)}</td>${cols.map(i=>cell(o.v[i],i)).join('')}<td style="background:#142850;color:#fff;font-weight:600">${f1(o.t)}</td></tr>`).join('')+'</tbody>':'<tr><td>No sessions</td></tr>';
+    L.map(o=>`<tr class="clk" data-dg="${dim}" data-dv="${esc(o.k)}" ${tt(ttBox(esc(disp(o.k)),ttSum(o.x),'Click a row for its '+U+'s, or a cell to sort them by that defect'))}><td class="l">${lab(o)}</td>${cols.map(i=>cell(o.v[i],i,o)).join('')}<td style="background:#142850;color:#fff;font-weight:600">${f1(o.t)}</td></tr>`).join('')+'</tbody>':'<tr><td>No sessions</td></tr>';
 }
 
 /* Panel filters: the Scorecard and the Sessions list each have their own filter row, applied on top of
@@ -477,7 +498,7 @@ function heat(rs){const dim=V.heat,gm=grp(rs,dim),disp=GD[dim][2];setT('byT',nm(
 const PFD={ph:['All packhouses',r=>r.ph],farm:['All farms',r=>r.farm],vr:['All varieties',r=>r.vr],cl:['All clients',r=>r.cl],co:['All countries',r=>r.co],cls:['All classes',r=>r.cls]};
 const PF={score:{ph:'All',farm:'All',vr:'All',cl:'All',co:'All',cls:'All'},trk:{ph:'All',farm:'All',vr:'All',cl:'All',co:'All',cls:'All',q:''}};
 const pfHit=(p,skip)=>r=>Object.keys(PFD).every(k=>k===skip||PF[p][k]==='All'||has(PFD[k][1](r),PF[p][k]));
-const pfQ=p=>r=>{const q=(PF[p].q||'').trim().toLowerCase();return !q||[r.id,farmTxt(r),plotTxt(r),...((r.of||r).pparts||[]).map(p=>p.farm+' '+pl(p)),r.vr,r.cl,r.co,r.ctr].join(' ').toLowerCase().includes(q)};
+const pfQ=p=>r=>{const q=(PF[p].q||'').trim().toLowerCase();return !q||[r.id,farmTxt(r),plotTxt(r),...((r.of||r).pparts||[]).map(p=>p.farm+' '+pl(p)),r.vr,r.cl,r.co,r.ctr,!r.ctr?'no container':ctrOk(r)?'':'check number'].join(' ').toLowerCase().includes(q)};
 const pfOk=p=>r=>pfHit(p)(r)&&pfQ(p)(r);
 const pfRows=(p,rs)=>(PF[p].farm!=='All'?toF(rs):rs).filter(pfOk(p));
 function pfBar(p,id,rs0){const el=document.getElementById(id),f=PF[p],rs=toF(rs0);
@@ -501,13 +522,17 @@ function srcTag(r){if(!r.srcLbl)return'';const me=r.part?(r.pparts||[r]).map(p=>
   return` <span class="chip warn" title="Mixed session: ${esc(r.srcLbl.join(', '))}.${r.part?' This row shows only these samples.':' Farm and plot views split it by each sample&#39;s own farm and plot.'}">+ ${esc(lab)}${o.length>1?' +'+(o.length-1):''}</span>`}
 /* Sources of a mixed session for its drop-down. On a filtered row (a part) only that farm/plot is listed */
 function subRow(r,d){const src=r.part?(r.pparts||[r]):r.pparts;
-  return`<tr class="sub" hidden><td colspan="14"><table class="subt"><thead><tr><th>Farm</th><th>Plot</th><th class="m">Pallets</th><th class="m">Samples</th>${d!=null?`<th class="m">${esc(DEF[d][0])}</th>`:''}<th class="m">Total defect</th><th>Top defect</th></tr></thead><tbody>${src.map(p=>`<tr><td><b>${esc(p.farm)}</b></td><td class="m" style="text-align:left">${esc(pl(p))}</td><td class="m">${p.pal||'–'}</td><td class="m">${p.box}</td>${d!=null?`<td class="m">${f1(p.d[d])}%</td>`:''}<td class="m">${f1(p.tot)}%</td><td>${esc(topDef(p))}</td></tr>`).join('')}</tbody></table>${r.part?`<div class="note" style="margin:6px 0 0">Showing only the filtered ${src.length>1?'plots':'source'}. Clear the farm/plot filter to see every source of this inspection.</div>`:''}</td></tr>`}
+  return`<tr class="sub" hidden><td colspan="15"><table class="subt"><thead><tr><th>Farm</th><th>Plot</th><th class="m">Pallets</th><th class="m">Samples</th>${d!=null?`<th class="m">${esc(DEF[d][0])}</th>`:''}<th class="m">Total defect</th><th>Top defect</th></tr></thead><tbody>${src.map(p=>`<tr><td><b>${esc(p.farm)}</b></td><td class="m" style="text-align:left">${esc(pl(p))}</td><td class="m">${p.pal||'–'}</td><td class="m">${p.box}</td>${d!=null?`<td class="m">${f1(p.d[d])}%</td>`:''}<td class="m">${f1(p.tot)}%</td><td>${esc(topDef(p))}</td></tr>`).join('')}</tbody></table>${r.part?`<div class="note" style="margin:6px 0 0">Showing only the filtered ${src.length>1?'plots':'source'}. Clear the farm/plot filter to see every source of this inspection.</div>`:''}</td></tr>`}
 /* open/close a drop-down without opening the pop-up */
 function toggleSub(b){const tr=b.closest('tr'),sub=tr.nextElementSibling,open=b.getAttribute('aria-expanded')!=='true';
   b.setAttribute('aria-expanded',open);b.textContent=open?'▾':'▸';if(sub&&sub.classList.contains('sub'))sub.hidden=!open}
+/* Container: a valid number is 4 letters + 7 digits (e.g. CGMU 5744116). Empty or malformed ones get a warning chip */
+const ctrOk=r=>/^[A-Z]{4}\d{7}$/.test(String(r.ctr||'').toUpperCase().replace(/[^A-Z0-9]/g,''));
+const ctrHtml=r=>!r.ctr?'<span class="chip warn" title="No container number entered for this inspection">no container</span>':esc(r.ctr)+(ctrOk(r)?'':' <span class="chip warn" title="Not a valid container number (4 letters + 7 digits)">check number</span>');
+const ctrTxt=r=>!r.ctr?'not entered':r.ctr+(ctrOk(r)?'':' (check number)');
 function truckTable(L,d){
-  return`<thead><tr><th>Date</th><th>Inspection</th><th>Packhouse</th><th>Farm</th><th>Plot</th><th>Variety</th><th>Client</th><th class="m">Pallets</th><th class="m">Samples</th>${d!=null?`<th class="m" style="color:var(--orange)">${esc(DEF[d][0])}</th>`:''}<th class="m">Total defect</th><th>Top defect</th><th>Decision</th></tr></thead><tbody>`+
-   (L.map(r=>`<tr class="clk" data-i="${r.i}"><td class="m" style="text-align:left">${r.srcLbl?`<button type="button" class="exp" aria-expanded="false" aria-label="Show the farms and plots in ${esc(r.id)}" title="Show the farms and plots in this inspection">▸</button>`:'<span class="xsp"></span>'}${dl(r.key)}</td><td class="m" style="text-align:left">${esc(r.id)}</td><td>${esc(r.ph)}</td><td><b>${esc(farmTxt(r))}</b>${r.part?srcTag(r):''}</td><td class="m" style="text-align:left">${esc(plotTxt(r))}</td><td>${esc(r.vr)}</td><td>${esc(r.cl)}</td><td class="m">${r.pal||'–'}</td><td class="m">${r.box}</td>${d!=null?`<td class="m" style="color:var(--orange);font-weight:600">${f1(r.d[d])}%</td>`:''}<td class="m">${f1(r.tot)}%</td><td>${esc(topDef(r))}</td><td><span class="chip ${r.dec==='R'?'bad':'ok'}">${esc(r.dn)}</span></td></tr>${r.srcLbl?subRow(r,d):''}`).join('')||'<tr><td colspan="13" class="note">No sessions</td></tr>')+'</tbody>';
+  return`<thead><tr><th>Date</th><th>Inspection</th><th>Container</th><th>Packhouse</th><th>Farm</th><th>Plot</th><th>Variety</th><th>Client</th><th class="m">Pallets</th><th class="m">Samples</th>${d!=null?`<th class="m" style="color:var(--orange)">${esc(DEF[d][0])}</th>`:''}<th class="m">Total defect</th><th>Top defect</th><th>Decision</th></tr></thead><tbody>`+
+   (L.map(r=>`<tr class="clk" data-i="${r.i}"><td class="m" style="text-align:left">${r.srcLbl?`<button type="button" class="exp" aria-expanded="false" aria-label="Show the farms and plots in ${esc(r.id)}" title="Show the farms and plots in this inspection">▸</button>`:'<span class="xsp"></span>'}${dl(r.key)}</td><td class="m" style="text-align:left">${esc(r.id)}</td><td class="m" style="text-align:left;white-space:nowrap">${ctrHtml(r)}</td><td>${esc(r.ph)}</td><td><b>${esc(farmTxt(r))}</b>${r.part?srcTag(r):''}</td><td class="m" style="text-align:left">${esc(plotTxt(r))}</td><td>${esc(r.vr)}</td><td>${esc(r.cl)}</td><td class="m">${r.pal||'–'}</td><td class="m">${r.box}</td>${d!=null?`<td class="m" style="color:var(--orange);font-weight:600">${f1(r.d[d])}%</td>`:''}<td class="m">${f1(r.tot)}%</td><td>${esc(topDef(r))}</td><td><span class="chip ${r.dec==='R'?'bad':'ok'}">${esc(r.dn)}</span></td></tr>${r.srcLbl?subRow(r,d):''}`).join('')||'<tr><td colspan="14" class="note">No sessions</td></tr>')+'</tbody>';
 }/* Truck list on the page: follows the filters and its own decision control, newest first */
 function trucks(rs){const L=rs.filter(DECF[V.trk]).sort((a,b)=>b.key-a.key||b.tot-a.tot);
   document.getElementById('trkSub').textContent=`${L.length} session${L.length===1?'':'s'} · newest first · click a session for its full defect breakdown`;
@@ -577,7 +602,7 @@ function renderTruck(i,f){const r=rows[i];
   const srcBar=opts.length?`<div class="mf"><div class="mg"><span class="ml">Farm</span><select class="msel${sel?' on':''}" data-act="src" aria-label="Show defects for"><option value="">All farms · whole inspection</option>${opts.map((o,j)=>`<option value="${j}"${sel===o?' selected':''}>${esc(o.l)} · ${o.x.box} sample${o.x.box===1?'':'s'}</option>`).join('')}</select></div>${sel?'<button type="button" class="mrs" data-act="srcAll">Show whole inspection</button>':''}</div>${sel?`<p class="note" style="margin:-6px 0 12px">Defects below are from ${esc(sel.l)}'s ${x0.box} samples only. Decision and Brix are for the whole inspection.</p>`:''}`:'';
   const ds=DEF.map((x,k)=>({n:x[0],g:x[1],v:x0.d[k]})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),mx=Math.max(.1,...ds.map(x=>x.v));
   const gs=Object.keys(GC).map(g=>({g,v:ds.filter(x=>x.g===g).reduce((s,x)=>s+x.v,0)})).filter(x=>x.v>0);
-  md.innerHTML=head(`Inspection ${esc(r.id)} · ${esc(r.ph)} · ${dl(r.key)} ${r.y}`,(r.pparts?r.pparts.map(p=>`${esc(p.farm)} ${esc(pl(p))}`).join(' <span style="color:var(--orange)">+</span> '):`${esc(r.farm)} ${esc(pl(r))}`)+(r.pparts?' <span class="chip warn">mixed</span>':''),`${esc(r.cat)} · ${esc(r.vr)} · ${esc(r.cls)} · ${esc(r.cl)}${r.co!=='(no country)'?' ('+esc(r.co)+')':''}${r.ctr?' · container '+esc(r.ctr):''}`)+srcBar+
+  md.innerHTML=head(`Inspection ${esc(r.id)} · ${esc(r.ph)} · ${dl(r.key)} ${r.y}`,(r.pparts?r.pparts.map(p=>`${esc(p.farm)} ${esc(pl(p))}`).join(' <span style="color:var(--orange)">+</span> '):`${esc(r.farm)} ${esc(pl(r))}`)+(r.pparts?' <span class="chip warn">mixed</span>':''),`${esc(r.cat)} · ${esc(r.vr)} · ${esc(r.cls)} · ${esc(r.cl)}${r.co!=='(no country)'?' ('+esc(r.co)+')':''}${' · '+(r.ctr?'container ':'')+ctrHtml(r)}`)+srcBar+
    `<div class="ms"><div><b>${sel?x0.box+' of '+r.box:r.box+' · '+r.pal}</b><span>${sel?'Samples':'Samples · pallets'}</span></div><div><b>${f1(x0.tot)}%</b><span>Total defect${sel?' · '+esc(x0.farm):''}</span></div><div><b><span class="chip ${r.dec==='R'?'bad':'ok'}" style="font-size:12px">${esc(r.dn)}</span></b><span>Decision</span></div><div><b>${r.brix==null?'–':r.brix.toFixed(1)}</b><span>Avg Brix</span></div></div>
    <div class="stk" style="margin:4px 0 6px">${gs.map(o=>`<i style="width:${o.v/(x0.tot||1)*100}%;background:${GC[o.g]}" title="${o.g}: ${f1(o.v)}%"></i>`).join('')}</div>
    <div class="leg" style="margin-bottom:14px">${gs.map(o=>`<span><i style="background:${GC[o.g]}"></i>${o.g} ${f1(o.v)}%</span>`).join('')}</div>
