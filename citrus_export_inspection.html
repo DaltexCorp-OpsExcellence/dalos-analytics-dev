@@ -697,6 +697,7 @@ function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);
 }
 </script>
 <script src="switcher.js" defer></script>
+<script src="dal_ui.js" defer></script>
 <script src="rail.js" defer></script>
 <script>
 /* frozen header: once the hero scrolls away its KPIs move into the top bar and the filter bar folds into one line of active filters */
@@ -712,9 +713,9 @@ function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);
   const place=()=>{const st=Math.floor(top.getBoundingClientRect().height),fz=st+(getComputedStyle(bar).position==='sticky'&&!R.classList.contains('fl-off')&&!(R.classList.contains('fl-right')&&innerWidth>=1000)?bar.offsetHeight:0);R.style.setProperty('--stickTop',st+'px');R.style.setProperty('--frozenH',fz+'px')};
   const flt=document.getElementById('fltPos');
   const cnt=()=>{if(!flt)return;const n=[...bar.querySelectorAll('select')].filter(s=>s.selectedIndex>0).length;flt.querySelector('span').textContent='Filters'+(n?' \u00b7 '+n+' on':'')};
-  const setM=m=>{if(!flt)return;R.classList.toggle('fl-right',m==='right');R.classList.toggle('fl-off',m==='off');flt.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));try{localStorage.setItem('ciFiltPos',m)}catch(e){}cnt();place()};
+  const setM=m=>{if(!flt)return;R.classList.toggle('fl-right',m==='right');R.classList.toggle('fl-off',m==='off');flt.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));try{localStorage.setItem('dalFiltPos',m)}catch(e){}cnt();place()};
   if(flt)flt.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setM(b.dataset.m)});
-  let m0='top';try{m0=localStorage.getItem('ciFiltPos')||'top'}catch(e){}
+  let m0='top';try{m0=localStorage.getItem('dalFiltPos')||'top'}catch(e){}
   fs.addEventListener('click',e=>{const c=e.target.closest('.fc'),o=e.target.closest('.fo');
     if(c){const s=document.getElementById(c.dataset.id);if(s){s.selectedIndex=0;if(s.onchange)s.onchange()}}
     if(o)R.classList.toggle('fopen');
