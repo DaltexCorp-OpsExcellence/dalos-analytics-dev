@@ -177,7 +177,14 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
 
 .bar{position:sticky;top:var(--stickTop,56px);z-index:3;transition:top .2s}
 html.frz .bar .drill{display:none}html.frz .bar{padding:8px 16px}
-@media (max-width:760px){.bar{position:static}.kbar .hst{padding:6px 16px;gap:4px 16px}.kbar .hst b{font-size:14px}}</style>
+@media (max-width:760px){.bar{position:static}.kbar .hst{padding:6px 16px;gap:4px 16px}.kbar .hst b{font-size:14px}}.pf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-2px 0 12px}
+.pf:empty{display:none}
+.pf select,.pf input{font:600 12.5px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:6px 11px;min-height:34px;max-width:190px;cursor:pointer}
+.pf input{min-width:220px;cursor:text;font-weight:500}
+.pf select:focus-visible,.pf input:focus-visible,.pfx:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.pf select.on{border-color:var(--orange);background:#fff7ed}
+.pfx{font:600 12px var(--font);color:var(--orange);background:none;border:0;cursor:pointer;padding:6px 4px}
+@media(max-width:560px){.pf select,.pf input{max-width:none;flex:1 1 45%}}</style>
 </head>
 <body>
 <header class="top">
@@ -250,6 +257,7 @@ html.frz .bar .drill{display:none}html.frz .bar{padding:8px 16px}
       <div class="ph"><div><h2>Scorecard by <span id="scT">plot</span></h2>
       <div class="sub">Sorted by average defect % · plots marked “not in Land Cloud” need fixing with the Agro team</div></div>
       <div class="pc"><label for="vScore">Show by</label><select id="vScore"></select></div></div>
+      <div class="pf" id="pfScore" role="group" aria-label="Scorecard filters"></div>
       <div class="scroll"><table id="score"></table></div>
     </div>
 
@@ -257,6 +265,7 @@ html.frz .bar .drill{display:none}html.frz .bar{padding:8px 16px}
       <div class="ph"><div><h2>Trucks</h2>
       <div class="sub" id="trkSub">Every truck behind the numbers above · click a truck for its full defect breakdown</div></div>
       <div class="pc"><label for="vTrk">Show</label><select id="vTrk"></select></div></div>
+      <div class="pf" id="pfTrk" role="group" aria-label="Truck list filters"></div>
       <div class="scroll"><table id="trk"></table></div>
     </div>
   </div>
@@ -535,7 +544,29 @@ document.querySelector('main').addEventListener('click',e=>{
   if(ds.dg!==undefined)openDrill(GD[ds.dg][0],GD[ds.dg][2](ds.dv),rs.filter(inG(ds.dg,ds.dv)));
 });
 
-function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);score(rs);heat(rs);trucks(rs);drawTrend();drawStrip()}
+/* Panel filters (Scorecard, Trucks): narrow one panel on top of the page filters, same as Export Inspection.
+   Lists are linked inside the panel, like the page filters. */
+const plotLbl=r=>r.farm+' '+(r.sec?r.sec+'-':'')+r.plot;
+const PFD={ph:['All packhouses',r=>r.ph],cat:['All categories',r=>r.cat],vr:['All varieties',r=>r.vr],farm:['All farms',r=>r.farm],pk:['All plots',plotLbl]};
+const PF={score:{ph:'All',cat:'All',vr:'All',farm:'All',pk:'All'},trk:{ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',q:''}};
+const pfHit=(p,skip)=>r=>Object.keys(PFD).every(k=>k===skip||PF[p][k]==='All'||PFD[k][1](r)===PF[p][k]);
+const pfQ=p=>r=>{const q=(PF[p].q||'').trim().toLowerCase();return !q||[r.date,dl(r.key),r.ph,plotLbl(r),r.vr,r.cat,r.dn,r.src].join(' ').toLowerCase().includes(q)};
+const pfRows=(p,rs)=>rs.filter(r=>pfHit(p)(r)&&pfQ(p)(r));
+function pfBar(p,id,rs){const el=document.getElementById(id),f=PF[p];
+  for(let pass=0,ch=true;ch&&pass<5;pass++){ch=false;for(const k of Object.keys(PFD))if(f[k]!=='All'&&!rs.filter(pfHit(p,k)).some(r=>PFD[k][1](r)===f[k])){f[k]='All';ch=true}}
+  let h=Object.keys(PFD).map(k=>{const o=[...new Set(rs.filter(pfHit(p,k)).map(PFD[k][1]))].sort();if(o.length<2&&f[k]==='All')return'';
+    return`<select data-pf="${p}" data-k="${k}" aria-label="${PFD[k][0].replace('All ','')}"${f[k]!=='All'?' class="on"':''}><option value="All">${PFD[k][0]}</option>${o.map(v=>`<option value="${esc(v)}"${v===f[k]?' selected':''}>${esc(v)}</option>`).join('')}</select>`}).join('');
+  if('q' in f)h+=`<input type="search" data-pf="${p}" data-k="q" placeholder="Search date, farm, plot, variety, sheet rowâ€¦" value="${esc(f.q)}" aria-label="Search trucks">`;
+  if(Object.keys(PFD).some(k=>f[k]!=='All')||f.q)h+=`<button type="button" class="pfx" data-pf="${p}" data-k="clear">Clear</button>`;
+  el.innerHTML=h;
+}
+const pfMain=document.querySelector('main');
+pfMain.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.pf||t.dataset.k==='q')return;PF[t.dataset.pf][t.dataset.k]=t.value;render()});
+pfMain.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.k!=='q')return;PF[t.dataset.pf].q=t.value;trucks(pfRows('trk',cur()))});
+pfMain.addEventListener('click',e=>{const t=e.target.closest('.pfx');if(!t)return;const p=t.dataset.pf;Object.keys(PFD).forEach(k=>PF[p][k]='All');if('q' in PF[p])PF[p].q='';render()});
+function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);
+  pfBar('score','pfScore',rs);score(pfRows('score',rs));heat(rs);
+  pfBar('trk','pfTrk',rs);trucks(pfRows('trk',rs));drawTrend();drawStrip()}
 (async()=>{
   const hst=document.getElementById('hst');hst.innerHTML='<div><b>…</b><span>Loading trucks</span></div>';
   try{await loadRows()}catch(e){hst.innerHTML='<div><b>!</b><span>Could not load data: '+esc(e.message)+'</span></div>';return}
