@@ -350,7 +350,7 @@ function barList(elId,entries,accent,dim){
 function wkEnd(start){var d=new Date(start+'T00:00:00');d.setDate(d.getDate()+6);return d;}
 function wkRange(start){if(!start)return '—';var a=new Date(start+'T00:00:00'),b=wkEnd(start);return a.getDate()+(a.getMonth()!==b.getMonth()?' '+MON3[a.getMonth()]:'')+' – '+b.getDate()+' '+MON3[b.getMonth()]+' '+b.getFullYear();}
 function niceMax(v){if(v<=0)return 1;var p=Math.pow(10,Math.floor(Math.log10(v))),f=v/p;var n=f<=1?1:f<=1.5?1.5:f<=2?2:f<=2.5?2.5:f<=3?3:f<=4?4:f<=5?5:f<=6?6:f<=8?8:10;return n*p;}
-function wkVal(v){return v>=100?fmtN(v):fmtT(v);}
+function wkVal(v,compact){if(compact){if(v>=1000)return (v/1000).toFixed(v>=10000?0:1)+"k";return v>=10?String(Math.round(v)):v.toFixed(1);}return v>=100?fmtN(v):fmtT(v);}
 function wkTip(){var t=document.getElementById('wk-tip');if(!t){t=document.createElement('div');t.id='wk-tip';t.className='wk-tip';document.body.appendChild(t);}return t;}
 /* ---- shared chart tooltip: any element with data-tt="<html>" shows it on hover ---- */
 var _ttCtx=null;
@@ -393,7 +393,7 @@ function weeklyBars(host,series,color,prior,opt){
   var innerW=Math.max(60,W-left-right), slot=innerW/n;
   var rotate=slot<54, every=rotate?Math.max(1,Math.ceil(16/slot)):1, bottom=rotate?46:(slot>=96?34:22);
   var groupW=Math.min(slot*0.74,hasPrior?120:76), bw=hasPrior?(groupW-4)/2:groupW;
-  var showVals=bw>=16, base=top+plotH, H=base+bottom;
+  var showVals=bw>=8, compact=(hasPrior?bw+4:slot)<46, lblFs=(bw>=34?11:10), placed=[], cands=[], barBoxes=[], base=top+plotH, H=base+bottom;
   var y=function(v){return base-(v/maxV)*plotH;};
   var svg='';
   for(var t=0;t<=4;t++){var v=maxV*t/4,yy=y(v);svg+='<line x1="'+left+'" y1="'+yy+'" x2="'+(W-right)+'" y2="'+yy+'" stroke="var(--border)" stroke-width="1"'+(t===0?'':' stroke-dasharray="4,3"')+'/><text x="'+(left-8)+'" y="'+(yy+3.5)+'" font-size="10" fill="var(--text3)" text-anchor="end" font-family="var(--mono)">'+(maxV>=1000?fmtN(v):(v%1?v.toFixed(1):v))+'</text>';}
@@ -405,12 +405,22 @@ function weeklyBars(host,series,color,prior,opt){
       var v=b[0]; if(v<=0&&j>0)return;
       var h=Math.max(v>0?3:0,(v/maxV)*plotH), by=base-h;
       svg+='<rect class="wk-bar" x="'+b[2]+'" y="'+by+'" width="'+bw+'" height="'+h+'" rx="'+Math.min(4,bw/4)+'" fill="'+b[1]+'" pointer-events="none"/>';
-      if(showVals&&v>0)svg+='<text x="'+(b[2]+bw/2)+'" y="'+(by-5)+'" font-size="'+(bw>=34?11:10)+'" fill="'+(j===0?'var(--navy)':'var(--text3)')+'" text-anchor="middle" font-weight="'+(j===0?700:600)+'" font-family="var(--mono)" pointer-events="none">'+wkVal(v)+'</text>';
+      barBoxes.push([b[2],b[2]+bw,by]);
+      if(showVals&&v>0)cands.push({v:v,j:j,lx:b[2]+bw/2,ly:by-5,lt:wkVal(v,compact)});
     });
     if(i%every===0){
       var lbl=slot>=96?wkRange(s.start).replace(/ \d{4}$/,''):s.label, ly=base+(rotate?10:16);
       svg+='<text x="'+cx+'" y="'+ly+'" font-size="10" fill="var(--text2)" text-anchor="'+(rotate?'end':'middle')+'"'+(rotate?' transform="rotate(-45 '+cx+' '+ly+')"':'')+' pointer-events="none">'+esc(lbl)+'</text>';
     }
+  });
+  // Value labels: biggest first (peaks always labelled); skip any label that would
+  // overlap another label or sit on top of a neighbouring bar. Hover still shows every value.
+  cands.sort(function(a,b){return (a.j-b.j)||(b.v-a.v);}).forEach(function(c){
+    var lw=c.lt.length*lblFs*0.62+4, x0=c.lx-lw/2, x1=c.lx+lw/2, yTop=c.ly-lblFs, yBot=c.ly+2;
+    if(placed.some(function(p){return x0<p[1]&&x1>p[0]&&yTop<p[3]&&yBot>p[2];}))return;
+    if(barBoxes.some(function(r){return x0<r[1]&&x1>r[0]&&yBot>r[2];}))return;
+    placed.push([x0,x1,yTop,yBot]);
+    svg+='<text x="'+c.lx+'" y="'+c.ly+'" font-size="'+lblFs+'" fill="'+(c.j===0?'var(--navy)':'var(--text3)')+'" text-anchor="middle" font-weight="'+(c.j===0?700:600)+'" font-family="var(--mono)" pointer-events="none">'+c.lt+'</text>';
   });
   var legend=hasPrior?'<div class="chart-legend" style="margin-top:6px"><div class="cl-item"><span class="cl-rect" style="background:'+color+'"></span>'+esc(CUR_SEASON)+'</div><div class="cl-item"><span class="cl-rect" style="background:var(--border2)"></span>'+esc(PRIOR_SEASON)+' · same window</div></div>':(opt.legend?'<div class="chart-legend" style="margin-top:6px"><div class="cl-item"><span class="cl-rect" style="background:'+color+'"></span>'+esc(opt.legend)+'</div></div>':'');
   var sum='';
