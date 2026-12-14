@@ -164,7 +164,15 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
 @media(max-width:760px){.stages{grid-template-columns:minmax(0,1fr)}.arr{transform:rotate(90deg);height:20px}}
 @media(max-width:768px){.top{padding:10px 14px}.brand small{display:none}.hero{padding:26px 16px 30px}.hst div{flex:1 1 40%}.wrap{padding:16px 12px 36px}.pr{grid-template-columns:7.5em minmax(0,1fr) 3.2em}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+/* frozen header: compact KPI strip appears under the top bar once the hero scrolls away; filter bar sticks below it */
+.kbar{position:fixed;left:0;right:0;z-index:4;background:var(--navy);color:#fff;box-shadow:0 4px 14px rgba(20,40,80,.28);transform:translateY(-110%);opacity:0;transition:transform .2s,opacity .2s;pointer-events:none}
+.kbar.on{transform:none;opacity:1;pointer-events:auto}
+.kbar .hst{max-width:1400px;margin:0 auto;padding:8px 32px;gap:6px 30px;margin-top:0}
+.kbar .hst div{min-width:0;display:flex;align-items:baseline;gap:7px}.kbar .hst b{display:inline;font-size:17px}
+.kbar .hst span{font-size:10px}
+.bar{position:sticky;top:var(--stickTop,56px);z-index:3;transition:top .2s}
+html.frz .bar .drill{display:none}html.frz .bar{padding:8px 16px}
+@media (max-width:760px){.bar{position:static}.kbar .hst{padding:6px 16px;gap:4px 16px}.kbar .hst b{font-size:14px}}</style>
 </head>
 <body>
 <header class="top">
@@ -174,6 +182,7 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
   <a class="pill" href="citrus_quality.html" style="text-decoration:none">← Quality</a><span class="pill demo" id="syncPill" title="Last time the Raw Inspection for Packhouse sheet was synced">Synced —</span>
   <span class="pill" id="rng">Season 2026/27</span>
 </header>
+<div class="kbar" id="kbar" aria-hidden="true"><div class="hst" id="kHst"></div></div>
 
 <section class="hero"><div class="hin">
   <div class="crumb"><a href="index.html" style="color:inherit">Home</a> / <a href="citrus_hub.html" style="color:inherit">Citrus</a> / <a href="citrus_quality.html" style="color:inherit">Quality</a> / Raw Inspection</div>
@@ -535,5 +544,18 @@ function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);score(
 </script>
 <script src="switcher.js" defer></script>
 <script src="rail.js" defer></script>
+<script>
+/* frozen header: mirror the hero KPIs into the fixed strip and keep the filter bar just below it */
+(function(){
+  const top=document.querySelector('.top'),hst=document.getElementById('hst'),kb=document.getElementById('kbar'),kh=document.getElementById('kHst');
+  if(!top||!hst||!kb)return;
+  const sync=()=>{kh.innerHTML=hst.innerHTML};
+  new MutationObserver(sync).observe(hst,{childList:true,subtree:true,characterData:true});sync();
+  let on=false;
+  const place=()=>{const th=top.offsetHeight;kb.style.top=th+'px';document.documentElement.style.setProperty('--stickTop',(th+(on?kb.offsetHeight:0))+'px')};
+  new IntersectionObserver(es=>{on=!es[0].isIntersecting&&es[0].boundingClientRect.top<0;kb.classList.toggle('on',on);document.documentElement.classList.toggle('frz',on);place()},{rootMargin:'-'+top.offsetHeight+'px 0px 0px 0px'}).observe(hst);
+  addEventListener('resize',place);place();
+})();
+</script>
 </body>
 </html>

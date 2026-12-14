@@ -179,7 +179,15 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
 @media(max-width:760px){.stages{grid-template-columns:minmax(0,1fr)}.arr{transform:rotate(90deg);height:20px}}
 @media(max-width:768px){.top{padding:10px 14px}.brand small{display:none}.hero{padding:26px 16px 30px}.hst div{flex:1 1 40%}.wrap{padding:16px 12px 36px}.pr{grid-template-columns:7.5em minmax(0,1fr) 3.2em}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+/* frozen header: compact KPI strip appears under the top bar once the hero scrolls away; filter bar sticks below it */
+.kbar{position:fixed;left:0;right:0;z-index:4;background:var(--navy);color:#fff;box-shadow:0 4px 14px rgba(20,40,80,.28);transform:translateY(-110%);opacity:0;transition:transform .2s,opacity .2s;pointer-events:none}
+.kbar.on{transform:none;opacity:1;pointer-events:auto}
+.kbar .hst{max-width:1400px;margin:0 auto;padding:8px 32px;gap:6px 30px;margin-top:0}
+.kbar .hst div{min-width:0;display:flex;align-items:baseline;gap:7px}.kbar .hst b{display:inline;font-size:17px}
+.kbar .hst span{font-size:10px}
+.bar{position:sticky;top:var(--stickTop,56px);z-index:3;transition:top .2s}
+html.frz .bar .drill{display:none}html.frz .bar{padding:8px 16px}
+@media (max-width:760px){.bar{position:static}.kbar .hst{padding:6px 16px;gap:4px 16px}.kbar .hst b{font-size:14px}}</style>
 </head>
 <body>
 <header class="top">
@@ -189,6 +197,7 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
   <a class="pill" href="citrus_quality.html" style="text-decoration:none">← Quality</a><span class="pill demo" id="syncPill" title="Read live from the DalOS inspection app">Live · inspection app</span>
   <span class="pill" id="rng">Season 2026/27</span>
 </header>
+<div class="kbar" id="kbar" aria-hidden="true"><div class="hst" id="kHst"></div></div>
 
 <section class="hero"><div class="hin">
   <div class="crumb"><a href="index.html" style="color:inherit">Home</a> / <a href="citrus_hub.html" style="color:inherit">Citrus</a> / <a href="citrus_quality.html" style="color:inherit">Quality</a> / Export Inspection</div>
@@ -206,6 +215,7 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
     <div><label for="fFarm">Farm</label><select id="fFarm"></select></div>
     <div><label for="fPk">Plot</label><select id="fPk"></select></div>
     <div><label for="fCl">Client</label><select id="fCl"></select></div>
+    <div><label for="fCo">Country</label><select id="fCo"></select></div>
     <div><label for="fDec">Decision</label><select id="fDec"></select></div>
     <button type="button" class="rst" id="fReset">Reset</button>
     <div class="drill"><span class="dl">Tip: click a day, defect, packhouse, dot or row to see the sessions behind it</span></div>
@@ -313,7 +323,7 @@ async function loadRows(){
     const pl=String(x.plot||''),ix=pl.indexOf('-'),dc=String(x.decision||'A').toUpperCase();
     return{id:x.id,ph:PHN[x.packhouse_id]||x.packhouse_id,date:String(dd).padStart(2,'0')+'/'+String(m).padStart(2,'0'),y,key:(m<6?m+12:m)*100+dd,
       farm:x.farm||'—',cat:x.category||'—',vr:x.variety||'—',sec:ix>0?pl.slice(0,ix):'',plot:ix>0?pl.slice(ix+1):(pl||'—'),box:+x.samples||0,pal:+x.pallets||0,
-      cl:x.client||'(no client)',co:x.country||'—',cls:x.class_name||'—',ctr:x.container_number||'',brix:x.brix==null?null:+x.brix,multi:!!x.multi_farm,src:x.sources||null,season:x.season,
+      cl:x.client||'(no client)',co:x.country||'(no country)',cls:x.class_name||'—',ctr:x.container_number||'',brix:x.brix==null?null:+x.brix,multi:!!x.multi_farm,src:x.sources||null,season:x.season,
       dec:dc.endsWith('R')?'R':'A',dn:DECN[dc]||dc,d,tot:d.reduce((a,b)=>a+b,0),saved:x.avg_total_defect==null?null:+x.avg_total_defect}});
   rows.forEach((r,i)=>{r.i=i;r.pk=r.farm+'|'+(r.sec?r.sec+'-':'')+r.plot;
     if(!r.src)return;
@@ -327,8 +337,8 @@ async function loadRows(){
     r.srcLbl=r.pparts.map(p=>p.farm+' '+pl(p)+' ('+p.box+' sample'+(p.box===1?'':'s')+')');
     for(const p of [...r.pparts,...r.fparts]){p.srcLbl=r.srcLbl;p.of=r}});
 }/* Filters (dropdowns). Drill-through never changes these: it opens a pop-up instead */
-const S={ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',cl:'All',dec:'All',by:'Variety'};
-const FK={ph:r=>r.ph,cat:r=>r.cat,vr:r=>r.vr,farm:r=>r.farm,pk:r=>r.pk,cl:r=>r.cl,dec:r=>r.dn};
+const S={ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',cl:'All',co:'All',dec:'All',by:'Variety'};
+const FK={ph:r=>r.ph,cat:r=>r.cat,vr:r=>r.vr,farm:r=>r.farm,pk:r=>r.pk,cl:r=>r.cl,co:r=>r.co,dec:r=>r.dn};
 const pl=r=>(r.sec?r.sec+'-':'')+r.plot;
 /* What a row shows in Farm / Plot: a whole mixed session lists every source, a filtered part only its own */
 const srcsOf=r=>r.pparts||[r];
@@ -342,7 +352,7 @@ const wavg=(rs,fn)=>rs.length?rs.reduce((s,r)=>s+fn(r),0)/rs.length:0;
 const MON=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dl=k=>{const m=Math.floor(k/100),d=k%100;return d+' '+MON[m>12?m-12:m]};
 
-const ALL={vr:'All varieties',ph:'All packhouses',cat:'All categories',farm:'All farms',pk:'All plots',cl:'All clients',dec:'All decisions'};
+const ALL={vr:'All varieties',ph:'All packhouses',cat:'All categories',farm:'All farms',pk:'All plots',cl:'All clients',co:'All countries',dec:'All decisions'};
 const optHtml=(opts,cur,key)=>opts.map(o=>`<option value="${esc(o)}"${cur===o?' selected':''}>${esc(o==='All'?ALL[key]||'All':o)}</option>`).join('');
 function seg(id,key,opts){const el=document.getElementById(id);
   el.innerHTML=optHtml(opts,S[key],key);el.onchange=()=>{S[key]=el.value;render()}}
@@ -355,7 +365,7 @@ const cur=skip=>((S.pk!=='All'||skip==='pk')?toP(rows):(S.farm!=='All'||skip==='
 function filters(){
   for(let pass=0,changed=true;changed&&pass<6;pass++){changed=false;
     for(const k of Object.keys(FK))if(S[k]!=='All'&&!cur(k).some(r=>has(FK[k](r),S[k]))){S[k]='All';changed=true}}
-  [['fPh','ph'],['fCat','cat'],['fVr','vr'],['fFarm','farm'],['fCl','cl'],['fDec','dec']].forEach(([id,k])=>seg(id,k,['All',...[...new Set(cur(k).flatMap(r=>vals(FK[k](r))))].sort()]));
+  [['fPh','ph'],['fCat','cat'],['fVr','vr'],['fFarm','farm'],['fCl','cl'],['fCo','co'],['fDec','dec']].forEach(([id,k])=>seg(id,k,['All',...[...new Set(cur(k).flatMap(r=>vals(FK[k](r))))].sort()]));
   /* Plot: grouped by farm, each plot labelled with its varieties */
   const el=document.getElementById('fPk'),m=new Map();
   for(const r of cur('pk')){if(!m.has(r.pk))m.set(r.pk,new Set());m.get(r.pk).add(r.vr)}
@@ -459,8 +469,8 @@ function heat(rs){const dim=V.heat,gm=grp(rs,dim),disp=GD[dim][2];setT('byT',nm(
 
 /* Panel filters: the Scorecard and the Sessions list each have their own filter row, applied on top of
    the page filters and only to that panel. Lists are linked inside the panel, like the page filters. */
-const PFD={ph:['All packhouses',r=>r.ph],farm:['All farms',r=>r.farm],vr:['All varieties',r=>r.vr],cl:['All clients',r=>r.cl],cls:['All classes',r=>r.cls]};
-const PF={score:{ph:'All',farm:'All',vr:'All',cl:'All',cls:'All'},trk:{ph:'All',farm:'All',vr:'All',cl:'All',cls:'All',q:''}};
+const PFD={ph:['All packhouses',r=>r.ph],farm:['All farms',r=>r.farm],vr:['All varieties',r=>r.vr],cl:['All clients',r=>r.cl],co:['All countries',r=>r.co],cls:['All classes',r=>r.cls]};
+const PF={score:{ph:'All',farm:'All',vr:'All',cl:'All',co:'All',cls:'All'},trk:{ph:'All',farm:'All',vr:'All',cl:'All',co:'All',cls:'All',q:''}};
 const pfHit=(p,skip)=>r=>Object.keys(PFD).every(k=>k===skip||PF[p][k]==='All'||has(PFD[k][1](r),PF[p][k]));
 const pfQ=p=>r=>{const q=(PF[p].q||'').trim().toLowerCase();return !q||[r.id,farmTxt(r),plotTxt(r),...((r.of||r).pparts||[]).map(p=>p.farm+' '+pl(p)),r.vr,r.cl,r.co,r.ctr].join(' ').toLowerCase().includes(q)};
 const pfOk=p=>r=>pfHit(p)(r)&&pfQ(p)(r);
@@ -504,9 +514,9 @@ function trucks(rs){const L=rs.filter(DECF[V.trk]).sort((a,b)=>b.key-a.key||b.to
    one level deeper) or one session's detail. Back pops a frame. In-pop filter options come from the drilled
    set before filtering, and a filter group only shows when it has more than one choice. */
 const ov=document.getElementById('ov'),md=document.getElementById('md');let lastFocus=null,STACK=[];
-const MFK={ph:['Packhouse',r=>r.ph],farm:['Farm',r=>r.farm],vr:['Variety',r=>r.vr],cl:['Client',r=>r.cl],dec:['Decision',r=>r.dn]};
+const MFK={ph:['Packhouse',r=>r.ph],farm:['Farm',r=>r.farm],vr:['Variety',r=>r.vr],cl:['Client',r=>r.cl],co:['Country',r=>r.co],dec:['Decision',r=>r.dn]};
 const BDK={pk:['Plot',r=>r.pk,k=>k.replace('|',' ')],farm:['Farm',r=>r.farm,k=>k],cl:['Client',r=>r.cl,k=>k],co:['Country',r=>r.co,k=>k],cls:['Class',r=>r.cls,k=>k],vr:['Variety',r=>r.vr,k=>k],day:['Day',r=>String(r.key),k=>dl(+k)],ph:['Packhouse',r=>r.ph,k=>k],dec:['Decision',r=>r.dn,k=>k]};
-function newFrame(kicker,title,list,d){return{kicker,title,list,d:d==null?null:d,mf:{ph:[],farm:[],vr:[],cl:[],dec:[],pk:'All'},by:null}}
+function newFrame(kicker,title,list,d){return{kicker,title,list,d:d==null?null:d,mf:{ph:[],farm:[],vr:[],cl:[],co:[],dec:[],pk:'All'},by:null}}
 function head(kicker,title,sub){
   return`<div class="mh"><div>${STACK.length>1?'<button type="button" class="bk" data-act="back">← Back</button>':''}<div class="mk">${kicker}</div><h3 id="mdT">${title}</h3>${sub?`<div class="mk" style="text-transform:none;letter-spacing:0">${sub}</div>`:''}</div><button type="button" class="mx" data-act="close" aria-label="Close">✕</button></div>`}
 function show(wide){
@@ -562,7 +572,7 @@ function renderTruck(i,f){const r=rows[i];
   const srcBar=opts.length?`<div class="mf"><div class="mg"><span class="ml">Farm</span><select class="msel${sel?' on':''}" data-act="src" aria-label="Show defects for"><option value="">All farms · whole inspection</option>${opts.map((o,j)=>`<option value="${j}"${sel===o?' selected':''}>${esc(o.l)} · ${o.x.box} sample${o.x.box===1?'':'s'}</option>`).join('')}</select></div>${sel?'<button type="button" class="mrs" data-act="srcAll">Show whole inspection</button>':''}</div>${sel?`<p class="note" style="margin:-6px 0 12px">Defects below are from ${esc(sel.l)}'s ${x0.box} samples only. Decision and Brix are for the whole inspection.</p>`:''}`:'';
   const ds=DEF.map((x,k)=>({n:x[0],g:x[1],v:x0.d[k]})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),mx=Math.max(.1,...ds.map(x=>x.v));
   const gs=Object.keys(GC).map(g=>({g,v:ds.filter(x=>x.g===g).reduce((s,x)=>s+x.v,0)})).filter(x=>x.v>0);
-  md.innerHTML=head(`Inspection ${esc(r.id)} · ${esc(r.ph)} · ${dl(r.key)} ${r.y}`,(r.pparts?r.pparts.map(p=>`${esc(p.farm)} ${esc(pl(p))}`).join(' <span style="color:var(--orange)">+</span> '):`${esc(r.farm)} ${esc(pl(r))}`)+(r.pparts?' <span class="chip warn">mixed</span>':''),`${esc(r.cat)} · ${esc(r.vr)} · ${esc(r.cls)} · ${esc(r.cl)}${r.co!=='—'?' ('+esc(r.co)+')':''}${r.ctr?' · container '+esc(r.ctr):''}`)+srcBar+
+  md.innerHTML=head(`Inspection ${esc(r.id)} · ${esc(r.ph)} · ${dl(r.key)} ${r.y}`,(r.pparts?r.pparts.map(p=>`${esc(p.farm)} ${esc(pl(p))}`).join(' <span style="color:var(--orange)">+</span> '):`${esc(r.farm)} ${esc(pl(r))}`)+(r.pparts?' <span class="chip warn">mixed</span>':''),`${esc(r.cat)} · ${esc(r.vr)} · ${esc(r.cls)} · ${esc(r.cl)}${r.co!=='(no country)'?' ('+esc(r.co)+')':''}${r.ctr?' · container '+esc(r.ctr):''}`)+srcBar+
    `<div class="ms"><div><b>${sel?x0.box+' of '+r.box:r.box+' · '+r.pal}</b><span>${sel?'Samples':'Samples · pallets'}</span></div><div><b>${f1(x0.tot)}%</b><span>Total defect${sel?' · '+esc(x0.farm):''}</span></div><div><b><span class="chip ${r.dec==='R'?'bad':'ok'}" style="font-size:12px">${esc(r.dn)}</span></b><span>Decision</span></div><div><b>${r.brix==null?'–':r.brix.toFixed(1)}</b><span>Avg Brix</span></div></div>
    <div class="stk" style="margin:4px 0 6px">${gs.map(o=>`<i style="width:${o.v/(x0.tot||1)*100}%;background:${GC[o.g]}" title="${o.g}: ${f1(o.v)}%"></i>`).join('')}</div>
    <div class="leg" style="margin-bottom:14px">${gs.map(o=>`<span><i style="background:${GC[o.g]}"></i>${o.g} ${f1(o.v)}%</span>`).join('')}</div>
@@ -580,7 +590,7 @@ md.addEventListener('click',e=>{const xb=e.target.closest('.exp');if(xb){toggleS
   if(a==='srcAll'){f.src=null;renderPop();return}
   if(a==='close'){closePop();return}
   if(a==='back'){STACK.pop();renderPop();return}
-  if(a==='clear'){f.mf={ph:[],farm:[],vr:[],cl:[],dec:[],pk:'All'};renderPop();return}
+  if(a==='clear'){f.mf={ph:[],farm:[],vr:[],cl:[],co:[],dec:[],pk:'All'};renderPop();return}
   if(a.startsWith('chip:')){const[,k,j]=a.split(':');if(j===''){f.mf[k]=[]}else{const v=f.opts[k][+j],s=f.mf[k];s.includes(v)?s.splice(s.indexOf(v),1):s.push(v)}renderPop();return}
   if(a.startsWith('bk:')){const o=f.bk[+a.slice(3)],lbl=BDK[f.by][0],disp=BDK[f.by][2];openDrill(f.title+' › '+lbl,disp(o.k),o.x,f.d,true);return}
   if(a.startsWith('plot:')){const[,ix,j]=a.split(':'),r0=rows[+ix],r=r0.pparts?r0.pparts[+j||0]:r0;openDrill('Plot',`${r.farm} ${pl(r)} · ${r.vr}`,cur('pk').filter(x=>x.pk===r.pk&&x.vr===r.vr),null,true)}
@@ -627,5 +637,18 @@ function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);
 </script>
 <script src="switcher.js" defer></script>
 <script src="rail.js" defer></script>
+<script>
+/* frozen header: mirror the hero KPIs into the fixed strip and keep the filter bar just below it */
+(function(){
+  const top=document.querySelector('.top'),hst=document.getElementById('hst'),kb=document.getElementById('kbar'),kh=document.getElementById('kHst');
+  if(!top||!hst||!kb)return;
+  const sync=()=>{kh.innerHTML=hst.innerHTML};
+  new MutationObserver(sync).observe(hst,{childList:true,subtree:true,characterData:true});sync();
+  let on=false;
+  const place=()=>{const th=top.offsetHeight;kb.style.top=th+'px';document.documentElement.style.setProperty('--stickTop',(th+(on?kb.offsetHeight:0))+'px')};
+  new IntersectionObserver(es=>{on=!es[0].isIntersecting&&es[0].boundingClientRect.top<0;kb.classList.toggle('on',on);document.documentElement.classList.toggle('frz',on);place()},{rootMargin:'-'+top.offsetHeight+'px 0px 0px 0px'}).observe(hst);
+  addEventListener('resize',place);place();
+})();
+</script>
 </body>
 </html>
