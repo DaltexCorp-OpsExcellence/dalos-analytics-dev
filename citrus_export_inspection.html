@@ -81,7 +81,11 @@ tr:hover td{background:#fafbfd}
 .mb{display:inline-block;width:60px;height:6px;background:var(--bg);border-radius:3px;vertical-align:middle;margin-left:8px;overflow:hidden}.mb i{display:block;height:100%;background:var(--orange)}
 .chip{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
 .ok{color:#15803d;background:#dcfce7}.bad{color:#dc2626;background:#fef2f2}.warn{color:#92400e;background:#fffbeb;border:1px solid #fde68a}
-.scroll{overflow-x:auto}
+.scroll{overflow:auto;max-height:max(240px,min(calc(100vh - var(--frozenH,160px) - 24px),620px));min-height:0}
+/* frozen table headers: every table scrolls inside its box with the header row kept on top (page and pop-ups) */
+.scroll thead th{position:sticky;top:0;z-index:2;background:var(--white);box-shadow:inset 0 -1px 0 var(--border)}
+.scroll .subt thead th{position:static;box-shadow:none}
+.md .scroll{max-height:55vh}
 .note{font-size:12px;color:var(--text3);margin-top:10px}
 .sec{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin:36px 0 14px}
 .sec h3{margin:0;font-size:18px;font-weight:700;color:var(--navy)}.sec p{margin:0;font-size:13px;color:var(--text3)}
@@ -185,6 +189,7 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
 .kbar .hst{max-width:1400px;margin:0 auto;padding:8px 32px;gap:6px 30px;margin-top:0}
 .kbar .hst div{min-width:0;display:flex;align-items:baseline;gap:7px}.kbar .hst b{display:inline;font-size:17px}
 .kbar .hst span{font-size:10px}
+
 .bar{position:sticky;top:var(--stickTop,56px);z-index:3;transition:top .2s}
 html.frz .bar .drill{display:none}html.frz .bar{padding:8px 16px}
 @media (max-width:760px){.bar{position:static}.kbar .hst{padding:6px 16px;gap:4px 16px}.kbar .hst b{font-size:14px}}</style>
@@ -271,7 +276,7 @@ html.frz .bar .drill{display:none}html.frz .bar{padding:8px 16px}
       <div class="sub" id="trkSub">Every session behind the numbers above · click a session for its full defect breakdown</div></div>
       <div class="pc"><label for="vTrk">Show</label><select id="vTrk"></select></div></div>
       <div class="pf" id="pfTrk" role="group" aria-label="Session list filters"></div>
-      <div class="scroll" style="max-height:520px;overflow-y:auto"><table id="trk"></table></div>
+      <div class="scroll"><table id="trk"></table></div>
     </div>
   </div>
   </section>
@@ -645,7 +650,7 @@ function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);
   const sync=()=>{kh.innerHTML=hst.innerHTML};
   new MutationObserver(sync).observe(hst,{childList:true,subtree:true,characterData:true});sync();
   let on=false;
-  const place=()=>{const th=top.offsetHeight;kb.style.top=th+'px';document.documentElement.style.setProperty('--stickTop',(th+(on?kb.offsetHeight:0))+'px')};
+  const place=()=>{const th=top.offsetHeight;kb.style.top=th+'px';const st=th+(on?kb.offsetHeight:0),br=document.querySelector('.bar'),fz=st+(br&&getComputedStyle(br).position==='sticky'?br.offsetHeight:0);document.documentElement.style.setProperty('--stickTop',st+'px');document.documentElement.style.setProperty('--frozenH',fz+'px')};
   new IntersectionObserver(es=>{on=!es[0].isIntersecting&&es[0].boundingClientRect.top<0;kb.classList.toggle('on',on);document.documentElement.classList.toggle('frz',on);place()},{rootMargin:'-'+top.offsetHeight+'px 0px 0px 0px'}).observe(hst);
   addEventListener('resize',place);place();
 })();
