@@ -183,33 +183,61 @@ svg .clk:hover{fill:rgba(220,100,40,.18)}
 @media(max-width:760px){.stages{grid-template-columns:minmax(0,1fr)}.arr{transform:rotate(90deg);height:20px}}
 @media(max-width:768px){.top{padding:10px 14px}.brand small{display:none}.hero{padding:26px 16px 30px}.hst div{flex:1 1 40%}.wrap{padding:16px 12px 36px}.pr{grid-template-columns:7.5em minmax(0,1fr) 3.2em}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-/* frozen header: compact KPI strip appears under the top bar once the hero scrolls away; filter bar sticks below it */
-.kbar{position:fixed;left:0;right:0;z-index:4;background:var(--navy);color:#fff;box-shadow:0 4px 14px rgba(20,40,80,.28);transform:translateY(-110%);opacity:0;transition:transform .2s,opacity .2s;pointer-events:none}
-.kbar.on{transform:none;opacity:1;pointer-events:auto}
-.kbar .hst{max-width:1400px;margin:0 auto;padding:8px 32px;gap:6px 30px;margin-top:0}
-.kbar .hst div{min-width:0;display:flex;align-items:baseline;gap:7px}.kbar .hst b{display:inline;font-size:17px}
-.kbar .hst span{font-size:10px}
+/* frozen header: once the hero scrolls away the KPIs move into the top bar and the filter bar folds into one line */
+.tk{display:none;flex:1;justify-content:center;align-items:center;flex-wrap:wrap;gap:2px 24px;color:#fff}
+.tk div{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.tk b{font:600 16px var(--mono)}
+.tk span{font-size:9.5px;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.5)}
+html.frz .tk{display:flex}html.frz .top .sp,html.frz #rng,html.frz #syncPill{display:none}
+.fsum{display:none;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+.fsum .fl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-right:2px}
+.fsum .fc{font:600 12.5px var(--font);color:var(--navy);background:#fff7ed;border:1px solid var(--orange);border-radius:20px;padding:4px 10px;cursor:pointer}
+.fsum .fc:hover{background:#ffedd5}
+.fsum .fn{font-size:13px;color:var(--text2)}
+.fsum .fo{margin-left:auto;font:600 12.5px var(--font);color:var(--orange);background:#fff;border:1px solid var(--orange);border-radius:20px;padding:5px 13px;cursor:pointer}
+.fsum button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+@media(min-width:761px){html.frz .fsum{display:flex}html.frz:not(.fopen) .bar>:not(.fsum){display:none}html.frz.fopen .fsum{padding-bottom:8px;border-bottom:1px solid var(--border)}}
 
 .bar{position:sticky;top:var(--stickTop,56px);z-index:3;transition:top .2s}
-html.frz .bar .drill{display:none}html.frz .bar{padding:8px 16px}
-@media (max-width:760px){.bar{position:static}.kbar .hst{padding:6px 16px;gap:4px 16px}.kbar .hst b{font-size:14px}}/* hover box, same look as Citrus Shipments (citrus_dash.css .wk-tip) */
+html.frz .bar .drill{display:none}html.frz .bar{padding:7px 14px}
+@media (max-width:760px){.bar{position:static}.tk{gap:2px 14px}.tk b{font-size:13px}.tk span{font-size:8.5px}}/* hover box, same look as Citrus Shipments (citrus_dash.css .wk-tip) */
 .ttip{position:fixed;z-index:10050;pointer-events:none;display:none;background:var(--navy);color:#fff;border-radius:9px;padding:9px 11px;min-width:180px;max-width:320px;box-shadow:0 10px 28px rgba(20,40,80,.28);font-family:var(--font);font-size:12px}
 .ttip .tt-h{font-size:11px;font-weight:700;letter-spacing:.03em;color:#c7d3ea;margin-bottom:6px}.ttip .tt-h span{font-weight:600;color:#8ea3c8}
 .ttip .tt-r{display:flex;justify-content:space-between;gap:14px;margin:3px 0}
 .ttip .tt-r span{display:flex;align-items:center;gap:6px;color:#dbe4f3}
 .ttip .tt-r i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.35)}
 .ttip .tt-r b{font-family:var(--mono);font-size:12.5px;text-align:right}
-.ttip .tt-k{margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.15);font-size:10.5px;color:#8ea3c8;font-style:italic}</style>
+.ttip .tt-k{margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.15);font-size:10.5px;color:#8ea3c8;font-style:italic}/* filter position: top (default), a panel on the right, or hidden; picked in the top bar and remembered */
+.flt{display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:2px}
+.flt span{font:500 11px var(--mono);color:rgba(255,255,255,.6);padding:0 6px 0 8px;white-space:nowrap}
+.flt button{font:600 11.5px var(--font);color:rgba(255,255,255,.78);background:none;border:0;border-radius:16px;padding:4px 10px;cursor:pointer}
+.flt button:hover{color:#fff}
+.flt button[aria-pressed="true"]{background:var(--orange);color:#fff}
+.flt button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+html.fl-off .bar{display:none}
+@media(max-width:760px){.flt span{display:none}}
+@media(min-width:1000px){
+html.fl-right .wrap,html.fl-right .hin{max-width:1760px}
+html.fl-right .blk{display:grid;grid-template-columns:minmax(0,1fr) 220px;column-gap:20px;align-items:start}
+html.fl-right .blk>.grid{grid-column:1;grid-row:1}
+html.fl-right .blk>.bar{grid-column:2;grid-row:1;top:calc(var(--stickTop,64px) + 12px);flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:12px;padding:16px 14px!important;margin:0;max-height:calc(100vh - var(--stickTop,64px) - 24px);overflow:auto}
+html.fl-right .bar>div:not(.fsum):not(.drill){display:flex!important;flex-direction:column;gap:4px}
+html.fl-right .bar>.rst{display:block!important;margin:4px 0 0}
+html.fl-right .bar select{max-width:none!important;width:100%}
+html.fl-right .fsum{display:none!important}
+html.fl-right .bar .drill{display:none!important}
+html.fl-right .bar::before{content:"Filters";font:800 15px var(--font);color:var(--navy)}
+}
+</style>
 </head>
 <body>
 <header class="top">
   <div class="logo">D</div>
   <a class="brand" href="index.html" style="text-decoration:none">Dal<b>OS</b> Analytics<small>Citrus · Quality</small></a>
-  <div class="sp"></div>
-  <a class="pill" href="citrus_quality.html" style="text-decoration:none">← Quality</a><span class="pill demo" id="syncPill" title="Read live from the DalOS inspection app">Live · inspection app</span>
+  <div class="sp"></div><div class="tk" id="kHst" aria-hidden="true"></div>
+  <div class="flt" id="fltPos" role="group" aria-label="Where to show the filters"><span>Filters</span><button type="button" data-m="top" title="Filters above the charts">Top</button><button type="button" data-m="right" title="Filters in a panel on the right">Right</button><button type="button" data-m="off" title="Hide the filters (the ones you picked stay applied)">Hide</button></div><a class="pill" href="citrus_quality.html" style="text-decoration:none">← Quality</a><span class="pill demo" id="syncPill" title="Read live from the DalOS inspection app">Live · inspection app</span>
   <span class="pill" id="rng">Season 2026/27</span>
 </header>
-<div class="kbar" id="kbar" aria-hidden="true"><div class="hst" id="kHst"></div></div>
 
 <section class="hero"><div class="hin">
   <div class="crumb"><a href="index.html" style="color:inherit">Home</a> / <a href="citrus_hub.html" style="color:inherit">Citrus</a> / <a href="citrus_quality.html" style="color:inherit">Quality</a> / Export Inspection</div>
@@ -221,6 +249,7 @@ html.frz .bar .drill{display:none}html.frz .bar{padding:8px 16px}
 <main class="wrap">
   <section class="blk">
   <div class="bar">
+    <div class="fsum" id="fSum"></div>
     <div><label for="fPh">Packhouse</label><select id="fPh"></select></div>
     <div><label for="fCat">Category</label><select id="fCat"></select></div>
     <div><label for="fVr">Variety</label><select id="fVr"></select></div>
@@ -670,17 +699,30 @@ function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);
 <script src="switcher.js" defer></script>
 <script src="rail.js" defer></script>
 <script>
-/* frozen header: mirror the hero KPIs into the fixed strip and keep the filter bar just below it */
+/* frozen header: once the hero scrolls away its KPIs move into the top bar and the filter bar folds into one line of active filters */
 (function(){
-  const top=document.querySelector('.top'),hst=document.getElementById('hst'),kb=document.getElementById('kbar'),kh=document.getElementById('kHst');
-  if(!top||!hst||!kb)return;
+  const top=document.querySelector('.top'),hst=document.getElementById('hst'),kh=document.getElementById('kHst'),bar=document.querySelector('.bar'),fs=document.getElementById('fSum'),R=document.documentElement;
+  if(!top||!hst||!kh||!bar||!fs)return;
   const sync=()=>{kh.innerHTML=hst.innerHTML};
   new MutationObserver(sync).observe(hst,{childList:true,subtree:true,characterData:true});sync();
-  let on=false;
-  const place=()=>{const th=top.offsetHeight;kb.style.top=th+'px';const st=th+(on?kb.offsetHeight:0),br=document.querySelector('.bar'),fz=st+(br&&getComputedStyle(br).position==='sticky'?br.offsetHeight:0);document.documentElement.style.setProperty('--stickTop',st+'px');document.documentElement.style.setProperty('--frozenH',fz+'px')};
-  new IntersectionObserver(es=>{on=!es[0].isIntersecting&&es[0].boundingClientRect.top<0;kb.classList.toggle('on',on);document.documentElement.classList.toggle('frz',on);place()},{rootMargin:'-'+top.offsetHeight+'px 0px 0px 0px'}).observe(hst);
-  addEventListener('resize',place);place();
-})();
-</script>
+  const h=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const sum=()=>{cnt();const act=[...bar.querySelectorAll('select')].filter(s=>s.selectedIndex>0),op=R.classList.contains('fopen');
+    fs.innerHTML='<span class="fl">Filters</span>'+(act.length?act.map(s=>{const l=bar.querySelector('label[for="'+s.id+'"]');return '<button type="button" class="fc" data-id="'+s.id+'" title="Remove this filter">'+h(l?l.textContent:s.id)+': '+h(s.options[s.selectedIndex].text)+' \u2715</button>'}).join(''):'<span class="fn">none, showing everything</span>')
+      +'<button type="button" class="fo" aria-expanded="'+op+'">'+(op?'Hide filters \u25B4':'Change filters \u25BE')+'</button>'};
+  const place=()=>{const st=Math.floor(top.getBoundingClientRect().height),fz=st+(getComputedStyle(bar).position==='sticky'&&!R.classList.contains('fl-off')&&!(R.classList.contains('fl-right')&&innerWidth>=1000)?bar.offsetHeight:0);R.style.setProperty('--stickTop',st+'px');R.style.setProperty('--frozenH',fz+'px')};
+  const flt=document.getElementById('fltPos');
+  const cnt=()=>{if(!flt)return;const n=[...bar.querySelectorAll('select')].filter(s=>s.selectedIndex>0).length;flt.querySelector('span').textContent='Filters'+(n?' \u00b7 '+n+' on':'')};
+  const setM=m=>{if(!flt)return;R.classList.toggle('fl-right',m==='right');R.classList.toggle('fl-off',m==='off');flt.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));try{localStorage.setItem('ciFiltPos',m)}catch(e){}cnt();place()};
+  if(flt)flt.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setM(b.dataset.m)});
+  let m0='top';try{m0=localStorage.getItem('ciFiltPos')||'top'}catch(e){}
+  fs.addEventListener('click',e=>{const c=e.target.closest('.fc'),o=e.target.closest('.fo');
+    if(c){const s=document.getElementById(c.dataset.id);if(s){s.selectedIndex=0;if(s.onchange)s.onchange()}}
+    if(o)R.classList.toggle('fopen');
+    sum();place()});
+  const later=()=>setTimeout(()=>{sum();place()});
+  bar.addEventListener('change',later);bar.addEventListener('click',e=>{if(!fs.contains(e.target))later()});
+  new IntersectionObserver(es=>{const on=!es[0].isIntersecting&&es[0].boundingClientRect.top<0;R.classList.toggle('frz',on);if(!on)R.classList.remove('fopen');sum();place()},{rootMargin:'-'+top.offsetHeight+'px 0px 0px 0px'}).observe(hst);
+  addEventListener('resize',place);setM(m0);sum();place();
+})();</script>
 </body>
 </html>
