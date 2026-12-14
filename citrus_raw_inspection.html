@@ -218,6 +218,7 @@ html.frz .bar .drill{display:none}html.frz .bar{padding:8px 16px}
     <div><label for="fVr">Variety</label><select id="fVr"></select></div>
     <div><label for="fFarm">Farm</label><select id="fFarm"></select></div>
     <div><label for="fPk">Plot</label><select id="fPk"></select></div>
+    <div><label for="fTno">Truck no.</label><select id="fTno"></select></div>
     <div><label for="fDec">Decision</label><select id="fDec"></select></div>
     <button type="button" class="rst" id="fReset">Reset</button>
     <div class="drill"><span class="dl">Tip: click a day, defect, packhouse, dot or row to see the trucks behind it</span></div>
@@ -302,7 +303,7 @@ const DCOL=['blemish','green','sunburn','navel_defects','linear_split','net_spli
   'thrips','mites','scales','mealybug','fruit_fly','atrophy','alternaria','black_rot','brown_rot','penicillium','long_stem','stem_pull','harvest_injuries','bruising'];
 let rows=[],SYNCED=null;
 async function loadRows(){
-  const cols='packhouse,tab,source_row,insp_date,farm,category,variety,sector,plot,boxes,decision,synced_at,in_land_cloud,'+DCOL.join(',');
+  const cols='packhouse,tab,source_row,insp_date,truck_no,farm,category,variety,sector,plot,boxes,decision,synced_at,in_land_cloud,'+DCOL.join(',');
   const H={apikey:ANON,Authorization:'Bearer '+ANON},out=[];
   for(let off=0;;off+=1000){
     const r=await fetch(SB+'/rest/v1/raw_inspections?select='+cols+'&insp_date=not.is.null&order=insp_date.asc,packhouse.asc,source_row.asc&limit=1000&offset='+off,{headers:H});
@@ -314,12 +315,12 @@ async function loadRows(){
     if(x.in_land_cloud===false)MISSING.add((x.farm||'—')+'|'+(x.sector||'')+'|'+(x.plot||''));
     return{ph:PHN[x.packhouse]||x.packhouse,date:String(dd).padStart(2,'0')+'/'+String(m).padStart(2,'0'),y,key:(m<6?m+12:m)*100+dd,
       farm:x.farm||'—',cat:x.category||'—',vr:x.variety||'—',sec:x.sector||'',plot:x.plot||'',box:+x.boxes||0,
-      dec:String(x.decision||'').toUpperCase().startsWith('R')?'R':'A',d,tot:d.reduce((a,b)=>a+b,0),src:x.packhouse+' · '+x.tab+' row '+x.source_row}});
+      dec:String(x.decision||'').toUpperCase().startsWith('R')?'R':'A',d,tot:d.reduce((a,b)=>a+b,0),src:x.packhouse+' · '+x.tab+' row '+x.source_row,tno:String(x.truck_no||'').trim()||'(no truck no.)'}});
   rows.forEach((r,i)=>{r.i=i;r.pk=r.farm+'|'+r.sec+'-'+r.plot;r.dn=r.dec==='R'?'Rejected':'Accepted'});
 }
 /* Filters (dropdowns). Drill-through never changes these: it opens a pop-up instead */
-const S={ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',dec:'All',by:'Variety'};
-const FK={ph:r=>r.ph,cat:r=>r.cat,vr:r=>r.vr,farm:r=>r.farm,pk:r=>r.pk,dec:r=>r.dn};
+const S={ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',tno:'All',dec:'All',by:'Variety'};
+const FK={ph:r=>r.ph,cat:r=>r.cat,vr:r=>r.vr,farm:r=>r.farm,pk:r=>r.pk,tno:r=>r.tno,dec:r=>r.dn};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>n.toFixed(1);
 /* Raw % = simple average per row: each row is one truck and counts equally (not weighted by boxes) */
@@ -327,7 +328,7 @@ const wavg=(rs,fn)=>rs.length?rs.reduce((s,r)=>s+fn(r),0)/rs.length:0;
 const MON=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dl=k=>{const m=Math.floor(k/100),d=k%100;return d+' '+MON[m>12?m-12:m]};
 
-const ALL={vr:'All varieties',ph:'All packhouses',cat:'All categories',farm:'All farms',pk:'All plots',dec:'All decisions'};
+const ALL={vr:'All varieties',ph:'All packhouses',cat:'All categories',farm:'All farms',pk:'All plots',tno:'All trucks',dec:'All decisions'};
 const optHtml=(opts,cur,key)=>opts.map(o=>`<option value="${esc(o)}"${cur===o?' selected':''}>${esc(o==='All'?ALL[key]||'All':o)}</option>`).join('');
 function seg(id,key,opts){const el=document.getElementById(id);
   el.innerHTML=optHtml(opts,S[key],key);el.onchange=()=>{S[key]=el.value;render()}}
@@ -339,7 +340,7 @@ const cur=skip=>rows.filter(r=>match(r,skip));
 function filters(){
   for(let pass=0,changed=true;changed&&pass<6;pass++){changed=false;
     for(const k of Object.keys(FK))if(S[k]!=='All'&&!cur(k).some(r=>FK[k](r)===S[k])){S[k]='All';changed=true}}
-  [['fPh','ph'],['fCat','cat'],['fVr','vr'],['fFarm','farm'],['fDec','dec']].forEach(([id,k])=>seg(id,k,['All',...[...new Set(cur(k).map(FK[k]))].sort()]));
+  [['fPh','ph'],['fCat','cat'],['fVr','vr'],['fFarm','farm'],['fTno','tno'],['fDec','dec']].forEach(([id,k])=>seg(id,k,['All',...[...new Set(cur(k).map(FK[k]))].sort()]));
   /* Plot: grouped by farm, each plot labelled with its varieties */
   const el=document.getElementById('fPk'),m=new Map();
   for(const r of cur('pk')){if(!m.has(r.pk))m.set(r.pk,new Set());m.get(r.pk).add(r.vr)}
@@ -389,7 +390,7 @@ const tt=h=>' data-tt="'+esc(h)+'"';
 const ttTop=x=>{let b=0,bv=-1;DEF.forEach((d,i)=>{const v=wavg(x,r=>r.d[i]);if(v>bv){bv=v;b=i}});return bv>0?esc(DEF[b][0])+' '+f1(bv)+'%':'–'};
 const ttRej=x=>{const n=x.filter(r=>r.dec==='R').length;return n?n+' of '+x.length:'0'};
 const ttSum=(x,sw)=>[['Avg total defect',f1(wavg(x,r=>r.tot))+'%',sw],[UC+'s',x.length],[SZ,x.reduce((a,r)=>a+r.box,0).toLocaleString('en-GB')],['Rejected',ttRej(x)],['Top defect',ttTop(x)]];
-const dotTT=r=>tt(ttBox(r.date+' <span>· '+esc(r.ph)+'</span>',[['Farm · plot',esc(r.farm+' '+(r.sec?r.sec+'-':'')+r.plot)],['Variety',esc(r.vr)],[SZ,r.box],['Total defect',f1(r.tot)+'%',r.dec==='R'?'#dc2626':'#16a34a'],['Top defect',ttTop([r])],['Decision',r.dn]],'Click for truck detail'));
+const dotTT=r=>tt(ttBox(r.date+' <span>· '+esc(r.ph)+'</span>',[['Truck no.',esc(r.tno)],['Farm · plot',esc(r.farm+' '+(r.sec?r.sec+'-':'')+r.plot)],['Variety',esc(r.vr)],[SZ,r.box],['Total defect',f1(r.tot)+'%',r.dec==='R'?'#dc2626':'#16a34a'],['Top defect',ttTop([r])],['Decision',r.dn]],'Click for truck detail'));
 (function(){const tip=document.createElement('div');tip.className='ttip';tip.setAttribute('role','tooltip');document.body.appendChild(tip);let cur=null;
   const hide=()=>{tip.style.display='none';cur=null};
   document.addEventListener('mousemove',e=>{const el=e.target.closest&&e.target.closest('[data-tt]');if(!el){if(cur)hide();return}
@@ -472,9 +473,9 @@ function trucks(rs){const L=rs.filter(DECF[V.trk]).sort((a,b)=>b.key-a.key||b.to
    one level deeper) or one truck's detail. Back pops a frame. In-pop filter options come from the drilled
    set before filtering, and a filter group only shows when it has more than one choice. */
 const ov=document.getElementById('ov'),md=document.getElementById('md');let lastFocus=null,STACK=[];
-const MFK={ph:['Packhouse',r=>r.ph],farm:['Farm',r=>r.farm],vr:['Variety',r=>r.vr],dec:['Decision',r=>r.dn]};
+const MFK={ph:['Packhouse',r=>r.ph],farm:['Farm',r=>r.farm],vr:['Variety',r=>r.vr],tno:['Truck no.',r=>r.tno],dec:['Decision',r=>r.dn]};
 const BDK={pk:['Plot',r=>r.pk,k=>k.replace('|',' ')],farm:['Farm',r=>r.farm,k=>k],vr:['Variety',r=>r.vr,k=>k],day:['Day',r=>String(r.key),k=>dl(+k)],ph:['Packhouse',r=>r.ph,k=>k],dec:['Decision',r=>r.dn,k=>k]};
-function newFrame(kicker,title,list,d){return{kicker,title,list,d:d==null?null:d,mf:{ph:[],farm:[],vr:[],dec:[],pk:'All'},by:null}}
+function newFrame(kicker,title,list,d){return{kicker,title,list,d:d==null?null:d,mf:{ph:[],farm:[],vr:[],tno:[],dec:[],pk:'All'},by:null}}
 function head(kicker,title,sub){
   return`<div class="mh"><div>${STACK.length>1?'<button type="button" class="bk" data-act="back">← Back</button>':''}<div class="mk">${kicker}</div><h3 id="mdT">${title}</h3>${sub?`<div class="mk" style="text-transform:none;letter-spacing:0">${sub}</div>`:''}</div><button type="button" class="mx" data-act="close" aria-label="Close">✕</button></div>`}
 function show(wide){
@@ -537,7 +538,7 @@ md.addEventListener('click',e=>{const t=e.target.closest('[data-act],tr[data-i]'
   const a=t.dataset.act,f=STACK[STACK.length-1];if(a==='pk'||a==='by'||a.startsWith('mf:'))return;
   if(a==='close'){closePop();return}
   if(a==='back'){STACK.pop();renderPop();return}
-  if(a==='clear'){f.mf={ph:[],farm:[],vr:[],dec:[],pk:'All'};renderPop();return}
+  if(a==='clear'){f.mf={ph:[],farm:[],vr:[],tno:[],dec:[],pk:'All'};renderPop();return}
   if(a.startsWith('chip:')){const[,k,j]=a.split(':');if(j===''){f.mf[k]=[]}else{const v=f.opts[k][+j],s=f.mf[k];s.includes(v)?s.splice(s.indexOf(v),1):s.push(v)}renderPop();return}
   if(a.startsWith('bk:')){const o=f.bk[+a.slice(3)],lbl=BDK[f.by][0],disp=BDK[f.by][2];openDrill(f.title+' › '+lbl,disp(o.k),o.x,f.d,true);return}
   if(a.startsWith('plot:')){const r=rows[+a.slice(5)];openDrill('Plot',`${r.farm} ${r.sec}-${r.plot} · ${r.vr}`,cur().filter(x=>x.pk===r.pk&&x.vr===r.vr),null,true)}
@@ -568,10 +569,10 @@ document.querySelector('main').addEventListener('click',e=>{
 /* Panel filters (Scorecard, Trucks): narrow one panel on top of the page filters, same as Export Inspection.
    Lists are linked inside the panel, like the page filters. */
 const plotLbl=r=>r.farm+' '+(r.sec?r.sec+'-':'')+r.plot;
-const PFD={ph:['All packhouses',r=>r.ph],cat:['All categories',r=>r.cat],vr:['All varieties',r=>r.vr],farm:['All farms',r=>r.farm],pk:['All plots',plotLbl]};
-const PF={score:{ph:'All',cat:'All',vr:'All',farm:'All',pk:'All'},trk:{ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',q:''}};
+const PFD={ph:['All packhouses',r=>r.ph],cat:['All categories',r=>r.cat],vr:['All varieties',r=>r.vr],farm:['All farms',r=>r.farm],pk:['All plots',plotLbl],tno:['All trucks',r=>r.tno]};
+const PF={score:{ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',tno:'All'},trk:{ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',tno:'All',q:''}};
 const pfHit=(p,skip)=>r=>Object.keys(PFD).every(k=>k===skip||PF[p][k]==='All'||PFD[k][1](r)===PF[p][k]);
-const pfQ=p=>r=>{const q=(PF[p].q||'').trim().toLowerCase();return !q||[r.date,dl(r.key),r.ph,plotLbl(r),r.vr,r.cat,r.dn,r.src].join(' ').toLowerCase().includes(q)};
+const pfQ=p=>r=>{const q=(PF[p].q||'').trim().toLowerCase();return !q||[r.date,dl(r.key),r.tno,r.ph,plotLbl(r),r.vr,r.cat,r.dn,r.src].join(' ').toLowerCase().includes(q)};
 const pfRows=(p,rs)=>rs.filter(r=>pfHit(p)(r)&&pfQ(p)(r));
 function pfBar(p,id,rs){const el=document.getElementById(id),f=PF[p];
   for(let pass=0,ch=true;ch&&pass<5;pass++){ch=false;for(const k of Object.keys(PFD))if(f[k]!=='All'&&!rs.filter(pfHit(p,k)).some(r=>PFD[k][1](r)===f[k])){f[k]='All';ch=true}}
