@@ -13,11 +13,13 @@
 
   /* ---------- styles ---------- */
   const css=`
-.dal-tt{position:fixed;z-index:10060;pointer-events:none;display:none;background:#142850;color:#fff;border-radius:9px;padding:8px 11px;max-width:320px;box-shadow:0 10px 28px rgba(20,40,80,.28);font:500 12px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;white-space:pre-line}
+.dal-tt{position:fixed;z-index:10060;pointer-events:none;display:none;background:#142850;color:#fff;border-radius:9px;padding:9px 11px;min-width:120px;max-width:320px;box-shadow:0 10px 28px rgba(20,40,80,.28);font:500 12px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;white-space:pre-line}
+.dal-tt .h{font-size:11px;font-weight:700;letter-spacing:.03em;color:#c7d3ea;margin-bottom:5px;white-space:normal}
+.dal-tt .r{display:flex;justify-content:space-between;gap:14px;margin:2px 0;white-space:nowrap}.dal-tt .r span{color:#dbe4f3}.dal-tt .r b{font:600 12.5px 'IBM Plex Mono',monospace}
 /* Raw Inspection filter look */
 html.dal-ui .fbar,html.dal-ui #rail{border-radius:12px}
 html.dal-ui .fbar .ms-btn,html.dal-ui .fbar select,html.dal-ui .fbar .fsel,html.dal-ui .fbar .finput,html.dal-ui .fbar .fdate,html.dal-ui .fbar input[type=date],
-html.dal-ui .fl .ms-btn,html.dal-ui .fl select,html.dal-ui #rail .ms-btn,html.dal-ui #rail select{font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif!important;color:#142850!important;background-color:#f4f6fb!important;border:1px solid #e2e6f0!important;border-radius:20px!important;padding:7px 12px!important;min-height:36px!important;cursor:pointer}
+html.dal-ui .fl .ms-btn,html.dal-ui .fl select,html.dal-ui .fl input[type=date],html.dal-ui #rail .ms-btn,html.dal-ui #rail select{font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif!important;color:#142850!important;background-color:#f4f6fb!important;border:1px solid #e2e6f0!important;border-radius:20px!important;padding:7px 12px!important;min-height:36px!important;cursor:pointer}
 html.dal-ui .fbar .fsel,html.dal-ui .fl select,html.dal-ui .fbar select{padding-right:30px!important}
 html.dal-ui .fbar .ms-btn:hover,html.dal-ui .fl .ms-btn:hover,html.dal-ui .fbar select:hover,html.dal-ui .fbar .fsel:hover{border-color:#142850!important}
 html.dal-ui .fbar .ms-btn .cnt,html.dal-ui .fl .ms-btn .cnt{background:#DC6428!important}
@@ -33,23 +35,24 @@ html.dal-ui .fbar .ms-btn:focus-visible,html.dal-ui .fbar select:focus-visible,h
 .dal-flt button:hover{color:#fff}.dal-flt button[aria-pressed="true"]{background:#DC6428;color:#fff}
 .dal-flt button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 @media(max-width:760px){.dal-flt span{display:none}}
-html.dal-off .fbar.dal-fb{display:none!important}
-html.dal-top .fbar.dal-fb{position:sticky;top:var(--dalTop,54px);z-index:90}
+html.dal-off .dalui-bar{display:none!important}
+html.dal-top .dalui-bar{position:sticky;top:var(--dalTop,54px);z-index:90}
 .dal-fsum{display:none;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
 .dal-fsum .fl2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#8a95b0;margin-right:2px}
 .dal-fsum .fc{font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#142850;background:#fff7ed;border:1px solid #DC6428;border-radius:20px;padding:4px 10px}
 .dal-fsum .fn{font-size:13px;color:#4a5778}
 .dal-fsum .fo{margin-left:auto;font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#DC6428;background:#fff;border:1px solid #DC6428;border-radius:20px;padding:5px 13px;cursor:pointer}
-@media(min-width:761px){html.dal-top.dal-fz .dal-fsum{display:flex}html.dal-top.dal-fz:not(.dal-fopen) .fbar.dal-fb>:not(.dal-fsum){display:none!important}html.dal-top.dal-fz:not(.dal-fopen) .fbar.dal-fb{padding-top:8px!important;padding-bottom:8px!important}html.dal-top.dal-fz.dal-fopen .dal-fsum{padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #e2e6f0}}
+@media(min-width:761px){html.dal-top.dal-fz .dal-fsum{display:flex}html.dal-top.dal-fz:not(.dal-fopen) .dalui-bar>:not(.dal-fsum){display:none!important}html.dal-top.dal-fz:not(.dal-fopen) .dalui-bar{padding-top:8px!important;padding-bottom:8px!important}html.dal-top.dal-fz.dal-fopen .dal-fsum{padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #e2e6f0}}
 @media(min-width:1000px){
 html.dal-right .dal-fhost{margin-right:262px!important}
-html.dal-right .fbar.dal-fb{position:fixed;right:16px;top:calc(var(--dalTopV,54px) + 12px);width:232px;max-height:calc(100vh - var(--dalTopV,54px) - 24px);overflow:visible;z-index:95;margin:0!important;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px 14px!important}
-html.dal-right .fbar.dal-fb::before{content:"Filters";font:800 15px 'Plus Jakarta Sans',system-ui,sans-serif;color:#142850}
-html.dal-right .fbar.dal-fb>*,html.dal-right .fbar.dal-fb .fbar-top,html.dal-right .fbar.dal-fb .factions,html.dal-right .fbar.dal-fb .date-grp,html.dal-right .fbar.dal-fb .fgrp,html.dal-right .fbar.dal-fb .f{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex-wrap:nowrap;width:100%;margin:0}
-html.dal-right .fbar.dal-fb .fbar-sep,html.dal-right .fbar.dal-fb .fbar-label,html.dal-right .fbar.dal-fb .dal-fsum{display:none!important}
-html.dal-right .fbar.dal-fb .ms,html.dal-right .fbar.dal-fb .ms-btn,html.dal-right .fbar.dal-fb select,html.dal-right .fbar.dal-fb input,html.dal-right .fbar.dal-fb .fsel,html.dal-right .fbar.dal-fb .finput,html.dal-right .fbar.dal-fb button{width:100%!important;max-width:none!important;min-width:0!important}
-html.dal-right .fbar.dal-fb .ms{position:relative}
-html.dal-right .fbar.dal-fb .ms-dd{left:auto;right:calc(100% + 8px);top:0;min-width:220px}
+html.dal-right .dalui-bar{position:fixed!important;left:auto!important;right:16px!important;top:calc(var(--dalTopV,54px) + 12px)!important;width:232px!important;max-height:calc(100vh - var(--dalTopV,54px) - 24px)!important;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;z-index:95;margin:0!important;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px 14px!important}
+html.dal-right .dalui-bar::before{content:"Filters";font:800 15px 'Plus Jakarta Sans',system-ui,sans-serif;color:#142850}
+html.dal-right .dalui-bar>*,html.dal-right .dalui-bar .fbar-top,html.dal-right .dalui-bar .factions,html.dal-right .dalui-bar .date-grp,html.dal-right .dalui-bar .fgrp,html.dal-right .dalui-bar .f{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex-wrap:nowrap;width:100%;margin:0}
+html.dal-right .dalui-bar .fbar-sep,html.dal-right .dalui-bar .fbar-label,html.dal-right .dalui-bar .dal-fsum{display:none!important}
+html.dal-right .dalui-bar .ms,html.dal-right .dalui-bar .ms-btn,html.dal-right .dalui-bar select,html.dal-right .dalui-bar input,html.dal-right .dalui-bar .fsel,html.dal-right .dalui-bar .finput,html.dal-right .dalui-bar button{width:100%!important;max-width:none!important;min-width:0!important}
+html.dal-right .dalui-bar .ms{position:relative}
+html.dal-right .dalui-bar .gsearch{flex-direction:row!important;align-items:center}
+html.dal-right .dalui-bar .ms-dd{position:static!important;min-width:0!important;width:100%;max-height:240px;overflow:auto;margin-top:6px;box-shadow:none!important}
 }
 /* what's new tour */
 .dal-new{position:absolute;top:-6px;right:-6px;background:#DC6428;color:#fff;font:700 9px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.5px;border-radius:8px;padding:2px 5px;box-shadow:0 0 0 2px #142850;animation:dalPulse 1.6s ease-in-out infinite;pointer-events:none}
@@ -89,7 +92,7 @@ html.dal-right .fbar.dal-fb .ms-dd{left:auto;right:calc(100% + 8px);top:0;min-wi
       el=el.parentNode}
     if(!txt||!txt.trim()){if(cur){tip.style.display='none';cur=null}return}
     if(!tip.parentNode)D.body.appendChild(tip);
-    cur=el;tip.textContent=txt;tip.style.display='block';moveTip(e)},true);
+    cur=el;const ls2=txt.split('\n').map(s=>s.trim()).filter(Boolean);if(ls2.length>1){tip.innerHTML='<div class="h">'+h(ls2[0])+'</div>'+ls2.slice(1).map(l=>{const k=l.indexOf(': ');return k>0?'<div class="r"><span>'+h(l.slice(0,k))+'</span><b>'+h(l.slice(k+2))+'</b></div>':'<div>'+h(l)+'</div>'}).join('')}else tip.textContent=txt;tip.style.display='block';moveTip(e)},true);
   D.addEventListener('mousemove',e=>{if(cur)moveTip(e)},true);
   D.addEventListener('mouseout',e=>{if(cur&&(!e.relatedTarget||!cur.contains(e.relatedTarget))){tip.style.display='none';cur=null}},true);
   addEventListener('scroll',()=>{if(cur){tip.style.display='none';cur=null}},true);
@@ -101,10 +104,11 @@ html.dal-right .fbar.dal-fb .ms-dd{left:auto;right:calc(100% + 8px);top:0;min-wi
   const topbar=()=>D.querySelector('.topbar')||D.querySelector('header.top')||D.querySelector('.top');
   const mode=()=>R.classList.contains('dal-right')?'right':R.classList.contains('dal-off')?'off':'top';
   const findScroller=el=>{let p=el.parentElement;while(p&&p!==D.body&&p!==R){const s=getComputedStyle(p);if(/(auto|scroll)/.test(s.overflowY)&&p.scrollHeight>p.clientHeight+2)return p;p=p.parentElement}return null};
-  const place=()=>{const tb=topbar();const th=tb?Math.floor(tb.getBoundingClientRect().height):0;
+  const pinned=()=>{let b=0;D.querySelectorAll('.topbar,.tabs,.tabwrap,header.top,.top').forEach(e=>{if(fb&&(e.contains(fb)||fb.contains(e)))return;const s=getComputedStyle(e);if(s.display==='none')return;if(s.position==='sticky')b=Math.max(b,(parseFloat(s.top)||0)+e.offsetHeight);else if(s.position==='fixed'){const r=e.getBoundingClientRect();if(r.top<=1)b=Math.max(b,r.bottom)}});return Math.floor(b)};
+  const place=()=>{const tb=topbar();const th=pinned();
     /* sticky top is measured inside the scrolling box: only count the top bar if it scrolls in the same box */
     const inBox=!scroller||(tb&&scroller.contains(tb));R.style.setProperty('--dalTop',(inBox?th:0)+'px');
-    R.style.setProperty('--dalTopV',(tb?Math.floor(tb.getBoundingClientRect().bottom):0)+'px')};
+    R.style.setProperty('--dalTopV',th+'px')};
   const activeList=()=>{if(!fb)return[];const out=[];
     fb.querySelectorAll('.ms').forEach(m=>{const n=m.querySelectorAll('input[data-v]:checked').length;if(!n)return;
       const lab=m.dataset.label||(m.closest('.fl')&&m.closest('.fl').querySelector('label')||{}).textContent||'Filter';
@@ -121,13 +125,13 @@ html.dal-right .fbar.dal-fb .ms-dd{left:auto;right:calc(100% + 8px);top:0;min-wi
     s.innerHTML='<span class="fl2">Filters</span>'+(a.length?a.map(x=>'<span class="fc">'+h(x)+'</span>').join(''):'<span class="fn">none, showing everything</span>')
       +'<button type="button" class="fo" aria-expanded="'+op+'">'+(op?'Hide filters ▴':'Change filters ▾')+'</button>';
     if(sw){const n=a.length;sw.querySelector('span').textContent='Filters'+(n?' · '+n+' on':'')}};
-  const setMode=m=>{R.classList.toggle('dal-right',m==='right');R.classList.toggle('dal-off',m==='off');R.classList.toggle('dal-top',m==='top');
+  const setMode=m=>{R.classList.toggle('dal-right',m==='right');R.classList.toggle('dal-off',m==='off');R.classList.toggle('dal-top',m==='top'||(m==='right'&&innerWidth<1000));
     if(m!=='top')R.classList.remove('dal-fopen');
     if(sw)sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));ls.set(KEY,m);sum();place()};
   const initFilters=()=>{
     if(own()||fb)return!!fb||!!own();
-    fb=D.querySelector('.fbar');if(!fb)return false;
-    fb.classList.add('dal-fb');host=fb.parentElement;if(host)host.classList.add('dal-fhost');
+    fb=D.querySelector('.fbar,[data-dal-filters],.rail#rail,.rail#globalFilter');if(!fb)return false;
+    fb.classList.add('dalui-bar');host=fb.parentElement;if(host)host.classList.add('dal-fhost');
     scroller=findScroller(fb);
     /* a wrapper with overflow:auto that does not itself scroll stops position:sticky from working.
        Once we see which box really scrolls, clip the wrappers between it and the filter bar sideways instead. */
@@ -136,17 +140,17 @@ html.dal-right .fbar.dal-fb .ms-dd{left:auto;right:calc(100% + 8px);top:0;min-wi
       for(let p=fb.parentElement;p&&p!==D.body&&p!==R&&p!==box;p=p.parentElement){const s=getComputedStyle(p);if(/(auto|scroll|hidden)/.test(s.overflowY+' '+s.overflowX)){p.style.overflowX='clip';p.style.overflowY='visible'}}
       place()};
     addEventListener('scroll',unblock,true);
-    const tb=topbar(),right=tb&&(tb.querySelector('.topbar-right,.tb-right')||tb);
+    const tb=topbar(),right=tb&&(tb.querySelector('.topbar-right,.tb-right')||(tb.lastElementChild&&tb.lastElementChild.tagName==='DIV'?tb.lastElementChild:null)||tb);
     if(right){sw=D.createElement('div');sw.className='dal-flt';sw.id='dalFlt';sw.setAttribute('role','group');sw.setAttribute('aria-label','Where to show the filters');
       sw.innerHTML='<span>Filters</span><button type="button" data-m="top" data-dal-tt="Filters above the charts">Top</button><button type="button" data-m="right" data-dal-tt="Filters in a panel on the right">Right</button><button type="button" data-m="off" data-dal-tt="Hide the filters (the ones you picked stay applied)">Hide</button>';
-      right.insertBefore(sw,right.firstChild);
+      if(right===tb)tb.appendChild(sw);else{right.insertBefore(sw,right.firstChild);right.style.display=right.style.display||'flex';right.style.alignItems='center';if(!right.style.gap)right.style.gap='10px'}
       sw.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)})}
     sentinel=D.createElement('div');sentinel.style.cssText='height:1px;margin-bottom:-1px';fb.parentElement.insertBefore(sentinel,fb);
-    const watch=()=>{if(io)io.disconnect();const tb2=topbar(),th=tb2?Math.ceil(tb2.getBoundingClientRect().bottom):0;
+    const watch=()=>{if(io)io.disconnect();const th=pinned();
       io=new IntersectionObserver(es=>{const e=es[0],on=!e.isIntersecting&&e.boundingClientRect.top<th+2;R.classList.toggle('dal-fz',on);if(!on)R.classList.remove('dal-fopen');sum();place()},{root:null,rootMargin:'-'+th+'px 0px 0px 0px'});io.observe(sentinel)};
     watch();
     const later=()=>setTimeout(sum,0);fb.addEventListener('change',later);fb.addEventListener('click',e=>{if(!e.target.closest('.dal-fsum'))later()});fb.addEventListener('input',later);
-    addEventListener('resize',()=>{place();watch()});
+    addEventListener('resize',()=>{setMode(mode());watch()});
     setMode(ls.get(KEY)||'top');return true};
 
   /* ---------- what's new tour ---------- */
@@ -154,7 +158,7 @@ html.dal-right .fbar.dal-fb .ms-dd{left:auto;right:calc(100% + 8px);top:0;min-wi
     if(ls.get(NEWKEY))return;const swEl=own()||sw;if(!swEl)return;
     const badge=D.createElement('span');badge.className='dal-new';badge.textContent='NEW';swEl.style.position='relative';swEl.appendChild(badge);
     const fbar=own()?D.querySelector('.bar'):fb;
-    const chart=D.querySelector('canvas, .panel svg, .card svg, .grid svg');
+    const chart=D.querySelector('[data-dal-tt]:not(.dal-flt *), canvas, [data-tt], .panel svg, .card svg, .grid svg');
     const steps=[
       {el:swEl,t:'Choose where filters sit',p:'Top keeps them above the charts, Right puts them in a side panel, Hide tucks them away. The filters you picked stay applied, and every dashboard remembers your choice.'},
       {el:fbar,t:'Filters fold when you scroll',p:'Scroll down and the filter bar shrinks to one line showing only what you picked. Click “Change filters” to open them again.'},
@@ -175,7 +179,7 @@ html.dal-right .fbar.dal-fb .ms-dd{left:auto;right:calc(100% + 8px);top:0;min-wi
     box.addEventListener('click',e=>{if(e.target.closest('.sk'))done();else if(e.target.closest('.nx')){if(i<steps.length-1){i++;show()}else done()}});
     box.addEventListener('keydown',e=>{if(e.key==='Escape')done()});
     addEventListener('resize',show);addEventListener('scroll',pos,true);
-    setTimeout(show,900)};
+    setTimeout(show,1500)};
 
   /* ---------- start: filter bars on some pages are built after data loads ---------- */
   const start=()=>{

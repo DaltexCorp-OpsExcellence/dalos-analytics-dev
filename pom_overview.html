@@ -1144,13 +1144,16 @@ function renderWeeklyChart(data, s) {
     const priFill  = emphPri ? 'rgba(120,135,165,0.55)' : 'var(--bg2)';
     const priStroke= emphPri ? 'rgba(90,107,138,0.9)'   : 'var(--border)';
 
+    // hover box: one group per week (data-dal-tt is read by dal_ui.js)
+    const chg = pv>0 ? ((v-pv)/pv*100) : null;
+    svg += `<g data-dal-tt="Week ${w}&#10;This season: ${v.toFixed(1)} T&#10;Last season: ${pv.toFixed(1)} T${chg===null?'':'&#10;Change: '+(chg>=0?'+':'')+chg.toFixed(1)+'%'}" style="cursor:default"><rect x="${x-gap/2}" y="${top}" width="${bW+gap}" height="${H-top}" fill="transparent"/>`;
     // current
     svg += `<rect x="${curX}" y="${y}" width="${halfW}" height="${bH}" rx="3" fill="${curCol}"/>`;
     if (v > 0 && emphCur) svg += `<text x="${curX+halfW/2}" y="${y>14?y-4:y+11}" font-size="8" fill="${y>14?curCol:'white'}" text-anchor="middle" font-weight="600" font-family="'IBM Plex Mono',monospace">${v.toFixed(0)}</text>`;
     // prior
     svg += `<rect x="${priX}" y="${py}" width="${halfW}" height="${pbH}" rx="3" fill="${priFill}" stroke="${priStroke}" stroke-width="1"/>`;
     if (pv > 0 && emphPri) svg += `<text x="${priX+halfW/2}" y="${py>14?py-4:py+11}" font-size="8" fill="var(--text3)" text-anchor="middle" font-weight="${WLBL==='prior'?'600':'400'}" font-family="'IBM Plex Mono',monospace">${pv.toFixed(0)}</text>`;
-    svg += `<text x="${x+bW/2}" y="${H+14}" font-size="9" fill="var(--text3)" text-anchor="middle">Wk ${w}</text>`;
+    svg += `<text x="${x+bW/2}" y="${H+14}" font-size="9" fill="var(--text3)" text-anchor="middle">Wk ${w}</text></g>`;
   });
 
   document.getElementById('weekly-chart').innerHTML = `<svg width="${totalW}" height="${H+20}" viewBox="0 0 ${totalW} ${H+20}" preserveAspectRatio="xMinYMid meet" style="overflow:visible;max-width:100%">${svg}</svg>`;
@@ -1178,13 +1181,13 @@ function renderColourDonut(s) {
     const ix2=cx+ri*Math.cos(a2), iy2=cy+ri*Math.sin(a2);
     const ix1=cx+ri*Math.cos(a1), iy1=cy+ri*Math.sin(a1);
     // donut segment: outer arc forward, inner arc back
-    paths+=`<path d="M${ox1},${oy1} A${r},${r} 0 ${large} 1 ${ox2},${oy2} L${ix2},${iy2} A${ri},${ri} 0 ${large} 0 ${ix1},${iy1} Z" fill="${COLS[k]||'#999'}" stroke="white" stroke-width="1.5"/>`;
+    paths+=`<path d="M${ox1},${oy1} A${r},${r} 0 ${large} 1 ${ox2},${oy2} L${ix2},${iy2} A${ri},${ri} 0 ${large} 0 ${ix1},${iy1} Z" fill="${COLS[k]||'#999'}" stroke="white" stroke-width="1.5" data-dal-tt="${k}&#10;Tonnes: ${v.toFixed(1)} T&#10;Share: ${(v/tot*100).toFixed(1)}%"/>`;
   });
   // center number sits in the hollow middle (white background) so it's always readable
   paths+=`<text x="${cx}" y="${cy-1}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--navy)" font-family="'IBM Plex Mono',monospace">${tot.toFixed(0)}</text><text x="${cx}" y="${cy+9}" text-anchor="middle" font-size="7" fill="var(--text3)" font-family="'IBM Plex Mono',monospace">tonnes</text>`;
 
   const rows = data.map(([k,v])=>`
-    <div class="donut-row">
+    <div class="donut-row" data-dal-tt="${k}&#10;Tonnes: ${v.toFixed(1)} T&#10;Share: ${(v/tot*100).toFixed(1)}%">
       <div class="donut-name"><div class="donut-swatch" style="background:${COLS[k]||'#999'}"></div>${k}</div>
       <div class="donut-val">${v.toFixed(1)}T · ${(v/tot*100).toFixed(1)}%</div>
     </div>`).join('');
@@ -1199,12 +1202,12 @@ function renderSourceSplit(s) {
   const o  = s.sources['Out Source']   || 0;
   const tot= d+o;
   document.getElementById('src-split').innerHTML = `
-    <div class="src-box" style="background:#eff3fb;border-color:#cdd3e3">
+    <div class="src-box" data-dal-tt="Daltex Farms&#10;Tonnes: ${d.toFixed(1)} T&#10;Share: ${tot>0?(d/tot*100).toFixed(1):0}%" style="background:#eff3fb;border-color:#cdd3e3">
       <div class="src-val" style="color:var(--navy)">${tot>0?(d/tot*100).toFixed(1):0}%</div>
       <div class="src-lbl" style="color:var(--navy)">Daltex Farms</div>
       <div class="src-sub">${d.toFixed(1)} T</div>
     </div>
-    <div class="src-box" style="background:var(--orange-lt);border-color:#f4c9af">
+    <div class="src-box" data-dal-tt="Out Source&#10;Tonnes: ${o.toFixed(1)} T&#10;Share: ${tot>0?(o/tot*100).toFixed(1):0}%" style="background:var(--orange-lt);border-color:#f4c9af">
       <div class="src-val" style="color:var(--orange)">${tot>0?(o/tot*100).toFixed(1):0}%</div>
       <div class="src-lbl" style="color:var(--orange)">Out Source</div>
       <div class="src-sub">${o.toFixed(1)} T</div>
@@ -1219,8 +1222,8 @@ function renderStatusBar(s) {
   if (!tot) return;
   const sp = sh/tot*100, dp = dl/tot*100;
   document.getElementById('status-bar').innerHTML =
-    `<div class="status-seg" style="flex:${sp};background:var(--blue-bg);color:var(--blue)">${sp.toFixed(0)}%</div>
-     <div class="status-seg" style="flex:${dp};background:var(--green-bg);color:var(--green)">${dp.toFixed(0)}%</div>`;
+    `<div class="status-seg" data-dal-tt="Shipped (in transit)&#10;Tonnes: ${sh.toFixed(1)} T&#10;Share: ${sp.toFixed(1)}%" style="flex:${sp};background:var(--blue-bg);color:var(--blue)">${sp.toFixed(0)}%</div>
+     <div class="status-seg" data-dal-tt="Delivered&#10;Tonnes: ${dl.toFixed(1)} T&#10;Share: ${dp.toFixed(1)}%" style="flex:${dp};background:var(--green-bg);color:var(--green)">${dp.toFixed(0)}%</div>`;
   document.getElementById('status-legend').innerHTML =
     `<div class="sl-item"><div class="sl-dot" style="background:var(--blue)"></div>Shipped · ${sh.toFixed(1)}T</div>
      <div class="sl-item"><div class="sl-dot" style="background:var(--green)"></div>Delivered · ${dl.toFixed(1)}T</div>`;
@@ -1232,7 +1235,7 @@ function renderBarList(elId, entries, accent) {
   const maxV = sorted[0]?.[1] || 1;
   const tot  = entries.reduce((s,[k,v])=>s+v, 0);
   document.getElementById(elId).innerHTML = sorted.map(([k,v])=>`
-    <div class="bar-item">
+    <div class="bar-item" data-dal-tt="${k}&#10;Tonnes: ${v.toFixed(1)} T${tot>0?'&#10;Share: '+(v/tot*100).toFixed(1)+'%':''}">
       <div class="bar-row">
         <span class="bar-name">${k}</span>
         <span class="bar-vals">${v.toFixed(1)}T<span class="bar-contrib">${tot>0?'('+( v/tot*100).toFixed(1)+'%)':''}</span></span>
