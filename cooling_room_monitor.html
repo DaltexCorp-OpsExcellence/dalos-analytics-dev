@@ -122,6 +122,8 @@ tr.row-over td{background:#fef5f5}
 .cleg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--text2);font-weight:600;margin:-4px 0 12px}
 .gsum{display:grid;grid-template-columns:minmax(300px,1fr) 2fr;gap:20px;margin-bottom:20px;align-items:start}
 .gsum>.panel{min-width:0}
+.ldrill{font-family:inherit;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;cursor:pointer}
+.ldrill b{margin-left:4px;color:#c2410c}
 .gsum .p-head{flex-wrap:wrap;gap:8px}
 @media(max-width:900px){.gsum{grid-template-columns:minmax(0,1fr)}}
 /* Size × Variety cells: total on top, class split underneath */
@@ -363,7 +365,7 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
   </div>
 
   <div class="panel">
-    <div class="p-head"><div class="t" id="lot-t">Lot status — all lots in room</div><div class="s" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>days from first entry · click a row for transactions</span><span class="tqw"><input type="search" class="tq" data-tq="lot-body" placeholder="Search lot status" aria-label="Search lot status"><span class="tqc" data-tqc="lot-body"></span></span></div></div>
+    <div class="p-head"><div class="t" id="lot-t">Lot status — all lots in room</div><div class="s" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="lot-drill"></span><span>days from first entry · click a row for transactions</span><span class="tqw"><input type="search" class="tq" data-tq="lot-body" placeholder="Search lot status" aria-label="Search lot status"><span class="tqc" data-tqc="lot-body"></span></span></div></div>
     <div class="scrollx"><table><thead><tr>
       <th>Lot Code</th><th>Crop</th><th>Category</th><th>Variety</th><th>Size</th>
       <th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">First entry</th><th class="num">Days</th>
@@ -657,8 +659,7 @@ function drawNegWarn(){
     '<button type="button" class="nc" data-neg=""><span class="mono">Show all</span><small>in the Lot status table</small></button></div>';
 }
 $('neg-warn').addEventListener('click',e=>{const b=e.target.closest('[data-neg]');if(!b)return;
-  F=Object.assign({},F0,{ph:b.dataset.ph||F.ph,status:'neg',q:b.dataset.neg});applyFilters();
-  const t=$('lot-body');if(t)t.closest('.panel').scrollIntoView({behavior:'smooth',block:'start'});});
+  setDrill({neg:true,code:b.dataset.neg,label:b.dataset.neg?b.dataset.neg+' · more out than in':'More out than in (check sheet)'});});
 
 function applyFilters(){
   VIEW=LOTS.filter(l=>lotMatch(l));
@@ -674,8 +675,8 @@ function applyFilters(){
   stacks.forEach((st,i)=>st&&st.classList.toggle('fout',!vis.has(i)));
   try{const u=new URL(location.href);if(F.ph)u.searchParams.set('ph',F.ph);else u.searchParams.delete('ph');history.replaceState(null,'',u);}catch(_){}
 }
-document.querySelectorAll('#fbar [data-f]').forEach(el=>el.addEventListener(el.tagName==='INPUT'&&el.type==='search'?'input':'change',()=>{F[el.dataset.f]=el.value;applyFilters();}));
-$('f-reset').addEventListener('click',()=>{F=Object.assign({},F0);applyFilters();});
+document.querySelectorAll('#fbar [data-f]').forEach(el=>el.addEventListener(el.tagName==='INPUT'&&el.type==='search'?'input':'change',()=>{F[el.dataset.f]=el.value;DRILL=null;applyFilters();}));
+$('f-reset').addEventListener('click',()=>{F=Object.assign({},F0);DRILL=null;applyFilters();});
 
 // ===== per-table search: hides rows (or size bars) of one table that don't contain every typed word.
 // Re-applied after each re-render, so it sticks while the main filters change.
@@ -738,8 +739,25 @@ function render2D(){
   drawChart();
   drawSizes();
 
+  drawLotTable();
+  document.querySelectorAll('#alert-body tr.clickable').forEach(tr=>tr.addEventListener('click',()=>selectLot(+tr.dataset.i,true)));
+  runTQ('alert-body');
+}
+
+// Clicking a chart (variety row, size bar, matrix cell) or a warning chip narrows ONLY the Lot status
+// table: the filter bar, 3D view and summaries above stay as they are. A chip above the table clears it.
+let DRILL=null;   // {crop,cat,variety,size,neg,code,label}
+function lotView(){
+  if(!DRILL) return VIEW;
+  const base=DRILL.neg?LOTS.filter(l=>lotMatch(l,'status')&&HAS_NEG(l)):VIEW;
+  return base.filter(l=>(!DRILL.crop||l.crop===DRILL.crop)&&(!DRILL.cat||l.cat===DRILL.cat)&&(!DRILL.variety||l.variety===DRILL.variety)
+    &&(!DRILL.size||l.size===DRILL.size)&&(!DRILL.code||l.code===DRILL.code));
+}
+function drawLotTable(){
+  const LV=lotView();
+  $('lot-drill').innerHTML=DRILL?'<button type="button" class="ldrill" title="Show all lots again">'+esc(DRILL.label)+' · '+LV.length+' lot'+(LV.length===1?'':'s')+' <b>✕ show all</b></button>':'';
   // lot table follows the status filter, so emptied lots can be listed too (greyed)
-  $('lot-body').innerHTML=VIEW.length?VIEW.slice().sort((a,b)=>(b.days??-1)-(a.days??-1)||(b.last||'').localeCompare(a.last||'')||natSort(a.code,b.code)||natSort(a.size,b.size)).map(l=>{
+  $('lot-body').innerHTML=LV.length?LV.slice().sort((a,b)=>(b.days??-1)-(a.days??-1)||(b.last||'').localeCompare(a.last||'')||natSort(a.code,b.code)||natSort(a.size,b.size)).map(l=>{
    if(l.bins<0) return '<tr class="clickable row-neg" data-i="'+IDX[l.key]+'" title="More bins taken out than went in — check the Out rows for this lot in the sheet"><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.cat)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num" style="color:#dc2626;font-weight:700">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">–</td><td class="num">'+fmt(l.b12)+'</td><td class="num">'+fmt(l.b1)+'</td><td class="num">'+fmt(l.b2)+'</td><td><span class="badge b-neg">⚠ Out &gt; In · '+fmt(l.tin)+' in, '+fmt(l.tout)+' out</span></td></tr>';
    if(l.bins<=0) return '<tr class="clickable row-empty" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.cat)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">0</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">–</td><td class="num">'+fmt(l.b12)+'</td><td class="num">'+fmt(l.b1)+'</td><td class="num">'+fmt(l.b2)+'</td><td><span class="badge b-empty">Emptied '+dstr(l.last)+'</span>'+(l.clsNeg.length?' <span class="badge b-neg">⚠ '+negText(l)+'</span>':'')+'</td></tr>';
    const s=stat(l.days);
@@ -747,9 +765,14 @@ function render2D(){
    return '<tr class="clickable'+(cn?' row-neg':s==='over'?' row-over':'')+'" data-i="'+IDX[l.key]+'"'+(cn?' title="More bins out than in for '+esc(l.clsNeg.map(CLS_NAME).join(', '))+' — check the Out rows for this lot in the sheet"':'')+'><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.crop)+'</td><td>'+esc(l.cat)+'</td><td>'+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+dstr(l.first)+'</td><td class="num">'+l.days+'</td>'+red(l.b12,'inherit')+red(l.b1,'#2563EB')+red(l.b2,'#15803d')+'<td><span class="badge '+BADGE[s]+'">'+LABT[s]+'</span>'+
      (cn?' <span class="badge b-neg">⚠ '+negText(l)+'</span>':'')+'</td></tr>';
   }).join(''):'<tr><td colspan="13" style="color:var(--text3);text-align:center;padding:18px">'+(LOTS.length?'No lots match these filters.':'No bins in the room right now.')+'</td></tr>';
-  document.querySelectorAll('tr.clickable').forEach(tr=>tr.addEventListener('click',()=>selectLot(+tr.dataset.i,true)));
-  runTQ('alert-body'); runTQ('lot-body');
+  document.querySelectorAll('#lot-body tr.clickable').forEach(tr=>tr.addEventListener('click',()=>selectLot(+tr.dataset.i,true)));
+  runTQ('lot-body');
 }
+function setDrill(d){
+  DRILL=d; drawLotTable();
+  if(d) $('lot-t').closest('.panel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.addEventListener('click',e=>{if(e.target.closest('.ldrill'))setDrill(null);});
 
 let METRIC='bins', CHG='variety';
 const PAL=['#DC6428','#6d28d9','#2563EB','#16a34a','#d97706','#142850','#0891b2','#be185d'];
@@ -857,9 +880,9 @@ function drawSizes(){
   runTQ('sz-body');
 }
 function drill(crop,cat,variety,size){
-  F.crop=crop==='—'?'':crop;F.cat=cat;F.variety=variety==='—'?'':variety;F.size=size==='—'?'':size;
-  applyFilters();
-  $('lot-t').scrollIntoView({behavior:'smooth',block:'start'});
+  const d={crop:crop==='—'?'':crop,cat,variety:variety==='—'?'':variety,size:size==='—'?'':size};
+  d.label=[d.variety||(d.cat&&d.cat!=='–'?d.cat:d.crop),d.size?'size '+d.size:''].filter(Boolean).join(' · ');
+  setDrill(d);
 }
 document.querySelectorAll('[data-sv]').forEach(b=>b.addEventListener('click',()=>{SZV=b.dataset.sv;drawSizes();}));
 document.querySelectorAll('[data-sm]').forEach(b=>b.addEventListener('click',()=>{SZM=b.dataset.sm;drawSizes();}));
