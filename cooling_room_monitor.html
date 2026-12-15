@@ -120,6 +120,13 @@ tr.row-over td{background:#fef5f5}
 .ctab tr.tot td{font-weight:700;color:var(--navy);border-bottom:0}
 .ci{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .cleg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--text2);font-weight:600;margin:-4px 0 12px}
+.gsum{display:grid;grid-template-columns:minmax(300px,1fr) 2fr;gap:20px;margin-bottom:20px;align-items:start}
+.gsum>.panel{min-width:0}
+.gsum .p-head{flex-wrap:wrap;gap:8px}
+@media(max-width:900px){.gsum{grid-template-columns:minmax(0,1fr)}}
+/* Size × Variety cells: total on top, class split underneath */
+table.mx td.c .cs{display:block;font-size:10px;font-weight:600;margin-top:2px;white-space:nowrap}
+table.mx td.t .cs{display:block;font-size:10px;font-weight:600;margin-top:2px;white-space:nowrap}
 /* by variety / category: one row per group, bar split by class */
 .vlist{display:flex;flex-direction:column;gap:12px;max-height:420px;overflow-y:auto;padding-right:4px}
 .vrow{display:grid;grid-template-columns:minmax(120px,170px) 1fr 92px;gap:12px;align-items:center;cursor:pointer;border-radius:8px;padding:2px 4px}
@@ -293,6 +300,19 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
 
   <div class="negw" id="neg-warn" role="alert"></div>
 
+  <div class="sec-h">Summary — what is in the room</div>
+  <div class="gsum">
+    <div class="panel"><div class="p-head"><div class="t">Class in room</div><div class="s">bins · share · net kg</div></div>
+      <div class="cbar" id="c-bar"></div>
+      <table class="ctab"><thead><tr><th>Class</th><th class="num">Bins</th><th class="num">%</th><th class="num">Net kg</th><th class="num" title="Bins of this class in lots at 10+ days">10+ d</th></tr></thead><tbody id="c-body"></tbody></table>
+    </div>
+    <div class="panel">
+      <div class="p-head"><div class="t" id="chart-t">In room by variety</div><div class="s" style="display:flex;align-items:center;gap:6px"><span id="chart-total"></span><button class="btn" data-g="variety" style="padding:3px 8px">Variety</button><button class="btn" data-g="cat" style="padding:3px 8px;margin-right:6px">Category</button><button class="btn" data-m="bins" style="padding:3px 8px">Bins</button><button class="btn" data-m="net" style="padding:3px 8px">Net kg</button></div></div>
+      <div class="cleg" id="chart-leg"></div>
+      <div class="vlist" id="chart"></div>
+    </div>
+  </div>
+
   <div class="sec-h" id="room-h">3D storage view</div>
   <div class="gmain">
     <div class="panel scenep">
@@ -318,10 +338,6 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
         <div class="kv" style="margin-top:4px"><span class="k">Net weight in room</span><span class="v" id="s-net">–</span></div>
         <div class="kv"><span class="k">Net weight over 10 days</span><span class="v" id="s-netover" style="color:#dc2626">–</span></div>
       </div>
-      <div class="panel"><div class="p-head"><div class="t">Class in room</div><div class="s">bins · share · net kg</div></div>
-        <div class="cbar" id="c-bar"></div>
-        <table class="ctab"><thead><tr><th>Class</th><th class="num">Bins</th><th class="num">%</th><th class="num">Net kg</th><th class="num" title="Bins of this class in lots at 10+ days">10+ d</th></tr></thead><tbody id="c-body"></tbody></table>
-      </div>
       <div class="panel" id="detail"><div class="p-head"><div class="t">Lot details</div></div>
         <div class="empty">Hover a crate stack for a quick summary, or click it (or any table row) for full transaction history.</div>
       </div>
@@ -329,16 +345,9 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
   </div>
 
   <div class="sec-h">Reporting</div>
-  <div class="grid2">
-    <div class="panel">
-      <div class="p-head"><div class="t"><span class="dot" style="background:#dc2626"></span>Alerts — 10+ days in room</div><div class="s" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="alert-count"></span><span class="tqw"><input type="search" class="tq" data-tq="alert-body" placeholder="Search alerts" aria-label="Search alerts"><span class="tqc" data-tqc="alert-body"></span></span></div></div>
-      <div class="scrollx"><table><thead><tr><th>Lot Code</th><th>Crop / Variety</th><th>Size</th><th class="num">Bins</th><th>Class</th><th class="num">Net (kg)</th><th class="num">Days</th></tr></thead><tbody id="alert-body"></tbody></table></div>
-    </div>
-    <div class="panel">
-      <div class="p-head"><div class="t" id="chart-t">In room by variety</div><div class="s" style="display:flex;align-items:center;gap:6px"><span id="chart-total"></span><button class="btn" data-g="variety" style="padding:3px 8px">Variety</button><button class="btn" data-g="cat" style="padding:3px 8px;margin-right:6px">Category</button><button class="btn" data-m="bins" style="padding:3px 8px">Bins</button><button class="btn" data-m="net" style="padding:3px 8px">Net kg</button></div></div>
-      <div class="cleg" id="chart-leg"></div>
-      <div class="vlist" id="chart"></div>
-    </div>
+  <div class="panel" style="margin-bottom:20px">
+    <div class="p-head"><div class="t"><span class="dot" style="background:#dc2626"></span>Alerts — 10+ days in room</div><div class="s" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="alert-count"></span><span class="tqw"><input type="search" class="tq" data-tq="alert-body" placeholder="Search alerts" aria-label="Search alerts"><span class="tqc" data-tqc="alert-body"></span></span></div></div>
+    <div class="scrollx"><table><thead><tr><th>Lot Code</th><th>Crop / Variety</th><th>Size</th><th class="num">Bins</th><th>Class</th><th class="num">Net (kg)</th><th class="num">Days</th></tr></thead><tbody id="alert-body"></tbody></table></div>
   </div>
 
   <div class="panel" style="margin-bottom:20px">
@@ -807,19 +816,25 @@ function drawSizes(){
       }).join('')+'</div></div>';
     });
   }else{
+    // every cell, row total and column total shows its total and, under it, the class split (bins or net kg)
+    const cdefs=clsDefs(inRoom), cv=(o,k)=>net?o.kg[k]:o[k];
+    const split=o=>{const p=cdefs.filter(([k])=>Math.abs(cv(o,k))>=0.5);
+      return p.length?'<span class="cs">'+p.map(([k,lab,col])=>'<span style="color:'+(cv(o,k)<0?'#dc2626':col)+'">'+fmt(cv(o,k))+'</span>').join(' · ')+'</span>':'';};
+    const splitTip=o=>cdefs.map(([k,lab])=>lab+' '+fmt(cv(o,k))).join(', ');
+    h+='<div class="szleg">'+cdefs.map(([,lab,col])=>'<span><i style="background:'+col+'"></i>'+lab+'</span>').join('')+'<span style="color:var(--text3)">· top = total, below = split by class</span></div>';
     cropList.forEach(([key,ls])=>{const [crop,cat]=key.split('\u0002'), ttl=crop+(cat!=='–'?' · '+cat:'');
       const sizes=[...new Set(ls.map(l=>l.size||'—'))].sort(natSort), vars=[...new Set(ls.map(l=>l.variety||'—'))];
-      const cell=new Map(); ls.forEach(l=>{const k=(l.variety||'—')+'\u0001'+(l.size||'—');cell.set(k,(cell.get(k)||0)+val(l));});
-      const rowT=v=>sizes.reduce((a,s)=>a+(cell.get(v+'\u0001'+s)||0),0), colT=s=>vars.reduce((a,v)=>a+(cell.get(v+'\u0001'+s)||0),0);
-      vars.sort((a,b)=>rowT(b)-rowT(a)||natSort(a,b));
-      const mx=Math.max(1,...cell.values()), tot=ls.reduce((a,l)=>a+val(l),0);
+      const by=f=>{const m=new Map();ls.forEach(l=>{const k=f(l);if(!m.has(k))m.set(k,[]);m.get(k).push(l);});return new Map([...m].map(([k,a])=>[k,clsSplit(a)]));};
+      const cell=by(l=>(l.variety||'—')+'\u0001'+(l.size||'—')), rowO=by(l=>l.variety||'—'), colO=by(l=>l.size||'—'), totO=clsSplit(ls);
+      vars.sort((a,b)=>val(rowO.get(b))-val(rowO.get(a))||natSort(a,b));
+      const mx=Math.max(1,...[...cell.values()].map(val)), tot=val(totO);
       h+='<div class="szcrop"><h4>'+esc(ttl)+'<span>'+fmt(tot)+unit+' · '+vars.length+' varieties × '+sizes.length+' sizes</span></h4><div style="overflow-x:auto"><table class="mx"><thead><tr><th>Variety / Size →</th>'
         +sizes.map(s=>'<th class="num">'+esc(s)+'</th>').join('')+'<th class="num">Total</th></tr></thead><tbody>'
         +vars.map(v=>'<tr><td class="rh" data-dc="'+esc(crop)+'" data-dk="'+esc(cat)+'" data-dv="'+esc(v)+'" title="List '+esc(v)+' lots">'+esc(v)+'</td>'+sizes.map(s=>{
-          const x=cell.get(v+'\u0001'+s)||0;
-          return x?'<td class="c" data-dc="'+esc(crop)+'" data-dk="'+esc(cat)+'" data-dv="'+esc(v)+'" data-ds="'+esc(s)+'" style="background:rgba(20,40,80,'+(0.06+0.5*x/mx).toFixed(2)+');'+(x/mx>0.6?'color:#fff':'')+'" title="'+esc(v)+' · size '+esc(s)+': '+fmt(x)+unit+'">'+fmt(x)+'</td>':'<td class="c z">·</td>';
-        }).join('')+'<td class="t">'+fmt(rowT(v))+'</td></tr>').join('')
-        +'<tr class="tot"><td>Total</td>'+sizes.map(s=>'<td class="t">'+fmt(colT(s))+'</td>').join('')+'<td class="t">'+fmt(tot)+'</td></tr></tbody></table></div></div>';
+          const o=cell.get(v+'\u0001'+s), x=o?val(o):0;
+          return o&&x?'<td class="c" data-dc="'+esc(crop)+'" data-dk="'+esc(cat)+'" data-dv="'+esc(v)+'" data-ds="'+esc(s)+'" style="background:rgba(20,40,80,'+(0.04+0.2*x/mx).toFixed(2)+')" title="'+esc(v)+' · size '+esc(s)+': '+fmt(x)+unit+' ('+splitTip(o)+')">'+fmt(x)+split(o)+'</td>':'<td class="c z">·</td>';
+        }).join('')+'<td class="t" title="'+esc(v)+': '+splitTip(rowO.get(v))+'">'+fmt(val(rowO.get(v)))+split(rowO.get(v))+'</td></tr>').join('')
+        +'<tr class="tot"><td>Total</td>'+sizes.map(s=>'<td class="t" title="size '+esc(s)+': '+splitTip(colO.get(s))+'">'+fmt(val(colO.get(s)))+split(colO.get(s))+'</td>').join('')+'<td class="t">'+fmt(tot)+split(totO)+'</td></tr></tbody></table></div></div>';
     });
   }
   $('sz-body').innerHTML=h;
