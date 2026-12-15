@@ -607,7 +607,13 @@ function trucks(rs){const L=rs.filter(DECF[V.trk]).sort((a,b)=>b.key-a.key||b.to
    set before filtering, and a filter group only shows when it has more than one choice. */
 const ov=document.getElementById('ov'),md=document.getElementById('md');let lastFocus=null,STACK=[];
 const MFK={ph:['Packhouse',r=>r.ph],farm:['Farm',r=>r.farm],vr:['Variety',r=>r.vr],tno:['Truck no.',r=>r.tno],dec:['Decision',r=>r.dn],gr:['Grade',r=>r.gr]};
-const BDK={pk:['Plot',r=>r.pk,k=>k.replace('|',' ')],farm:['Farm',r=>r.farm,k=>k],vr:['Variety',r=>r.vr,k=>k],day:['Day',r=>String(r.key),k=>dl(+k)],ph:['Packhouse',r=>r.ph,k=>k],dec:['Decision',r=>r.dn,k=>k],gr:['Grade',r=>r.gr,k=>'Grade '+k]};
+const BDK={pk:['Plot',r=>r.pk,k=>k.replace('|',' ')],farm:['Farm',r=>r.farm,k=>k],vr:['Variety',r=>r.vr,k=>k],day:['Day',r=>String(r.key),k=>dl(+k)],ph:['Packhouse',r=>r.ph,k=>k],dec:['Decision',r=>r.dn,k=>k],gr:['Grade',r=>r.gr,k=>'Grade '+k],
+  def:['Defect',null,k=>k],gres:['Grade reason',r=>grReason(r),k=>k]};
+/* Main reason for a truck's grade (the biggest critical defect when one decides it) */
+const grReason=r=>{const by=f=>CRIT.filter(f).sort((a,b)=>r.d[b]-r.d[a]),hi=by(i=>r.d[i]>.5),lo=by(i=>r.d[i]>0);
+  if(r.gr==='C')return hi.length?'C · '+DEF[hi[0]][0]+' over 0.5%':'C · total over 25%';
+  if(r.gr==='B')return lo.length?'B · '+DEF[lo[0]][0]+' found (up to 0.5%)':'B · total 15% to 25%';
+  return r.gr==='A'?'A · total up to 15%':'No grade'};
 function newFrame(kicker,title,list,d){return{kicker,title,list,d:d==null?null:d,mf:{ph:[],farm:[],vr:[],tno:[],dec:[],gr:[],pk:'All'},by:null}}
 function head(kicker,title,sub){
   return`<div class="mh"><div>${STACK.length>1?'<button type="button" class="bk" data-act="back">← Back</button>':''}<div class="mk">${kicker}</div><h3 id="mdT">${title}</h3>${sub?`<div class="mk" style="text-transform:none;letter-spacing:0">${sub}</div>`:''}</div><button type="button" class="mx" data-act="close" aria-label="Close">✕</button></div>`}
@@ -639,15 +645,18 @@ function renderPop(){const f=STACK[STACK.length-1];if(!f){closePop();return}
   const L=frameRows(f).sort((a,b)=>d!=null?b.d[d]-a.d[d]:b.key-a.key||b.tot-a.tot);
   const rej=L.filter(r=>r.dec==='R').length,box=L.reduce((s,r)=>s+r.box,0);
   /* breakdown: any dimension with 2+ values in the filtered rows; click a row to drill one level deeper */
-  const dims=Object.keys(BDK).filter(k=>new Set(L.map(BDK[k][1])).size>1);
+  const dims=Object.keys(BDK).filter(k=>k==='def'?L.some(r=>r.tot>0):new Set(L.map(BDK[k][1])).size>1);
   if(!dims.includes(f.by))f.by=dims[0]||null;
   let bdHtml='';
-  if(f.by){const[lbl,kf,disp]=BDK[f.by],m=new Map();for(const r of L){const k=kf(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}
-    f.bk=[...m.entries()].map(([k,x])=>({k,x,v:wavg(x,val),rj:x.filter(r=>r.dec==='R').length})).sort((a,b)=>f.by==='day'?+a.k-+b.k:b.v-a.v);
-    const mx=Math.max(.1,...f.bk.map(o=>o.v));
-    bdHtml=`<div class="mcard"><div class="ph"><div><h2>Breakdown</h2><div class="sub">${mLbl} by ${lbl.toLowerCase()} · click a row to drill one level deeper</div></div>
+  if(f.by){const[lbl,kf,disp]=BDK[f.by],isD=f.by==='def';
+    /* By defect: one row per defect found, the average % of it across all these trucks, and the trucks that have it */
+    if(isD)f.bk=DEF.map((dd,i)=>({k:dd[0],i,g:dd[1],x:L.filter(r=>r.d[i]>0),v:wavg(L,r=>r.d[i])})).filter(o=>o.x.length).map(o=>({...o,rj:o.x.filter(r=>r.dec==='R').length})).sort((a,b)=>b.v-a.v);
+    else{const m=new Map();for(const r of L){const k=kf(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}
+      f.bk=[...m.entries()].map(([k,x])=>({k,x,v:wavg(x,val),rj:x.filter(r=>r.dec==='R').length})).sort((a,b)=>f.by==='day'?+a.k-+b.k:b.v-a.v)}
+    const mx=Math.max(.1,...f.bk.map(o=>o.v)),vLbl=isD?'Avg % across these trucks':mLbl,nLbl=isD?'Trucks with it':'Trucks';
+    bdHtml=`<div class="mcard"><div class="ph"><div><h2>Breakdown</h2><div class="sub">${isD?'Each defect: average % across these '+L.length+' trucks, and how many trucks have it':mLbl+' by '+lbl.toLowerCase()} · click a row to drill one level deeper</div></div>
       <select class="msel" data-act="by" aria-label="Breakdown by">${Object.keys(BDK).map(k=>`<option value="${k}"${k===f.by?' selected':''}${dims.includes(k)?'':' disabled'}>By ${BDK[k][0].toLowerCase()}</option>`).join('')}</select></div>
-      <div class="scroll"><table><thead><tr><th>${lbl}</th><th class="m">Trucks</th><th class="m">${mLbl}</th><th class="m">Rejected</th></tr></thead><tbody>${f.bk.map((o,j)=>`<tr class="clk" data-act="bk:${j}"><td><b>${esc(disp(o.k))}</b></td><td class="m">${o.x.length}</td><td class="m">${f1(o.v)}%<span class="mb"><i style="width:${o.v/mx*100}%"></i></span></td><td class="m">${o.rj?`<span class="chip bad">${o.rj} of ${o.x.length}</span>`:'<span class="chip ok">0</span>'}</td></tr>`).join('')}</tbody></table></div></div>`}
+      <div class="scroll"><table><thead><tr><th>${lbl}</th><th class="m">${nLbl}</th><th class="m">${vLbl}</th><th class="m">Rejected</th></tr></thead><tbody>${f.bk.map((o,j)=>`<tr class="clk" data-act="bk:${j}"><td>${isD?`<i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:${GC[o.g]}" title="${o.g}"></i>`:''}<b>${esc(disp(o.k))}</b>${isD&&CRIT.includes(o.i)?' <span class="chip warn">critical</span>':''}</td><td class="m">${o.x.length}</td><td class="m">${f1(o.v)}%<span class="mb"><i style="width:${o.v/mx*100}%"></i></span></td><td class="m">${o.rj?`<span class="chip bad">${o.rj} of ${o.x.length}</span>`:'<span class="chip ok">0</span>'}</td></tr>`).join('')}</tbody></table></div></div>`}
   md.innerHTML=head(esc(f.kicker),esc(f.title),'Within the page filters'+(d!=null?' · sorted by '+esc(DEF[d][0]):' · newest first')+' · click a truck for its full breakdown')+bar+
    (L.length?`<div class="ms"><div><b>${L.length}</b><span>Trucks</span></div><div><b>${box.toLocaleString('en-GB')}</b><span>Boxes</span></div><div><b>${f1(wavg(L,val))}%</b><span>${mLbl}</span></div><div><b>${rej} of ${L.length}</b><span>Rejected</span></div></div>
    ${bdHtml}<div class="mcard"><h2>Trucks</h2><div class="scroll"><table>${truckTable(L,d)}</table></div></div>`
@@ -674,7 +683,7 @@ md.addEventListener('click',e=>{const t=e.target.closest('[data-act],tr[data-i]'
   if(a==='back'){STACK.pop();renderPop();return}
   if(a==='clear'){f.mf={ph:[],farm:[],vr:[],tno:[],dec:[],gr:[],pk:'All'};renderPop();return}
   if(a.startsWith('chip:')){const[,k,j]=a.split(':');if(j===''){f.mf[k]=[]}else{const v=f.opts[k][+j],s=f.mf[k];s.includes(v)?s.splice(s.indexOf(v),1):s.push(v)}renderPop();return}
-  if(a.startsWith('bk:')){const o=f.bk[+a.slice(3)],lbl=BDK[f.by][0],disp=BDK[f.by][2];openDrill(f.title+' › '+lbl,disp(o.k),o.x,f.d,true);return}
+  if(a.startsWith('bk:')){const o=f.bk[+a.slice(3)],lbl=BDK[f.by][0],disp=BDK[f.by][2];openDrill(f.title+' › '+lbl,disp(o.k)+(f.by==='def'?' — trucks where it was found':''),o.x,f.by==='def'?o.i:f.d,true);return}
   if(a.startsWith('plot:')){const r=rows[+a.slice(5)];openDrill('Plot',`${r.farm} ${r.sec}-${r.plot} · ${r.vr}`,cur().filter(x=>x.pk===r.pk&&x.vr===r.vr),null,true)}
 });
 md.addEventListener('change',e=>{const t=e.target,f=STACK[STACK.length-1];if(!f||!t.dataset)return;
@@ -691,7 +700,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contai
 document.querySelector('main').addEventListener('click',e=>{
   const t=e.target.closest('[data-dr],[data-day],[data-def],[data-dg],[data-i]');if(!t||t.closest('.bar'))return;
   const ds=t.dataset,rs=cur(),inG=(dim,v)=>r=>GD[dim][1](r)===v;
-  if(ds.dr!==undefined){const o=DR[ds.dr];if(o)openDrill(o.k,o.t,o.x);return}
+  /* grade drills open on the Defect breakdown: the first question there is which defects these trucks have */
+  const byDef=()=>{const f=STACK[STACK.length-1];if(f&&!f.truck){f.by='def';renderPop()}};
+  if(ds.dr!==undefined){const o=DR[ds.dr];if(o){openDrill(o.k,o.t,o.x);byDef()}return}
+  if(ds.gr!==undefined&&ds.dg!==undefined){openDrill('Grade '+ds.gr+' · '+GD[ds.dg][0],GD[ds.dg][2](ds.dv),rs.filter(inG(ds.dg,ds.dv)).filter(r=>r.gr===ds.gr));byDef();return}
   if(ds.i!==undefined){openTruck(+ds.i);return}
   if(ds.gr!==undefined){openDrill('Grade '+ds.gr+' · '+GD[ds.dg][0],GD[ds.dg][2](ds.dv),rs.filter(inG(ds.dg,ds.dv)).filter(r=>r.gr===ds.gr));return}
   if(ds.day!==undefined){const k=+ds.day;{const dr=rs.filter(r=>r.key===k&&inG(ds.dg,ds.dv)(r));openDrill('Day · '+GD[ds.dg][2](ds.dv),dl(k)+' '+(dr[0]?dr[0].y:''),dr);}return}
