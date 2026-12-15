@@ -300,19 +300,6 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
 
   <div class="negw" id="neg-warn" role="alert"></div>
 
-  <div class="sec-h">Summary — what is in the room</div>
-  <div class="gsum">
-    <div class="panel"><div class="p-head"><div class="t">Class in room</div><div class="s">bins · share · net kg</div></div>
-      <div class="cbar" id="c-bar"></div>
-      <table class="ctab"><thead><tr><th>Class</th><th class="num">Bins</th><th class="num">%</th><th class="num">Net kg</th><th class="num" title="Bins of this class in lots at 10+ days">10+ d</th></tr></thead><tbody id="c-body"></tbody></table>
-    </div>
-    <div class="panel">
-      <div class="p-head"><div class="t" id="chart-t">In room by variety</div><div class="s" style="display:flex;align-items:center;gap:6px"><span id="chart-total"></span><button class="btn" data-g="variety" style="padding:3px 8px">Variety</button><button class="btn" data-g="cat" style="padding:3px 8px;margin-right:6px">Category</button><button class="btn" data-m="bins" style="padding:3px 8px">Bins</button><button class="btn" data-m="net" style="padding:3px 8px">Net kg</button></div></div>
-      <div class="cleg" id="chart-leg"></div>
-      <div class="vlist" id="chart"></div>
-    </div>
-  </div>
-
   <div class="sec-h" id="room-h">3D storage view</div>
   <div class="gmain">
     <div class="panel scenep">
@@ -341,6 +328,19 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
       <div class="panel" id="detail"><div class="p-head"><div class="t">Lot details</div></div>
         <div class="empty">Hover a crate stack for a quick summary, or click it (or any table row) for full transaction history.</div>
       </div>
+    </div>
+  </div>
+
+  <div class="sec-h">Summary — what is in the room</div>
+  <div class="gsum">
+    <div class="panel"><div class="p-head"><div class="t">Class in room</div><div class="s">bins · share · net kg</div></div>
+      <div class="cbar" id="c-bar"></div>
+      <table class="ctab"><thead><tr><th>Class</th><th class="num">Bins</th><th class="num">%</th><th class="num">Net kg</th><th class="num" title="Bins of this class in lots at 10+ days">10+ d</th></tr></thead><tbody id="c-body"></tbody></table>
+    </div>
+    <div class="panel">
+      <div class="p-head"><div class="t" id="chart-t">In room by variety</div><div class="s" style="display:flex;align-items:center;gap:6px"><span id="chart-total"></span><button class="btn" data-g="variety" style="padding:3px 8px">Variety</button><button class="btn" data-g="cat" style="padding:3px 8px;margin-right:6px">Category</button><button class="btn" data-m="bins" style="padding:3px 8px">Bins</button><button class="btn" data-m="net" style="padding:3px 8px">Net kg</button></div></div>
+      <div class="cleg" id="chart-leg"></div>
+      <div class="vlist" id="chart"></div>
     </div>
   </div>
 
