@@ -238,7 +238,11 @@ tr.row-neg td{background:#fff7f7}
 .vscbars .szcol{cursor:default;justify-content:flex-end;flex:0 0 58px}
 .vscbars .szstack{flex:none}
 .vscsplit{display:flex;flex-direction:column;align-items:center;font-family:var(--mono);font-size:10px;font-weight:700;line-height:1.25;min-height:26px}
-table.vsc{width:100%;border-collapse:collapse}
+table.vsc{width:100%;border-collapse:separate;border-spacing:0}
+/* the table scrolls inside its own box so the header row stays frozen on top */
+.vscwrap{max-height:560px;overflow:auto;border:1px solid var(--border);border-radius:10px}
+table.vsc thead th{position:sticky;top:0;z-index:2;background:#fff;box-shadow:inset 0 -1px 0 var(--border)}
+table.vsc td{border-bottom:1px solid var(--border)}
 table.vsc th,table.vsc td{padding:7px 10px;font-size:12.5px}
 table.vsc td.num,table.vsc th.num{text-align:right;font-family:var(--mono)}
 table.vsc tr.vsub td{font-weight:700;color:var(--navy);background:var(--bg)}
@@ -947,7 +951,7 @@ function drawVSC(){
     });
     const all=clsSplit(inRoom);
     body+='<tr class="vtot"><td>All varieties</td><td></td>'+cells(all)+'<td class="num">'+fmt(tv(all))+'</td><td class="num">'+all.lots+'</td></tr>';
-    h+='<div class="scrollx"><table class="vsc"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
+    h+='<div class="vscwrap"><table class="vsc"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
   }
   $('vsc-body').innerHTML=h;
 }
