@@ -20,14 +20,14 @@
 html.dal-ui .fbar,html.dal-ui #rail{border-radius:12px}
 html.dal-ui .dalui-bar{background:#fff!important;border:1px solid #e2e6f0!important;border-radius:12px!important;box-shadow:0 1px 3px rgba(20,40,80,.06),0 4px 16px rgba(20,40,80,.07)!important}
 html.dal-ui .fbar .ms-btn,html.dal-ui .fbar select,html.dal-ui .fbar .fsel,html.dal-ui .fbar .finput,html.dal-ui .fbar .fdate,html.dal-ui .fbar input[type=date],
-html.dal-ui .fl .ms-btn,html.dal-ui .fl select,html.dal-ui .fl input[type=date],html.dal-ui #rail .ms-btn,html.dal-ui #rail select{font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif!important;color:#142850!important;background-color:#f4f6fb!important;border:1px solid #e2e6f0!important;border-radius:20px!important;padding:7px 12px!important;min-height:36px!important;cursor:pointer}
+html.dal-ui .fl .ms-btn,html.dal-ui .fl select,html.dal-ui .fl input[type=date],html.dal-ui #rail .ms-btn,html.dal-ui #rail select{font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif!important;color:#142850!important;background-color:#f4f6fb!important;border:1px solid #e2e6f0!important;border-radius:20px!important;padding:5px 11px!important;min-height:30px!important;cursor:pointer}
 html.dal-ui .fbar .fsel,html.dal-ui .fl select,html.dal-ui .fbar select{padding-right:30px!important}
 html.dal-ui .fbar .ms-btn:hover,html.dal-ui .fl .ms-btn:hover,html.dal-ui .fbar select:hover,html.dal-ui .fbar .fsel:hover{border-color:#142850!important}
 html.dal-ui .fbar .ms-btn .cnt,html.dal-ui .fl .ms-btn .cnt{background:#DC6428!important}
 html.dal-ui .fbar .ms-dd,html.dal-ui .fl .ms-dd{border-radius:12px}
-html.dal-ui .fbar label:not(.ms-opt),html.dal-ui .fbar .flab,html.dal-ui .fbar .date-lbl,html.dal-ui .fbar .fbar-label,html.dal-ui .fl>label,html.dal-ui #rail .fl>label{font-size:11px!important;font-weight:700!important;text-transform:uppercase!important;letter-spacing:.5px!important;color:#8a95b0!important}
-html.dal-ui .fbtn-reset,html.dal-ui .f-reset,html.dal-ui .fbar .rst{font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif!important;color:#DC6428!important;background:#fff!important;border:1.5px solid #DC6428!important;border-radius:20px!important;padding:7px 14px!important;min-height:36px!important}
-html.dal-ui .fbtn-apply{border-radius:20px!important;min-height:36px!important;padding:7px 14px!important}
+html.dal-ui .fbar label:not(.ms-opt),html.dal-ui .fbar .flab,html.dal-ui .fbar .date-lbl,html.dal-ui .fbar .fbar-label,html.dal-ui .fl>label,html.dal-ui #rail .fl>label{font-size:10px!important;font-weight:700!important;text-transform:uppercase!important;letter-spacing:.5px!important;color:#8a95b0!important}
+html.dal-ui .fbtn-reset,html.dal-ui .f-reset,html.dal-ui .fbar .rst{font:600 11.5px 'Plus Jakarta Sans',system-ui,sans-serif!important;color:#DC6428!important;background:#fff!important;border:1.5px solid #DC6428!important;border-radius:20px!important;padding:5px 12px!important;min-height:30px!important}
+html.dal-ui .fbtn-apply{border-radius:20px!important;min-height:30px!important;padding:5px 12px!important}
 html.dal-ui .fbar .ms-btn:focus-visible,html.dal-ui .fbar select:focus-visible,html.dal-ui .fbtn-reset:focus-visible{outline:2px solid #DC6428;outline-offset:2px}
 /* position switch */
 /* always the last item on the right of the top bar, even when other scripts add pills later */
