@@ -124,6 +124,8 @@ tr.row-over td{background:#fef5f5}
 .gsum>.panel{min-width:0}
 .ldrill{font-family:inherit;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;cursor:pointer}
 .ldrill b{margin-left:4px;color:#c2410c}
+.ckp{cursor:pointer;border-radius:3px;padding:0 2px}.ckp:hover{background:rgba(20,40,80,.1);text-decoration:underline}
+.vseg[data-ck]:hover,.szstack>[data-ck]:hover{filter:brightness(1.25)}
 .gsum .p-head{flex-wrap:wrap;gap:8px}
 @media(max-width:900px){.gsum{grid-template-columns:minmax(0,1fr)}}
 /* Size × Variety cells: total on top, class split underneath */
@@ -361,7 +363,7 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
         <span class="tqw"><input type="search" class="tq" data-tq="sz-body" placeholder="Search sizes / varieties" aria-label="Search size breakdown"><span class="tqc" data-tqc="sz-body"></span></span>
       </div></div>
     <div id="sz-body"></div>
-    <div style="font-size:11px;color:var(--text3);margin-top:10px">Grouped by crop · category (sizes differ per category). Follows the filters above · click a bar or cell to list those lots below.</div>
+    <div style="font-size:11px;color:var(--text3);margin-top:10px">Grouped by crop · category (sizes differ per category). Follows the filters above · click a bar or cell to list those lots below; click a class colour (or a coloured number) to list only that class.</div>
   </div>
 
   <div class="panel">
@@ -751,7 +753,8 @@ function lotView(){
   if(!DRILL) return VIEW;
   const base=DRILL.neg?LOTS.filter(l=>lotMatch(l,'status')&&HAS_NEG(l)):VIEW;
   return base.filter(l=>(!DRILL.crop||l.crop===DRILL.crop)&&(!DRILL.cat||l.cat===DRILL.cat)&&(!DRILL.variety||l.variety===DRILL.variety)
-    &&(!DRILL.size||l.size===DRILL.size)&&(!DRILL.code||l.code===DRILL.code));
+    &&(!DRILL.size||l.size===DRILL.size)&&(!DRILL.code||l.code===DRILL.code)
+    &&(!DRILL.cls||(l.bins>0?(l.cls[DRILL.cls]||0)>0:(DRILL.cls in l.cls))));   // class: lots still holding that class
 }
 function drawLotTable(){
   const LV=lotView();
@@ -797,14 +800,14 @@ function drawChart(){
       +(r.over.lots?' · <b>'+r.over.lots+' at 10+ d ('+fmt(val(r.over))+unit+')</b>':'')+(r.warn?' · '+r.warn+' at 7–9 d':'');
     const segs=cdefs.map(([k,lab,col])=>{const x=part(r.o,k);if(!(x>0))return '';
       const w=x/mx*86;  // longest bar = 86% of the row, leaving room for labels that don't fit inside
-      return '<div class="vseg" data-c="'+col+'" style="width:'+w+'%;background:'+col+'" title="'+esc(name)+' · '+lab+': '+fmt(x)+unit+' ('+pct(x,v)+')">'+fmt(x)+'</div>';}).join('')+'<span class="vx"></span>';
+      return '<div class="vseg"'+(CK[k]?' data-ck="'+CK[k]+'"':'')+' data-c="'+col+'" style="width:'+w+'%;background:'+col+'" title="'+esc(name)+' · '+lab+': '+fmt(x)+unit+' ('+pct(x,v)+')">'+fmt(x)+'</div>';}).join('')+'<span class="vx"></span>';
     const tip=cdefs.map(([k,lab])=>lab+' '+fmt(net?r.o.kg[k]:r.o[k])).join(' · ');
     return '<div class="vrow" data-dc="'+esc(r.crop)+'" data-dk="'+esc(r.cat)+'" data-dv="'+esc(CHG==='cat'?'':r.variety)+'" title="'+esc(name)+': '+tip+unit+' · click to list the lots">'
       +'<div><div class="vn">'+esc(name)+'</div><div class="vs">'+sub+'</div></div>'
       +'<div class="vb">'+segs+'</div>'
       +'<div class="vt">'+fmt(v)+'<small>'+(net?'kg':'bins')+' · '+pct(v,tot)+'</small></div></div>';}).join('')
    :'<div style="color:var(--text3);text-align:center;padding:18px">No bins in the room</div>';
-  $('chart').querySelectorAll('.vrow').forEach(el=>el.addEventListener('click',()=>drill(el.dataset.dc,el.dataset.dk,el.dataset.dv,'')));
+  $('chart').querySelectorAll('.vrow').forEach(el=>el.addEventListener('click',e=>drill(el.dataset.dc,el.dataset.dk,el.dataset.dv,'',ckOf(e))));
   placeVLabels();
 }
 // A class piece too narrow for its number gets the number just after the bar instead, in the class colour.
@@ -814,7 +817,7 @@ function placeVLabels(){
     vb.querySelectorAll('.vseg').forEach(sg=>{
       const t=sg.dataset.t||(sg.dataset.t=sg.textContent);
       sg.innerHTML='<span>'+t+'</span>';
-      if(sg.firstChild.offsetWidth+8>sg.clientWidth){sg.textContent='';out.push('<span style="color:'+sg.dataset.c+'">'+t+'</span>');}
+      if(sg.firstChild.offsetWidth+8>sg.clientWidth){sg.textContent='';out.push('<span'+(sg.dataset.ck?' data-ck="'+sg.dataset.ck+'"':'')+' style="color:'+sg.dataset.c+'">'+t+'</span>');}
     });
     vb.querySelector('.vx').innerHTML=out.join(' · ');
   });
@@ -848,7 +851,7 @@ function drawSizes(){
       h+='<div class="szcrop"><h4>'+esc(ttl)+'<span>'+fmt(tot)+unit+' · '+sizes.length+' sizes</span></h4><div class="szbars">'+sizes.map(s=>{
         const o=g.get(s), v=net?o.net:o.bins, H=v/mx*100;
         const segs=net?'<div style="flex:1;background:#DC6428"></div>'
-          :[['#142850',o.b12],['#2563EB',o.b1],['#16a34a',o.b2],['#94a3b8',o.oth]].filter(x=>x[1]>0).map(x=>'<div style="flex:'+x[1]+';background:'+x[0]+'"></div>').join('');
+          :[['#142850',o.b12,'1+2'],['#2563EB',o.b1,'1'],['#16a34a',o.b2,'2'],['#94a3b8',o.oth,'']].filter(x=>x[1]>0).map(x=>'<div'+(x[2]?' data-ck="'+x[2]+'"':'')+' style="flex:'+x[1]+';background:'+x[0]+'"></div>').join('');
         const tip=esc(ttl)+' · size '+esc(s)+': '+fmt(v)+unit+(net?'':' (1+2 '+fmt(o.b12)+', class 1 '+fmt(o.b1)+', class 2 '+fmt(o.b2)+')');
         return '<div class="szcol" data-dc="'+esc(crop)+'" data-dk="'+esc(cat)+'" data-ds="'+esc(s)+'" title="'+tip+'"><div class="szv">'+fmt(v)+'</div><div class="szstack" style="height:'+H+'%">'+segs+'</div><div class="szl">'+esc(s)+'</div></div>';
       }).join('')+'</div></div>';
@@ -857,9 +860,9 @@ function drawSizes(){
     // every cell, row total and column total shows its total and, under it, the class split (bins or net kg)
     const cdefs=clsDefs(inRoom), cv=(o,k)=>net?o.kg[k]:o[k];
     const split=o=>{const p=cdefs.filter(([k])=>Math.abs(cv(o,k))>=0.5);
-      return p.length?'<span class="cs">'+p.map(([k,lab,col])=>'<span style="color:'+(cv(o,k)<0?'#dc2626':col)+'">'+fmt(cv(o,k))+'</span>').join(' · ')+'</span>':'';};
+      return p.length?'<span class="cs">'+p.map(([k,lab,col])=>'<span'+(CK[k]?' class="ckp" data-ck="'+CK[k]+'" title="'+lab+' only"':'')+' style="color:'+(cv(o,k)<0?'#dc2626':col)+'">'+fmt(cv(o,k))+'</span>').join(' · ')+'</span>':'';};
     const splitTip=o=>cdefs.map(([k,lab])=>lab+' '+fmt(cv(o,k))).join(', ');
-    h+='<div class="szleg">'+cdefs.map(([,lab,col])=>'<span><i style="background:'+col+'"></i>'+lab+'</span>').join('')+'<span style="color:var(--text3)">· top = total, below = split by class</span></div>';
+    h+='<div class="szleg">'+cdefs.map(([,lab,col])=>'<span><i style="background:'+col+'"></i>'+lab+'</span>').join('')+'<span style="color:var(--text3)">· top = total, below = split by class · click a coloured number for that class only</span></div>';
     cropList.forEach(([key,ls])=>{const [crop,cat]=key.split('\u0002'), ttl=crop+(cat!=='–'?' · '+cat:'');
       const sizes=[...new Set(ls.map(l=>l.size||'—'))].sort(natSort), vars=[...new Set(ls.map(l=>l.variety||'—'))];
       const by=f=>{const m=new Map();ls.forEach(l=>{const k=f(l);if(!m.has(k))m.set(k,[]);m.get(k).push(l);});return new Map([...m].map(([k,a])=>[k,clsSplit(a)]));};
@@ -871,17 +874,21 @@ function drawSizes(){
         +vars.map(v=>'<tr><td class="rh" data-dc="'+esc(crop)+'" data-dk="'+esc(cat)+'" data-dv="'+esc(v)+'" title="List '+esc(v)+' lots">'+esc(v)+'</td>'+sizes.map(s=>{
           const o=cell.get(v+'\u0001'+s), x=o?val(o):0;
           return o&&x?'<td class="c" data-dc="'+esc(crop)+'" data-dk="'+esc(cat)+'" data-dv="'+esc(v)+'" data-ds="'+esc(s)+'" style="background:rgba(20,40,80,'+(0.04+0.2*x/mx).toFixed(2)+')" title="'+esc(v)+' · size '+esc(s)+': '+fmt(x)+unit+' ('+splitTip(o)+')">'+fmt(x)+split(o)+'</td>':'<td class="c z">·</td>';
-        }).join('')+'<td class="t" title="'+esc(v)+': '+splitTip(rowO.get(v))+'">'+fmt(val(rowO.get(v)))+split(rowO.get(v))+'</td></tr>').join('')
-        +'<tr class="tot"><td>Total</td>'+sizes.map(s=>'<td class="t" title="size '+esc(s)+': '+splitTip(colO.get(s))+'">'+fmt(val(colO.get(s)))+split(colO.get(s))+'</td>').join('')+'<td class="t">'+fmt(tot)+split(totO)+'</td></tr></tbody></table></div></div>';
+        }).join('')+'<td class="t" data-dc="'+esc(crop)+'" data-dk="'+esc(cat)+'" data-dv="'+esc(v)+'" title="'+esc(v)+': '+splitTip(rowO.get(v))+'">'+fmt(val(rowO.get(v)))+split(rowO.get(v))+'</td></tr>').join('')
+        +'<tr class="tot"><td>Total</td>'+sizes.map(s=>'<td class="t" data-dc="'+esc(crop)+'" data-dk="'+esc(cat)+'" data-ds="'+esc(s)+'" title="size '+esc(s)+': '+splitTip(colO.get(s))+'">'+fmt(val(colO.get(s)))+split(colO.get(s))+'</td>').join('')+'<td class="t" data-dc="'+esc(crop)+'" data-dk="'+esc(cat)+'">'+fmt(tot)+split(totO)+'</td></tr></tbody></table></div></div>';
     });
   }
   $('sz-body').innerHTML=h;
-  $('sz-body').querySelectorAll('[data-dc]').forEach(el=>el.addEventListener('click',()=>drill(el.dataset.dc,el.dataset.dk||'',el.dataset.dv||'',el.dataset.ds||'')));
+  $('sz-body').querySelectorAll('[data-dc]').forEach(el=>el.addEventListener('click',e=>drill(el.dataset.dc,el.dataset.dk||'',el.dataset.dv||'',el.dataset.ds||'',ckOf(e))));
   runTQ('sz-body');
 }
-function drill(crop,cat,variety,size){
-  const d={crop:crop==='—'?'':crop,cat,variety:variety==='—'?'':variety,size:size==='—'?'':size};
-  d.label=[d.variety||(d.cat&&d.cat!=='–'?d.cat:d.crop),d.size?'size '+d.size:''].filter(Boolean).join(' · ');
+// class keys used in clicks: a coloured class piece / number carries data-ck ('1+2', '1', '2')
+const CK={b12:'1+2',b1:'1',b2:'2'};
+const ckOf=e=>{const c=e.target.closest('[data-ck]');return c?c.dataset.ck:'';};
+// variety + size + class (any of them may be empty) → narrows the Lot status table only
+function drill(crop,cat,variety,size,cls){
+  const d={crop:crop==='—'?'':crop,cat,variety:variety==='—'?'':variety,size:size==='—'?'':size,cls:cls||''};
+  d.label=[d.variety||(d.cat&&d.cat!=='–'?d.cat:d.crop),d.size?'size '+d.size:'',d.cls?(d.cls==='1+2'?'1+2 (Mixed)':'Class '+d.cls):''].filter(Boolean).join(' · ');
   setDrill(d);
 }
 document.querySelectorAll('[data-sv]').forEach(b=>b.addEventListener('click',()=>{SZV=b.dataset.sv;drawSizes();}));
