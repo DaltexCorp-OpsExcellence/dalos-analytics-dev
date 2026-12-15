@@ -81,6 +81,10 @@ tr:hover td{background:#fafbfd}
 .mb{display:inline-block;width:60px;height:6px;background:var(--bg);border-radius:3px;vertical-align:middle;margin-left:8px;overflow:hidden}.mb i{display:block;height:100%;background:var(--orange)}
 .chip{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
 .ok{color:#15803d;background:#dcfce7}.bad{color:#dc2626;background:#fef2f2}.warn{color:#92400e;background:#fffbeb;border:1px solid #fde68a}
+.chip.gA{color:#15803d;background:#dcfce7}.chip.gB{color:#92400e;background:#fef3c7}.chip.gC{color:#b91c1c;background:#fee2e2}.chip.g0{color:var(--text3);background:var(--bg)}
+.gcnt{display:flex;gap:4px;justify-content:flex-end}.gcnt .chip{min-width:26px;text-align:center}
+.grule{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--text2);margin:2px 0 12px}.grule b{color:var(--navy)}
+.stk i.clk:hover{filter:brightness(1.12)}
 .scroll{overflow:auto;max-height:max(240px,min(calc(100vh - var(--frozenH,160px) - 24px),620px));min-height:0}
 /* frozen table headers: every table scrolls inside its box with the header row kept on top (page and pop-ups) */
 .scroll thead th{position:sticky;top:0;z-index:2;background:var(--white);box-shadow:inset 0 -1px 0 var(--border)}
@@ -249,6 +253,7 @@ html.fl-right .bar::before{content:"Filters";font:800 15px var(--font);color:var
     <div><label for="fPk">Plot</label><select id="fPk"></select></div>
     <div><label for="fTno">Truck no.</label><select id="fTno"></select></div>
     <div><label for="fDec">Decision</label><select id="fDec"></select></div>
+    <div><label for="fGr">Grade</label><select id="fGr"></select></div>
     <button type="button" class="rst" id="fReset">Reset</button>
     <div class="drill"><span class="dl">Tip: click a day, defect, packhouse, dot or row to see the trucks behind it</span></div>
   </div>
@@ -284,6 +289,15 @@ html.fl-right .bar::before{content:"Filters";font:800 15px var(--font);color:var
     </div>
 
     <div class="panel c12">
+      <div class="ph"><div><h2>Grades by <span id="grT">packhouse</span></h2>
+      <div class="sub">Share of trucks graded A, B or C · click a colour to see those trucks</div></div>
+      <div class="pc"><label for="vGrade">Show by</label><select id="vGrade"></select></div></div>
+      <div class="grule"><span><b>A</b> total defect up to 15% and no critical defect</span><span><b>B</b> total over 15% up to 25%, or a critical defect up to 0.5%</span><span><b>C</b> total over 25%, or any critical defect over 0.5%</span><span>Critical defects: Penicillium, Brown rot, Alternaria, Fruit fly</span></div>
+      <div id="grades" style="max-height:440px;overflow-y:auto;overflow-x:hidden;padding:0 8px"></div>
+      <div class="leg" id="grleg"></div>
+    </div>
+
+    <div class="panel c12">
       <div class="ph"><div><h2>Defect profile by <span id="byT">variety</span></h2>
       <div class="sub">Average % of each defect per truck · darker orange = higher · follows the filters above</div></div>
       <div class="pc"><label for="vHeat">Show by</label><select id="vHeat"></select></div></div>
@@ -309,7 +323,7 @@ html.fl-right .bar::before{content:"Filters";font:800 15px var(--font);color:var
   </section>
 
 
-  <p class="note">Data comes from the Raw Inspection for Packhouse combined sheet, synced to DalOS. Total defect % is the sum of all defect columns, as in the V2 sheets. Each row is one truck and every truck counts equally.</p>
+  <p class="note">Data comes from the Raw Inspection for Packhouse combined sheet, synced to DalOS. Total defect % is the sum of all defect columns, as in the V2 sheets. Each row is one truck and every truck counts equally. Grade: C if Penicillium, Brown rot, Alternaria or Fruit fly is over 0.5% or total defect is over 25%; B if one of those is found (up to 0.5%) or total is over 15%; otherwise A. The same rule fills the Grade column in the packhouse sheets.</p>
 </main>
 
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mdT"><div class="md" id="md"></div></div>
@@ -332,7 +346,7 @@ const DCOL=['blemish','green','sunburn','navel_defects','linear_split','net_spli
   'thrips','mites','scales','mealybug','fruit_fly','atrophy','alternaria','black_rot','brown_rot','penicillium','long_stem','stem_pull','harvest_injuries','bruising'];
 let rows=[],SYNCED=null;
 async function loadRows(){
-  const cols='packhouse,tab,source_row,insp_date,truck_no,farm,category,variety,sector,plot,boxes,decision,synced_at,in_land_cloud,'+DCOL.join(',');
+  const cols='packhouse,tab,source_row,insp_date,truck_no,farm,category,variety,sector,plot,boxes,decision,grade,synced_at,in_land_cloud,'+DCOL.join(',');
   const H={apikey:ANON,Authorization:'Bearer '+ANON},out=[];
   for(let off=0;;off+=1000){
     const r=await fetch(SB+'/rest/v1/raw_inspections?select='+cols+'&insp_date=not.is.null&order=insp_date.asc,packhouse.asc,source_row.asc&limit=1000&offset='+off,{headers:H});
@@ -344,12 +358,22 @@ async function loadRows(){
     if(x.in_land_cloud===false)MISSING.add((x.farm||'—')+'|'+(x.sector||'')+'|'+(x.plot||''));
     return{ph:PHN[x.packhouse]||x.packhouse,date:String(dd).padStart(2,'0')+'/'+String(m).padStart(2,'0'),y,key:(m<6?m+12:m)*100+dd,
       farm:x.farm||'—',cat:x.category||'—',vr:x.variety||'—',sec:x.sector||'',plot:x.plot||'',box:+x.boxes||0,
-      dec:String(x.decision||'').toUpperCase().startsWith('R')?'R':'A',d,tot:d.reduce((a,b)=>a+b,0),src:x.packhouse+' · '+x.tab+' row '+x.source_row,tno:String(x.truck_no||'').trim()||'(no truck no.)'}});
+      dec:String(x.decision||'').toUpperCase().startsWith('R')?'R':'A',d,tot:d.reduce((a,b)=>a+b,0),src:x.packhouse+' · '+x.tab+' row '+x.source_row,gr:x.grade||'–',tno:String(x.truck_no||'').trim()||'(no truck no.)'}});
   rows.forEach((r,i)=>{r.i=i;r.pk=r.farm+'|'+r.sec+'-'+r.plot;r.dn=r.dec==='R'?'Rejected':'Accepted'});
 }
 /* Filters (dropdowns). Drill-through never changes these: it opens a pop-up instead */
-const S={ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',tno:'All',dec:'All',by:'Variety'};
-const FK={ph:r=>r.ph,cat:r=>r.cat,vr:r=>r.vr,farm:r=>r.farm,pk:r=>r.pk,tno:r=>r.tno,dec:r=>r.dn};
+const S={ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',tno:'All',dec:'All',gr:'All',by:'Variety'};
+const FK={ph:r=>r.ph,cat:r=>r.cat,vr:r=>r.vr,farm:r=>r.farm,pk:r=>r.pk,tno:r=>r.tno,dec:r=>r.dn,gr:r=>r.gr};
+/* Grade (computed in the DB, same rule as the Grade column in the packhouse sheets):
+   C if Penicillium, Brown rot, Alternaria or Fruit fly > 0.5% or total > 25%; B if any of those > 0 or total > 15%; else A */
+const GRS=['A','B','C'],GRC={A:'#16a34a',B:'#d97706',C:'#dc2626'};
+const CRIT=['Penicillium','Brown rot','Alternaria','Fruit fly'].map(n=>DEF.findIndex(d=>d[0]===n));
+const grChip=g=>`<span class="chip g${GRS.includes(g)?g:'0'}">${esc(g)}</span>`;
+const grWhy=r=>{const c=CRIT.filter(i=>r.d[i]>0).map(i=>DEF[i][0]+' '+f1(r.d[i])+'%'),hi=CRIT.filter(i=>r.d[i]>.5);
+  if(r.gr==='C')return hi.length?hi.map(i=>DEF[i][0]+' '+f1(r.d[i])+'%').join(', ')+' is over 0.5%':'Total defect '+f1(r.tot)+'% is over 25%';
+  if(r.gr==='B')return c.length?c.join(', ')+' found (up to 0.5%), so it cannot be A':'Total defect '+f1(r.tot)+'% is between 15% and 25%';
+  if(r.gr==='A')return'Total defect '+f1(r.tot)+'% is up to 15%, no critical defects';return'No defects recorded'};
+const grMix=x=>GRS.map(g=>({g,n:x.filter(r=>r.gr===g).length}));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>n.toFixed(1);
 /* Raw % = simple average per row: each row is one truck and counts equally (not weighted by boxes) */
@@ -357,7 +381,7 @@ const wavg=(rs,fn)=>rs.length?rs.reduce((s,r)=>s+fn(r),0)/rs.length:0;
 const MON=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dl=k=>{const m=Math.floor(k/100),d=k%100;return d+' '+MON[m>12?m-12:m]};
 
-const ALL={vr:'All varieties',ph:'All packhouses',cat:'All categories',farm:'All farms',pk:'All plots',tno:'All trucks',dec:'All decisions'};
+const ALL={vr:'All varieties',ph:'All packhouses',cat:'All categories',farm:'All farms',pk:'All plots',tno:'All trucks',dec:'All decisions',gr:'All grades'};
 const optHtml=(opts,cur,key)=>opts.map(o=>`<option value="${esc(o)}"${cur===o?' selected':''}>${esc(o==='All'?ALL[key]||'All':o)}</option>`).join('');
 function seg(id,key,opts){const el=document.getElementById(id);
   el.innerHTML=optHtml(opts,S[key],key);el.onchange=()=>{S[key]=el.value;render()}}
@@ -369,7 +393,7 @@ const cur=skip=>rows.filter(r=>match(r,skip));
 function filters(){
   for(let pass=0,changed=true;changed&&pass<6;pass++){changed=false;
     for(const k of Object.keys(FK))if(S[k]!=='All'&&!cur(k).some(r=>FK[k](r)===S[k])){S[k]='All';changed=true}}
-  [['fPh','ph'],['fCat','cat'],['fVr','vr'],['fFarm','farm'],['fTno','tno'],['fDec','dec']].forEach(([id,k])=>seg(id,k,['All',...[...new Set(cur(k).map(FK[k]))].sort()]));
+  [['fPh','ph'],['fCat','cat'],['fVr','vr'],['fFarm','farm'],['fTno','tno'],['fDec','dec'],['fGr','gr']].forEach(([id,k])=>seg(id,k,['All',...[...new Set(cur(k).map(FK[k]))].sort()]));
   /* Plot: grouped by farm, each plot labelled with its varieties */
   const el=document.getElementById('fPk'),m=new Map();
   for(const r of cur('pk')){if(!m.has(r.pk))m.set(r.pk,new Set());m.get(r.pk).add(r.vr)}
@@ -383,7 +407,7 @@ function hero(rs){
   const box=rs.reduce((a,r)=>a+r.box,0),rej=rs.filter(r=>r.dec==='R'),rb=rej.reduce((a,r)=>a+r.box,0);
   const ks=rs.map(r=>r.key);
   document.getElementById('rng').textContent=rs.length?dl(Math.min(...ks))+' – '+dl(Math.max(...ks))+' '+Math.max(...rs.map(r=>r.y)):'No trucks';
-  const st=[[rs.length,'Trucks inspected'],[box.toLocaleString('en-GB'),'Boxes received'],[f1(wavg(rs,r=>r.tot))+'%','Avg total defect'],[(rs.length?f1(rej.length/rs.length*100):'0.0')+'%','Trucks rejected'],[new Set(rs.map(r=>r.farm+r.sec+r.plot)).size,'Plots supplying']];
+  const st=[[rs.length,'Trucks inspected'],[box.toLocaleString('en-GB'),'Boxes received'],[f1(wavg(rs,r=>r.tot))+'%','Avg total defect'],[(rs.length?f1(rej.length/rs.length*100):'0.0')+'%','Trucks rejected'],[(rs.length?f1(rs.filter(r=>r.gr==='C').length/rs.length*100):'0.0')+'%','Trucks graded C'],[new Set(rs.map(r=>r.farm+r.sec+r.plot)).size,'Plots supplying']];
   document.getElementById('hst').innerHTML=st.map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
 }
 
@@ -396,7 +420,7 @@ const PAL=['#142850','#DC6428','#2563EB','#16a34a','#6d28d9','#d97706','#0891b2'
 const colOf=(dim,keys)=>{const m={};keys.forEach((k,i)=>m[k]=dim==='ph'&&PC[k]?PC[k]:PAL[i%PAL.length]);return m};
 const plotMiss=k=>{const p=k.split('|'),s=(p[1]||'').split('-');return MISSING.has(p[0]+'|'+s[0]+'|'+s[1])};
 const DECF={All:()=>true,Accepted:r=>r.dec==='A',Rejected:r=>r.dec==='R'};
-const V={trend:'ph',pdec:'All',pgrp:'All',groups:'ph',strip:'ph',score:'plot',heat:'vr',trk:'All'};
+const V={trend:'ph',pdec:'All',pgrp:'All',groups:'ph',strip:'ph',grade:'ph',score:'plot',heat:'vr',trk:'All'};
 function pSel(id,key,opts){const el=document.getElementById(id);
   el.innerHTML=opts.map(([v,l])=>`<option value="${v}"${V[key]===v?' selected':''}>${esc(l)}</option>`).join('');el.onchange=()=>{V[key]=el.value;render()}}
 const byOpts=ks=>ks.map(k=>[k,GD[k][0]]);
@@ -406,6 +430,7 @@ pSel('vPdec','pdec',decOpts);
 pSel('vPgrp','pgrp',[['All','All groups'],...Object.keys(GC).map(g=>[g,g])]);
 pSel('vGroups','groups',byOpts(['ph','cat','vr','farm','plot']));
 pSel('vStrip','strip',byOpts(['ph','cat','vr','farm']));
+pSel('vGrade','grade',byOpts(['ph','cat','vr','farm','plot']));
 pSel('vScore','score',byOpts(['plot','farm','vr','ph']));
 pSel('vHeat','heat',byOpts(['vr','plot','farm','ph','cat']));
 pSel('vTrk','trk',decOpts);
@@ -465,12 +490,19 @@ function groups(rs){const G=Object.keys(GC),gm=grp(rs,V.groups),disp=GD[V.groups
     return`<div class="sr clk" data-dg="${V.groups}" data-dv="${esc(o.k)}"${tt(ttBox(esc(disp(o.k)),[...o.gv.filter(q=>q.v>0).map(q=>[q.g,f1(q.v)+'%',GC[q.g]]),['Total defect',f1(o.t)+'%'],[UC+'s',o.x.length],['Rejected',ttRej(o.x)]],'Click to see these '+U+'s'))}><div class="h">${esc(disp(o.k))}<span>${f1(o.t)}% total · ${o.x.length} truck${o.x.length===1?'':'s'}</span></div><div class="stk">${o.gv.map(q=>`<i style="width:${q.v/t*100}%;background:${GC[q.g]}"></i>`).join('')}</div>
     <div class="leg">${o.gv.filter(q=>q.v>0).map(q=>`<span><i style="background:${GC[q.g]}"></i>${q.g} ${f1(q.v)}%</span>`).join('')}</div></div>`}).join('')||'<p class="note">No trucks</p>';
 }
+function gradesP(rs){const dim=V.grade,gm=grp(rs,dim),disp=GD[dim][2];setT('grT',nm(dim));
+  const L=[...gm.entries()].map(([k,x])=>({k,x,m:grMix(x)})).map(o=>({...o,c:o.m[2].n/o.x.length})).sort((a,b)=>b.c-a.c||b.x.length-a.x.length);
+  document.getElementById('grades').innerHTML=L.map(o=>{const n=o.x.length,pc=v=>Math.round(v/n*100)+'%';
+    const box=ttBox(esc(disp(o.k)),[...o.m.map(q=>['Grade '+q.g,q.n+' ('+pc(q.n)+')',GRC[q.g]]),['Avg total defect',f1(wavg(o.x,r=>r.tot))+'%'],[UC+'s',n]],'Click a colour to see those '+U+'s');
+    return`<div class="sr clk" data-dg="${dim}" data-dv="${esc(o.k)}"${tt(box)}><div class="h">${esc(disp(o.k))}<span>${o.m.map(q=>q.g+' '+pc(q.n)).join(' · ')} · ${n} truck${n===1?'':'s'}</span></div><div class="stk">${o.m.filter(q=>q.n).map(q=>`<i class="clk" data-dg="${dim}" data-dv="${esc(o.k)}" data-gr="${q.g}" style="width:${q.n/n*100}%;background:${GRC[q.g]}"></i>`).join('')}</div></div>`}).join('')||'<p class="note">No trucks</p>';
+  document.getElementById('grleg').innerHTML=GRS.map(g=>`<span><i style="background:${GRC[g]}"></i>Grade ${g}</span>`).join('');
+}
 function score(rs){const dim=V.score,gm=grp(rs,dim),disp=GD[dim][2];setT('scT',nm(dim));
   const L=[...gm.entries()].map(([k,x])=>{const a=wavg(x,r=>r.tot),tops=DEF.map((d,i)=>({n:d[0],v:wavg(x,r=>r.d[i])})).sort((p,q)=>q.v-p.v);
-    return{k,ph:[...new Set(x.map(r=>r.ph))].join(', '),vr:[...new Set(x.map(r=>r.vr))].sort().join(', '),n:x.length,box:x.reduce((s,r)=>s+r.box,0),a,top:tops[0],rej:x.filter(r=>r.dec==='R').length,miss:dim==='plot'&&plotMiss(k)}}).sort((p,q)=>q.a-p.a);
+    return{k,ph:[...new Set(x.map(r=>r.ph))].join(', '),vr:[...new Set(x.map(r=>r.vr))].sort().join(', '),n:x.length,box:x.reduce((s,r)=>s+r.box,0),a,top:tops[0],rej:x.filter(r=>r.dec==='R').length,gm:grMix(x),miss:dim==='plot'&&plotMiss(k)}}).sort((p,q)=>q.a-p.a);
   const mx=Math.max(1,...L.map(x=>x.a)),showVr=dim==='farm'||dim==='ph',showPh=dim!=='ph';
-  document.getElementById('score').innerHTML=`<thead><tr><th>${GD[dim][0]}</th>${showVr?'<th>Varieties</th>':''}${showPh?'<th>Packhouse</th>':''}<th class="m">Trucks</th><th class="m">Boxes</th><th class="m">Avg defect</th><th>Top defect</th><th class="m">Rejected</th></tr></thead><tbody>`+
-  (L.map(x=>`<tr class="clk" data-dg="${dim}" data-dv="${esc(x.k)}" title="Click to see these trucks"><td><b>${esc(disp(x.k))}</b> ${x.miss?'<span class="chip warn">not in Land Cloud</span>':''}</td>${showVr?`<td>${esc(x.vr)}</td>`:''}${showPh?`<td>${esc(x.ph)}</td>`:''}<td class="m">${x.n}</td><td class="m">${x.box.toLocaleString('en-GB')}</td><td class="m">${f1(x.a)}%<span class="mb"><i style="width:${x.a/mx*100}%"></i></span></td><td>${esc(x.top.n)} <span style="color:var(--text3);font-family:var(--mono);font-size:12px">${f1(x.top.v)}%</span></td><td class="m">${x.rej?`<span class="chip bad">${x.rej} of ${x.n}</span>`:'<span class="chip ok">0</span>'}</td></tr>`).join('')||'<tr><td colspan="8" class="note">No trucks</td></tr>')+'</tbody>';
+  document.getElementById('score').innerHTML=`<thead><tr><th>${GD[dim][0]}</th>${showVr?'<th>Varieties</th>':''}${showPh?'<th>Packhouse</th>':''}<th class="m">Trucks</th><th class="m">Boxes</th><th class="m">Avg defect</th><th>Top defect</th><th class="m">Grades A · B · C</th><th class="m">Rejected</th></tr></thead><tbody>`+
+  (L.map(x=>`<tr class="clk" data-dg="${dim}" data-dv="${esc(x.k)}" title="Click to see these trucks"><td><b>${esc(disp(x.k))}</b> ${x.miss?'<span class="chip warn">not in Land Cloud</span>':''}</td>${showVr?`<td>${esc(x.vr)}</td>`:''}${showPh?`<td>${esc(x.ph)}</td>`:''}<td class="m">${x.n}</td><td class="m">${x.box.toLocaleString('en-GB')}</td><td class="m">${f1(x.a)}%<span class="mb"><i style="width:${x.a/mx*100}%"></i></span></td><td>${esc(x.top.n)} <span style="color:var(--text3);font-family:var(--mono);font-size:12px">${f1(x.top.v)}%</span></td><td class="m"><span class="gcnt" title="Trucks graded A, B and C">${x.gm.map(q=>`<span class="chip ${q.n?'g'+q.g:'g0'}">${q.n}</span>`).join('')}</span></td><td class="m">${x.rej?`<span class="chip bad">${x.rej} of ${x.n}</span>`:'<span class="chip ok">0</span>'}</td></tr>`).join('')||'<tr><td colspan="9" class="note">No trucks</td></tr>')+'</tbody>';
 }
 
 const SH=['Blemish','Green','Sunburn','Navel','Linear split','Net split','Mech. damage','Injuries','Softness','Pesticide','Fading','Thrips','Mites','Scales','Mealybug','Fruit fly','Atrophy','Alternaria','Black rot','Brown rot','Penicil­lium','Long stem','Stem pull','Injuries harvest','Bruising'];
@@ -488,8 +520,8 @@ function heat(rs){const dim=V.heat,gm=grp(rs,dim),disp=GD[dim][2];setT('byT',nm(
 /* Truck table, shared by the page list and the drill pop-up. `d` = defect index to show and sort by */
 const topDef=r=>{let b=0;r.d.forEach((v,i)=>{if(v>r.d[b])b=i});return r.d[b]>0?DEF[b][0]+' '+f1(r.d[b])+'%':'–'};
 function truckTable(L,d){
-  return`<thead><tr><th>Date</th><th>Packhouse</th><th>Farm</th><th>Plot</th><th>Variety</th><th class="m">Boxes</th>${d!=null?`<th class="m" style="color:var(--orange)">${esc(DEF[d][0])}</th>`:''}<th class="m">Total defect</th><th>Top defect</th><th>Decision</th></tr></thead><tbody>`+
-   (L.map(r=>`<tr class="clk" data-i="${r.i}"><td class="m" style="text-align:left">${dl(r.key)}</td><td>${esc(r.ph)}</td><td><b>${esc(r.farm)}</b></td><td class="m" style="text-align:left">${esc(r.sec+'-'+r.plot)}</td><td>${esc(r.vr)}</td><td class="m">${r.box.toLocaleString('en-GB')}</td>${d!=null?`<td class="m" style="color:var(--orange);font-weight:600">${f1(r.d[d])}%</td>`:''}<td class="m">${f1(r.tot)}%</td><td>${esc(topDef(r))}</td><td><span class="chip ${r.dec==='R'?'bad':'ok'}">${r.dn}</span></td></tr>`).join('')||'<tr><td colspan="10" class="note">No trucks</td></tr>')+'</tbody>';
+  return`<thead><tr><th>Date</th><th>Packhouse</th><th>Farm</th><th>Plot</th><th>Variety</th><th class="m">Boxes</th>${d!=null?`<th class="m" style="color:var(--orange)">${esc(DEF[d][0])}</th>`:''}<th class="m">Total defect</th><th>Top defect</th><th>Grade</th><th>Decision</th></tr></thead><tbody>`+
+   (L.map(r=>`<tr class="clk" data-i="${r.i}"><td class="m" style="text-align:left">${dl(r.key)}</td><td>${esc(r.ph)}</td><td><b>${esc(r.farm)}</b></td><td class="m" style="text-align:left">${esc(r.sec+'-'+r.plot)}</td><td>${esc(r.vr)}</td><td class="m">${r.box.toLocaleString('en-GB')}</td>${d!=null?`<td class="m" style="color:var(--orange);font-weight:600">${f1(r.d[d])}%</td>`:''}<td class="m">${f1(r.tot)}%</td><td>${esc(topDef(r))}</td><td title="${esc(grWhy(r))}">${grChip(r.gr)}</td><td><span class="chip ${r.dec==='R'?'bad':'ok'}">${r.dn}</span></td></tr>`).join('')||'<tr><td colspan="11" class="note">No trucks</td></tr>')+'</tbody>';
 }
 /* Truck list on the page: follows the filters and its own decision control, newest first */
 function trucks(rs){const L=rs.filter(DECF[V.trk]).sort((a,b)=>b.key-a.key||b.tot-a.tot);
@@ -502,9 +534,9 @@ function trucks(rs){const L=rs.filter(DECF[V.trk]).sort((a,b)=>b.key-a.key||b.to
    one level deeper) or one truck's detail. Back pops a frame. In-pop filter options come from the drilled
    set before filtering, and a filter group only shows when it has more than one choice. */
 const ov=document.getElementById('ov'),md=document.getElementById('md');let lastFocus=null,STACK=[];
-const MFK={ph:['Packhouse',r=>r.ph],farm:['Farm',r=>r.farm],vr:['Variety',r=>r.vr],tno:['Truck no.',r=>r.tno],dec:['Decision',r=>r.dn]};
-const BDK={pk:['Plot',r=>r.pk,k=>k.replace('|',' ')],farm:['Farm',r=>r.farm,k=>k],vr:['Variety',r=>r.vr,k=>k],day:['Day',r=>String(r.key),k=>dl(+k)],ph:['Packhouse',r=>r.ph,k=>k],dec:['Decision',r=>r.dn,k=>k]};
-function newFrame(kicker,title,list,d){return{kicker,title,list,d:d==null?null:d,mf:{ph:[],farm:[],vr:[],tno:[],dec:[],pk:'All'},by:null}}
+const MFK={ph:['Packhouse',r=>r.ph],farm:['Farm',r=>r.farm],vr:['Variety',r=>r.vr],tno:['Truck no.',r=>r.tno],dec:['Decision',r=>r.dn],gr:['Grade',r=>r.gr]};
+const BDK={pk:['Plot',r=>r.pk,k=>k.replace('|',' ')],farm:['Farm',r=>r.farm,k=>k],vr:['Variety',r=>r.vr,k=>k],day:['Day',r=>String(r.key),k=>dl(+k)],ph:['Packhouse',r=>r.ph,k=>k],dec:['Decision',r=>r.dn,k=>k],gr:['Grade',r=>r.gr,k=>'Grade '+k]};
+function newFrame(kicker,title,list,d){return{kicker,title,list,d:d==null?null:d,mf:{ph:[],farm:[],vr:[],tno:[],dec:[],gr:[],pk:'All'},by:null}}
 function head(kicker,title,sub){
   return`<div class="mh"><div>${STACK.length>1?'<button type="button" class="bk" data-act="back">← Back</button>':''}<div class="mk">${kicker}</div><h3 id="mdT">${title}</h3>${sub?`<div class="mk" style="text-transform:none;letter-spacing:0">${sub}</div>`:''}</div><button type="button" class="mx" data-act="close" aria-label="Close">✕</button></div>`}
 function show(wide){
@@ -554,7 +586,8 @@ function renderTruck(i){const r=rows[i];
   const ds=DEF.map((x,k)=>({n:x[0],g:x[1],v:r.d[k]})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),mx=Math.max(.1,...ds.map(x=>x.v));
   const gs=Object.keys(GC).map(g=>({g,v:ds.filter(x=>x.g===g).reduce((s,x)=>s+x.v,0)})).filter(x=>x.v>0);
   md.innerHTML=head(`Truck · ${esc(r.ph)} · ${dl(r.key)} ${r.y}`,`${esc(r.farm)} ${esc(r.sec+'-'+r.plot)}${MISSING.has(r.farm+'|'+r.sec+'|'+r.plot)?' <span class="chip warn">not in Land Cloud</span>':''}`,`${esc(r.cat)} · ${esc(r.vr)}`)+
-   `<div class="ms"><div><b>${r.box.toLocaleString('en-GB')}</b><span>Boxes</span></div><div><b>${f1(r.tot)}%</b><span>Total defect</span></div><div><b><span class="chip ${r.dec==='R'?'bad':'ok'}" style="font-size:12px">${r.dn}</span></b><span>Decision</span></div><div><b>${ds.length}</b><span>Defects found</span></div></div>
+   `<div class="ms"><div><b>${r.box.toLocaleString('en-GB')}</b><span>Boxes</span></div><div><b>${f1(r.tot)}%</b><span>Total defect</span></div><div><b><span class="chip ${r.dec==='R'?'bad':'ok'}" style="font-size:12px">${r.dn}</span></b><span>Decision</span></div><div><b>${grChip(r.gr).replace('class="chip','style="font-size:12px" class="chip')}</b><span>Grade</span></div><div><b>${ds.length}</b><span>Defects found</span></div></div>
+   <p class="note" style="margin:0 0 10px">Grade ${esc(r.gr)}: ${esc(grWhy(r))}</p>
    <div class="stk" style="margin:4px 0 6px">${gs.map(o=>`<i style="width:${o.v/r.tot*100}%;background:${GC[o.g]}" title="${o.g}: ${f1(o.v)}%"></i>`).join('')}</div>
    <div class="leg" style="margin-bottom:14px">${gs.map(o=>`<span><i style="background:${GC[o.g]}"></i>${o.g} ${f1(o.v)}%</span>`).join('')}</div>
    ${ds.map(x=>`<div class="pr"><span class="n">${esc(x.n)}</span><span class="t"><i style="width:${x.v/mx*100}%;background:${GC[x.g]}"></i></span><span class="v">${x.v<10?x.v.toFixed(2).replace(/0$/,''):f1(x.v)}%</span></div>`).join('')||'<p class="note">No defects recorded</p>'}
@@ -567,7 +600,7 @@ md.addEventListener('click',e=>{const t=e.target.closest('[data-act],tr[data-i]'
   const a=t.dataset.act,f=STACK[STACK.length-1];if(a==='pk'||a==='by'||a.startsWith('mf:'))return;
   if(a==='close'){closePop();return}
   if(a==='back'){STACK.pop();renderPop();return}
-  if(a==='clear'){f.mf={ph:[],farm:[],vr:[],tno:[],dec:[],pk:'All'};renderPop();return}
+  if(a==='clear'){f.mf={ph:[],farm:[],vr:[],tno:[],dec:[],gr:[],pk:'All'};renderPop();return}
   if(a.startsWith('chip:')){const[,k,j]=a.split(':');if(j===''){f.mf[k]=[]}else{const v=f.opts[k][+j],s=f.mf[k];s.includes(v)?s.splice(s.indexOf(v),1):s.push(v)}renderPop();return}
   if(a.startsWith('bk:')){const o=f.bk[+a.slice(3)],lbl=BDK[f.by][0],disp=BDK[f.by][2];openDrill(f.title+' › '+lbl,disp(o.k),o.x,f.d,true);return}
   if(a.startsWith('plot:')){const r=rows[+a.slice(5)];openDrill('Plot',`${r.farm} ${r.sec}-${r.plot} · ${r.vr}`,cur().filter(x=>x.pk===r.pk&&x.vr===r.vr),null,true)}
@@ -587,6 +620,7 @@ document.querySelector('main').addEventListener('click',e=>{
   const t=e.target.closest('[data-day],[data-def],[data-dg],[data-i]');if(!t||t.closest('.bar'))return;
   const ds=t.dataset,rs=cur(),inG=(dim,v)=>r=>GD[dim][1](r)===v;
   if(ds.i!==undefined){openTruck(+ds.i);return}
+  if(ds.gr!==undefined){openDrill('Grade '+ds.gr+' · '+GD[ds.dg][0],GD[ds.dg][2](ds.dv),rs.filter(inG(ds.dg,ds.dv)).filter(r=>r.gr===ds.gr));return}
   if(ds.day!==undefined){const k=+ds.day;{const dr=rs.filter(r=>r.key===k&&inG(ds.dg,ds.dv)(r));openDrill('Day · '+GD[ds.dg][2](ds.dv),dl(k)+' '+(dr[0]?dr[0].y:''),dr);}return}
   if(ds.def!==undefined){const i=+ds.def,row=t.closest('[data-dg]');
     if(row)openDrill(GD[row.dataset.dg][0]+' · '+DEF[i][0],GD[row.dataset.dg][2](row.dataset.dv),rs.filter(inG(row.dataset.dg,row.dataset.dv)),i);
@@ -615,7 +649,7 @@ const pfMain=document.querySelector('main');
 pfMain.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.pf||t.dataset.k==='q')return;PF[t.dataset.pf][t.dataset.k]=t.value;render()});
 pfMain.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.k!=='q')return;PF[t.dataset.pf].q=t.value;trucks(pfRows('trk',cur()))});
 pfMain.addEventListener('click',e=>{const t=e.target.closest('.pfx');if(!t)return;const p=t.dataset.pf;Object.keys(PFD).forEach(k=>PF[p][k]='All');if('q' in PF[p])PF[p].q='';render()});
-function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);
+function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);gradesP(rs);
   pfBar('score','pfScore',rs);score(pfRows('score',rs));heat(rs);
   pfBar('trk','pfTrk',rs);trucks(pfRows('trk',rs));drawTrend();drawStrip()}
 (async()=>{
