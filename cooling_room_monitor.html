@@ -136,6 +136,7 @@ table.mx td.t .cs{display:block;font-size:10px;font-weight:600;margin-top:2px;wh
 .vrow .vs b{color:#dc2626;font-weight:700}
 .vrow .vb{display:flex;height:24px;border-radius:6px;overflow:hidden;background:#f1f4f9}
 .vrow .vb>div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:10.5px;font-weight:700;overflow:hidden;white-space:nowrap;font-family:var(--mono)}
+.vrow .vb>.vx{display:flex;align-items:center;padding-left:7px;font-size:11px;font-weight:800;font-family:var(--mono);white-space:nowrap}
 .vrow .vt{text-align:right;font-family:var(--mono);font-size:14px;font-weight:700;color:var(--navy)}
 .vrow .vt small{display:block;font-family:var(--font);font-weight:600;color:var(--text3);font-size:10.5px}
 .ccell{font-family:var(--mono);font-size:11.5px;white-space:nowrap}
@@ -772,8 +773,8 @@ function drawChart(){
     const sub=(CHG==='cat'?esc(r.crop):esc(r.crop)+(r.cat!=='–'?' · '+esc(r.cat):''))+' · '+r.o.lots+' lot'+(r.o.lots===1?'':'s')
       +(r.over.lots?' · <b>'+r.over.lots+' at 10+ d ('+fmt(val(r.over))+unit+')</b>':'')+(r.warn?' · '+r.warn+' at 7–9 d':'');
     const segs=cdefs.map(([k,lab,col])=>{const x=part(r.o,k);if(!(x>0))return '';
-      const w=x/mx*100;  // % of the longest bar; label only when the piece is wide enough
-      return '<div style="width:'+w+'%;background:'+col+'" title="'+esc(name)+' · '+lab+': '+fmt(x)+unit+' ('+pct(x,v)+')">'+(w>=9?fmt(x):'')+'</div>';}).join('');
+      const w=x/mx*86;  // longest bar = 86% of the row, leaving room for labels that don't fit inside
+      return '<div class="vseg" data-c="'+col+'" style="width:'+w+'%;background:'+col+'" title="'+esc(name)+' · '+lab+': '+fmt(x)+unit+' ('+pct(x,v)+')">'+fmt(x)+'</div>';}).join('')+'<span class="vx"></span>';
     const tip=cdefs.map(([k,lab])=>lab+' '+fmt(net?r.o.kg[k]:r.o[k])).join(' · ');
     return '<div class="vrow" data-dc="'+esc(r.crop)+'" data-dk="'+esc(r.cat)+'" data-dv="'+esc(CHG==='cat'?'':r.variety)+'" title="'+esc(name)+': '+tip+unit+' · click to list the lots">'
       +'<div><div class="vn">'+esc(name)+'</div><div class="vs">'+sub+'</div></div>'
@@ -781,7 +782,21 @@ function drawChart(){
       +'<div class="vt">'+fmt(v)+'<small>'+(net?'kg':'bins')+' · '+pct(v,tot)+'</small></div></div>';}).join('')
    :'<div style="color:var(--text3);text-align:center;padding:18px">No bins in the room</div>';
   $('chart').querySelectorAll('.vrow').forEach(el=>el.addEventListener('click',()=>drill(el.dataset.dc,el.dataset.dk,el.dataset.dv,'')));
+  placeVLabels();
 }
+// A class piece too narrow for its number gets the number just after the bar instead, in the class colour.
+function placeVLabels(){
+  $('chart').querySelectorAll('.vb').forEach(vb=>{
+    const out=[];
+    vb.querySelectorAll('.vseg').forEach(sg=>{
+      const t=sg.dataset.t||(sg.dataset.t=sg.textContent);
+      sg.innerHTML='<span>'+t+'</span>';
+      if(sg.firstChild.offsetWidth+8>sg.clientWidth){sg.textContent='';out.push('<span style="color:'+sg.dataset.c+'">'+t+'</span>');}
+    });
+    vb.querySelector('.vx').innerHTML=out.join(' · ');
+  });
+}
+new ResizeObserver(()=>requestAnimationFrame(placeVLabels)).observe(document.getElementById('chart'));
 document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{METRIC=b.dataset.m;drawChart();}));
 document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{CHG=b.dataset.g;drawChart();}));
 
