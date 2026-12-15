@@ -233,6 +233,17 @@ tr.row-neg td{background:#fff7f7}
 .szstack{width:100%;max-width:42px;display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden;min-height:2px}
 .szv{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--navy)}
 .szl{font-size:11px;color:var(--text2);font-weight:600;white-space:nowrap}
+/* Variety × Size × Class */
+.vscbars{display:flex;align-items:flex-end;gap:8px;height:250px;overflow-x:auto;padding:4px 2px 2px}
+.vscbars .szcol{cursor:default;justify-content:flex-end;flex:0 0 58px}
+.vscbars .szstack{flex:none}
+.vscsplit{display:flex;flex-direction:column;align-items:center;font-family:var(--mono);font-size:10px;font-weight:700;line-height:1.25;min-height:26px}
+table.vsc{width:100%;border-collapse:collapse}
+table.vsc th,table.vsc td{padding:7px 10px;font-size:12.5px}
+table.vsc td.num,table.vsc th.num{text-align:right;font-family:var(--mono)}
+table.vsc tr.vsub td{font-weight:700;color:var(--navy);background:var(--bg)}
+table.vsc tr.vtot td{font-weight:800;color:var(--navy);background:#e9edf5}
+table.vsc td.vn{font-weight:700;color:var(--navy)}
 .szleg{display:flex;gap:14px;font-size:11px;color:var(--text2);font-weight:600;margin-bottom:12px}
 .szleg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 table.mx{width:auto;min-width:100%}
@@ -362,6 +373,16 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
       </div></div>
     <div id="sz-body"></div>
     <div style="font-size:11px;color:var(--text3);margin-top:10px">Grouped by crop · category (sizes differ per category). Follows the filters above · click a bar or cell to list those lots below.</div>
+  </div>
+
+  <div class="panel" style="margin-bottom:20px">
+    <div class="p-head" style="flex-wrap:wrap;gap:10px"><div class="t">Variety × Size × Class — in room</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="seg"><button class="btn" data-vv="chart">Chart per variety</button><button class="btn" data-vv="table">Table</button></span>
+        <span class="seg"><button class="btn" data-vm="bins">Bins</button><button class="btn" data-vm="net">Net kg</button></span>
+      </div></div>
+    <div id="vsc-body"></div>
+    <div style="font-size:11px;color:var(--text3);margin-top:10px">One block per variety, bars by size split by class. Follows the filters above.</div>
   </div>
 
   <div class="panel">
@@ -738,6 +759,7 @@ function render2D(){
 
   drawChart();
   drawSizes();
+  drawVSC();
 
   drawLotTable();
   document.querySelectorAll('#alert-body tr.clickable').forEach(tr=>tr.addEventListener('click',()=>selectLot(+tr.dataset.i,true)));
@@ -884,6 +906,53 @@ function drill(crop,cat,variety,size){
   d.label=[d.variety||(d.cat&&d.cat!=='–'?d.cat:d.crop),d.size?'size '+d.size:''].filter(Boolean).join(' · ');
   setDrill(d);
 }
+// ---- Variety × Size × Class: a chart per variety (bars by size, split by class) or a table
+// (variety and size as rows, one column per class). Bins or net kg; follows the filters above.
+let VSCV='chart', VSCM='bins';
+function drawVSC(){
+  document.querySelectorAll('[data-vv]').forEach(b=>b.classList.toggle('on',b.dataset.vv===VSCV));
+  document.querySelectorAll('[data-vm]').forEach(b=>b.classList.toggle('on',b.dataset.vm===VSCM));
+  const net=VSCM==='net', unit=net?' kg':' bins';
+  const inRoom=VIEW.filter(l=>l.bins>0), cdefs=clsDefs(inRoom);
+  const cv=(o,k)=>net?o.kg[k]:o[k], tv=o=>net?o.net:o.bins;
+  if(!inRoom.length){$('vsc-body').innerHTML='<div style="color:var(--text3);text-align:center;padding:18px">No bins in the room</div>';return;}
+  // variety → size → class split
+  const vm=new Map();
+  inRoom.forEach(l=>{const k=l.crop+'\u0002'+l.cat+'\u0002'+l.variety;if(!vm.has(k))vm.set(k,[]);vm.get(k).push(l);});
+  const vars=[...vm.entries()].map(([k,ls])=>{const [crop,cat,variety]=k.split('\u0002');
+    const sm=new Map();ls.forEach(l=>{const s=l.size||'—';if(!sm.has(s))sm.set(s,[]);sm.get(s).push(l);});
+    const sizes=[...sm.keys()].sort(natSort).map(s=>({s,o:clsSplit(sm.get(s))}));
+    return {crop,cat,variety,o:clsSplit(ls),sizes};}).sort((a,b)=>tv(b.o)-tv(a.o));
+  const leg='<div class="szleg">'+cdefs.map(([,lab,col])=>'<span><i style="background:'+col+'"></i>'+lab+'</span>').join('')+'</div>';
+  let h=leg;
+  if(VSCV==='chart'){
+    vars.forEach(V=>{
+      const mx=Math.max(1,...V.sizes.map(x=>tv(x.o)));
+      h+='<div class="szcrop"><h4>'+esc(V.variety)+'<span>'+esc(V.crop)+(V.cat!=='–'?' · '+esc(V.cat):'')+' · '+fmt(tv(V.o))+unit+' · '+V.sizes.length+' sizes · '
+        +cdefs.map(([k,lab,col])=>'<b style="color:'+col+'">'+lab+' '+fmt(cv(V.o,k))+'</b>').join(' · ')+'</span></h4><div class="vscbars">'
+        +V.sizes.map(({s,o})=>{const v=tv(o),H=v/mx*150;   // px; leaves room for the labels under the bar
+          const segs=cdefs.map(([k,,col])=>{const x=Math.max(0,cv(o,k));return x>0?'<div style="flex:'+x+';background:'+col+'"></div>':'';}).join('');
+          const lines=cdefs.filter(([k])=>Math.abs(cv(o,k))>=0.5).map(([k,,col])=>'<span style="color:'+(cv(o,k)<0?'#dc2626':col)+'">'+fmt(cv(o,k))+'</span>').join('');
+          const tip=esc(V.variety)+' · size '+esc(s)+': '+fmt(v)+unit+' ('+cdefs.map(([k,lab])=>lab+' '+fmt(cv(o,k))).join(', ')+')';
+          return '<div class="szcol" title="'+tip+'"><div class="szv">'+fmt(v)+'</div><div class="szstack" style="height:'+H+'px">'+segs+'</div><div class="szl">'+esc(s)+'</div><div class="vscsplit">'+lines+'</div></div>';
+        }).join('')+'</div></div>';
+    });
+  }else{
+    const head='<tr><th>Variety</th><th>Size</th>'+cdefs.map(([,lab,col])=>'<th class="num"><span class="ci" style="background:'+col+'"></span>'+lab+'</th>').join('')+'<th class="num">Total</th><th class="num">Lots</th></tr>';
+    const cells=o=>cdefs.map(([k,,col])=>{const x=cv(o,k);return '<td class="num" style="color:'+(x<0?'#dc2626':Math.abs(x)<0.5?'var(--text3)':col)+'">'+(Math.abs(x)<0.5?'–':fmt(x))+'</td>';}).join('');
+    let body='';
+    vars.forEach(V=>{
+      V.sizes.forEach(({s,o},i)=>{body+='<tr><td class="vn">'+(i===0?esc(V.variety)+'<div style="font-size:10.5px;color:var(--text3);font-weight:600">'+esc(V.crop)+(V.cat!=='–'?' · '+esc(V.cat):'')+'</div>':'')+'</td><td>'+esc(s)+'</td>'+cells(o)+'<td class="num" style="font-weight:700;color:var(--navy)">'+fmt(tv(o))+'</td><td class="num">'+o.lots+'</td></tr>';});
+      body+='<tr class="vsub"><td>'+esc(V.variety)+' total</td><td></td>'+cells(V.o)+'<td class="num">'+fmt(tv(V.o))+'</td><td class="num">'+V.o.lots+'</td></tr>';
+    });
+    const all=clsSplit(inRoom);
+    body+='<tr class="vtot"><td>All varieties</td><td></td>'+cells(all)+'<td class="num">'+fmt(tv(all))+'</td><td class="num">'+all.lots+'</td></tr>';
+    h+='<div class="scrollx"><table class="vsc"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
+  }
+  $('vsc-body').innerHTML=h;
+}
+document.querySelectorAll('[data-vv]').forEach(b=>b.addEventListener('click',()=>{VSCV=b.dataset.vv;drawVSC();}));
+document.querySelectorAll('[data-vm]').forEach(b=>b.addEventListener('click',()=>{VSCM=b.dataset.vm;drawVSC();}));
 document.querySelectorAll('[data-sv]').forEach(b=>b.addEventListener('click',()=>{SZV=b.dataset.sv;drawSizes();}));
 document.querySelectorAll('[data-sm]').forEach(b=>b.addEventListener('click',()=>{SZM=b.dataset.sm;drawSizes();}));
 
