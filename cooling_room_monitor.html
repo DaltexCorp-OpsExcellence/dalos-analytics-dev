@@ -107,6 +107,13 @@ tr.row-over td{background:#fef5f5}
 .bar{width:100%;max-width:46px;border-radius:6px 6px 0 0}
 .bar-l{font-size:11px;color:var(--text2);font-weight:600}
 .scrollx{overflow-x:auto}
+/* each chart / table scrolls in its own box; table header rows stay frozen on top */
+.fz{max-height:min(560px,72vh);overflow:auto;border:1px solid var(--border);border-radius:10px}
+.fzp{padding:12px}
+.fz thead th{position:sticky;top:0;z-index:3;background:var(--white);box-shadow:inset 0 -1px 0 var(--border)}
+.fz.fzp thead th{top:-12px}
+.fz table.mx thead th:first-child{left:0;z-index:4}
+.fz table{border-collapse:separate;border-spacing:0}
 .foot{color:var(--text3);font-size:12px;text-align:center;padding:12px 0 2px}
 .hstat .v.cls{color:#9ec1ff}
 .hstat .v.c12{color:#c7d2fe}.hstat .v.c1{color:#93c5fd}.hstat .v.c2{color:#86efac}
@@ -240,8 +247,8 @@ tr.row-neg td{background:#fff7f7}
 .vscsplit{display:flex;flex-direction:column;align-items:center;font-family:var(--mono);font-size:10px;font-weight:700;line-height:1.25;min-height:26px}
 table.vsc{width:100%;border-collapse:separate;border-spacing:0}
 /* the table scrolls inside its own box so the header row stays frozen on top */
-.vscwrap{max-height:560px;overflow:auto;border:1px solid var(--border);border-radius:10px}
-table.vsc thead th{position:sticky;top:0;z-index:2;background:#fff;box-shadow:inset 0 -1px 0 var(--border)}
+.vscwrap{}
+
 table.vsc td{border-bottom:1px solid var(--border)}
 table.vsc th,table.vsc td{padding:7px 10px;font-size:12.5px}
 table.vsc td.num,table.vsc th.num{text-align:right;font-family:var(--mono)}
@@ -365,7 +372,7 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
   <div class="sec-h">Reporting</div>
   <div class="panel" style="margin-bottom:20px">
     <div class="p-head"><div class="t"><span class="dot" style="background:#dc2626"></span>Alerts — 10+ days in room</div><div class="s" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="alert-count"></span><span class="tqw"><input type="search" class="tq" data-tq="alert-body" placeholder="Search alerts" aria-label="Search alerts"><span class="tqc" data-tqc="alert-body"></span></span></div></div>
-    <div class="scrollx"><table><thead><tr><th>Lot Code</th><th>Crop / Variety</th><th>Size</th><th class="num">Bins</th><th>Class</th><th class="num">Net (kg)</th><th class="num">Days</th></tr></thead><tbody id="alert-body"></tbody></table></div>
+    <div class="scrollx fz"><table><thead><tr><th>Lot Code</th><th>Crop / Variety</th><th>Size</th><th class="num">Bins</th><th>Class</th><th class="num">Net (kg)</th><th class="num">Days</th></tr></thead><tbody id="alert-body"></tbody></table></div>
   </div>
 
   <div class="panel" style="margin-bottom:20px">
@@ -375,7 +382,7 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
         <span class="seg"><button class="btn" data-sm="bins">Bins</button><button class="btn" data-sm="net">Net kg</button></span>
         <span class="tqw"><input type="search" class="tq" data-tq="sz-body" placeholder="Search sizes / varieties" aria-label="Search size breakdown"><span class="tqc" data-tqc="sz-body"></span></span>
       </div></div>
-    <div id="sz-body"></div>
+    <div id="sz-body" class="fz fzp"></div>
     <div style="font-size:11px;color:var(--text3);margin-top:10px">Grouped by crop · category (sizes differ per category). Follows the filters above · click a bar or cell to list those lots below.</div>
   </div>
 
@@ -385,13 +392,13 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
         <span class="seg"><button class="btn" data-vv="chart">Chart per variety</button><button class="btn" data-vv="table">Table</button></span>
         <span class="seg"><button class="btn" data-vm="bins">Bins</button><button class="btn" data-vm="net">Net kg</button></span>
       </div></div>
-    <div id="vsc-body"></div>
+    <div id="vsc-body" class="fz fzp"></div>
     <div style="font-size:11px;color:var(--text3);margin-top:10px">One block per variety, bars by size split by class. Follows the filters above.</div>
   </div>
 
   <div class="panel">
     <div class="p-head"><div class="t" id="lot-t">Lot status — all lots in room</div><div class="s" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="lot-drill"></span><span>days from first entry · click a row for transactions</span><span class="tqw"><input type="search" class="tq" data-tq="lot-body" placeholder="Search lot status" aria-label="Search lot status"><span class="tqc" data-tqc="lot-body"></span></span></div></div>
-    <div class="scrollx"><table><thead><tr>
+    <div class="scrollx fz"><table><thead><tr>
       <th>Lot Code</th><th>Crop</th><th>Category</th><th>Variety</th><th>Size</th>
       <th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">First entry</th><th class="num">Days</th>
       <th class="num">1+2</th><th class="num">Cls 1</th><th class="num">Cls 2</th><th>Status</th>
@@ -892,7 +899,7 @@ function drawSizes(){
       const cell=by(l=>(l.variety||'—')+'\u0001'+(l.size||'—')), rowO=by(l=>l.variety||'—'), colO=by(l=>l.size||'—'), totO=clsSplit(ls);
       vars.sort((a,b)=>val(rowO.get(b))-val(rowO.get(a))||natSort(a,b));
       const mx=Math.max(1,...[...cell.values()].map(val)), tot=val(totO);
-      h+='<div class="szcrop"><h4>'+esc(ttl)+'<span>'+fmt(tot)+unit+' · '+vars.length+' varieties × '+sizes.length+' sizes</span></h4><div style="overflow-x:auto"><table class="mx"><thead><tr><th>Variety / Size →</th>'
+      h+='<div class="szcrop"><h4>'+esc(ttl)+'<span>'+fmt(tot)+unit+' · '+vars.length+' varieties × '+sizes.length+' sizes</span></h4><div><table class="mx"><thead><tr><th>Variety / Size →</th>'
         +sizes.map(s=>'<th class="num">'+esc(s)+'</th>').join('')+'<th class="num">Total</th></tr></thead><tbody>'
         +vars.map(v=>'<tr><td class="rh" data-dc="'+esc(crop)+'" data-dk="'+esc(cat)+'" data-dv="'+esc(v)+'" title="List '+esc(v)+' lots">'+esc(v)+'</td>'+sizes.map(s=>{
           const o=cell.get(v+'\u0001'+s), x=o?val(o):0;
