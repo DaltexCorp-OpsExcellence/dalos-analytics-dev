@@ -109,6 +109,30 @@ tr.row-over td{background:#fef5f5}
 .scrollx{overflow-x:auto}
 .foot{color:var(--text3);font-size:12px;text-align:center;padding:12px 0 2px}
 .hstat .v.cls{color:#9ec1ff}
+.hstat .v.c12{color:#c7d2fe}.hstat .v.c1{color:#93c5fd}.hstat .v.c2{color:#86efac}
+/* class split: 1+2 (Mixed) navy · Class 1 blue · Class 2 green · Other grey */
+.cbar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:#eef1f6}
+.cbar>div{height:100%}
+.ctab{width:100%;border-collapse:collapse;margin-top:10px}
+.ctab th{padding:5px 4px;font-size:9.5px}
+.ctab td{padding:6px 4px;font-size:12px;border-bottom:1px solid var(--border);color:var(--text2)}
+.ctab td.num,.ctab th.num{text-align:right;font-family:var(--mono)}
+.ctab tr.tot td{font-weight:700;color:var(--navy);border-bottom:0}
+.ci{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.cleg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--text2);font-weight:600;margin:-4px 0 12px}
+/* by variety / category: one row per group, bar split by class */
+.vlist{display:flex;flex-direction:column;gap:12px;max-height:420px;overflow-y:auto;padding-right:4px}
+.vrow{display:grid;grid-template-columns:minmax(120px,170px) 1fr 92px;gap:12px;align-items:center;cursor:pointer;border-radius:8px;padding:2px 4px}
+.vrow:hover{background:var(--bg)}
+.vrow .vn{font-weight:700;font-size:13px;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vrow .vs{font-size:10.5px;color:var(--text3);margin-top:2px}
+.vrow .vs b{color:#dc2626;font-weight:700}
+.vrow .vb{display:flex;height:24px;border-radius:6px;overflow:hidden;background:#f1f4f9}
+.vrow .vb>div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:10.5px;font-weight:700;overflow:hidden;white-space:nowrap;font-family:var(--mono)}
+.vrow .vt{text-align:right;font-family:var(--mono);font-size:14px;font-weight:700;color:var(--navy)}
+.vrow .vt small{display:block;font-family:var(--font);font-weight:600;color:var(--text3);font-size:10.5px}
+.ccell{font-family:var(--mono);font-size:11.5px;white-space:nowrap}
+@media(max-width:700px){.vrow{grid-template-columns:1fr 80px}.vrow .vb{grid-column:1/-1;grid-row:2}}
 /* drill-through modal */
 .ov{position:fixed;inset:0;background:rgba(14,31,61,.55);z-index:400;display:none;align-items:flex-start;justify-content:center;padding:6vh 16px 16px}
 .ov.on{display:flex}
@@ -241,7 +265,9 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
     <div class="hstat"><div class="v" id="k-net">–</div><div class="l">Net weight in room (kg)</div></div>
     <div class="hstat"><div class="v alert" id="k-over">–</div><div class="l">Over 10 days</div></div>
     <div class="hstat"><div class="v" id="k-avg">–</div><div class="l">Avg days in room</div></div>
-    <div class="hstat"><div class="v cls" id="k-c2">–</div><div class="l">Class 2 in room (bins)</div></div>
+    <div class="hstat"><div class="v c12" id="k-c12">–</div><div class="l">1+2 (Mixed) in room (bins)</div></div>
+    <div class="hstat" id="k-c1-w" style="display:none"><div class="v c1" id="k-c1">–</div><div class="l">Class 1 in room (bins)</div></div>
+    <div class="hstat"><div class="v c2" id="k-c2">–</div><div class="l">Class 2 in room (bins)</div></div>
   </div>
 </div></div>
 
@@ -292,12 +318,9 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
         <div class="kv" style="margin-top:4px"><span class="k">Net weight in room</span><span class="v" id="s-net">–</span></div>
         <div class="kv"><span class="k">Net weight over 10 days</span><span class="v" id="s-netover" style="color:#dc2626">–</span></div>
       </div>
-      <div class="panel"><div class="p-head"><div class="t">Class — bins in room</div><div class="s">class 1+2 per bin</div></div>
-        <div class="sum">
-          <div class="sumc"><div class="n" id="c-12">–</div><div class="l">1+2 in room</div></div>
-          <div class="sumc"><div class="n" style="color:#15803d" id="c-c2">–</div><div class="l">Class 2 in room</div></div>
-        </div>
-        <div class="kv" id="c-c1-row" style="margin-top:4px;display:none"><span class="k">Class 1 in room</span><span class="v" id="c-c1" style="color:#1d4ed8">–</span></div>
+      <div class="panel"><div class="p-head"><div class="t">Class in room</div><div class="s">bins · share · net kg</div></div>
+        <div class="cbar" id="c-bar"></div>
+        <table class="ctab"><thead><tr><th>Class</th><th class="num">Bins</th><th class="num">%</th><th class="num">Net kg</th><th class="num" title="Bins of this class in lots at 10+ days">10+ d</th></tr></thead><tbody id="c-body"></tbody></table>
       </div>
       <div class="panel" id="detail"><div class="p-head"><div class="t">Lot details</div></div>
         <div class="empty">Hover a crate stack for a quick summary, or click it (or any table row) for full transaction history.</div>
@@ -309,11 +332,12 @@ table.mx td.t{font-weight:700;color:var(--navy);background:var(--bg)}
   <div class="grid2">
     <div class="panel">
       <div class="p-head"><div class="t"><span class="dot" style="background:#dc2626"></span>Alerts — 10+ days in room</div><div class="s" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="alert-count"></span><span class="tqw"><input type="search" class="tq" data-tq="alert-body" placeholder="Search alerts" aria-label="Search alerts"><span class="tqc" data-tqc="alert-body"></span></span></div></div>
-      <div class="scrollx"><table><thead><tr><th>Lot Code</th><th>Crop / Variety</th><th>Size</th><th class="num">Bins</th><th class="num">Net (kg)</th><th class="num">Days</th></tr></thead><tbody id="alert-body"></tbody></table></div>
+      <div class="scrollx"><table><thead><tr><th>Lot Code</th><th>Crop / Variety</th><th>Size</th><th class="num">Bins</th><th>Class</th><th class="num">Net (kg)</th><th class="num">Days</th></tr></thead><tbody id="alert-body"></tbody></table></div>
     </div>
     <div class="panel">
       <div class="p-head"><div class="t" id="chart-t">In room by variety</div><div class="s" style="display:flex;align-items:center;gap:6px"><span id="chart-total"></span><button class="btn" data-g="variety" style="padding:3px 8px">Variety</button><button class="btn" data-g="cat" style="padding:3px 8px;margin-right:6px">Category</button><button class="btn" data-m="bins" style="padding:3px 8px">Bins</button><button class="btn" data-m="net" style="padding:3px 8px">Net kg</button></div></div>
-      <div class="bars" id="chart"></div>
+      <div class="cleg" id="chart-leg"></div>
+      <div class="vlist" id="chart"></div>
     </div>
   </div>
 
@@ -662,23 +686,44 @@ function runTQ(id){
 }
 document.addEventListener('input',e=>{const t=e.target.closest&&e.target.closest('.tq');if(t){TQ[t.dataset.tq]=t.value;runTQ(t.dataset.tq);}});
 
+// ---- class split, shared by every summary: 1+2 (Mixed), Class 1, Class 2, and Other (blank / unknown class) ----
+// Net kg per class = lot net × class share of the lot's bins (net is bins × average bin weight, so this is exact).
+const USES_C1=()=>LOTS.some(l=>'1' in l.cls);
+const CLS_ALL=[['b12','1+2 (Mixed)','#142850'],['b1','Class 1','#2563EB'],['b2','Class 2','#16a34a'],['oth','Other / blank','#94a3b8']];
+function clsSplit(ls){
+  const o={b12:0,b1:0,b2:0,oth:0,bins:0,net:0,lots:ls.length,kg:{b12:0,b1:0,b2:0,oth:0}};
+  ls.forEach(l=>{const oth=l.bins-l.b12-l.b1-l.b2, part={b12:l.b12,b1:l.b1,b2:l.b2,oth};
+    for(const k in part){o[k]+=part[k]; o.kg[k]+=l.bins?l.net*part[k]/l.bins:0;}
+    o.bins+=l.bins;o.net+=l.net;});
+  return o;
+}
+// classes worth showing: 1+2 and Class 2 always, Class 1 only if the sheet uses it, Other only if there is any
+function clsDefs(ls){const o=clsSplit(ls);return CLS_ALL.filter(([k])=>k==='b12'||k==='b2'||(k==='b1'&&USES_C1())||(k==='oth'&&Math.abs(o.oth)>0.001));}
+const pct=(v,t)=>t?Math.round(v/t*100)+'%':'–';
+function clsCell(l){return '<span class="ccell">'+clsDefs([l]).map(d=>[...d,d[0]==='oth'?l.bins-l.b12-l.b1-l.b2:l[d[0]]]).filter(d=>d[3]!==0).map(([k,lab,col,v])=>{
+  return '<span style="color:'+(v<0?'#dc2626':col)+'" title="'+lab+'">'+(k==='b12'?'1+2':k==='b1'?'C1':k==='b2'?'C2':'?')+' '+fmt(v)+'</span>';}).join(' · ')+'</span>';}
+
 function render2D(){
   const inRoom=VIEW.filter(l=>l.bins>0);
   const totBins=inRoom.reduce((a,l)=>a+l.bins,0), totNet=inRoom.reduce((a,l)=>a+l.net,0);
   const over=inRoom.filter(l=>l.days>=10), warn=inRoom.filter(l=>l.days>=7&&l.days<10);
   const avg=inRoom.length?(inRoom.reduce((a,l)=>a+l.days,0)/inRoom.length).toFixed(1):'–';
-  const tot12=inRoom.reduce((a,l)=>a+l.b12,0), totC2=inRoom.reduce((a,l)=>a+l.b2,0), totC1=inRoom.reduce((a,l)=>a+l.b1,0);
+  const cs=clsSplit(inRoom), csOver=clsSplit(over), cdefs=clsDefs(inRoom);
   $('k-lots').textContent=inRoom.length;$('k-bins').textContent=fmt(totBins);$('k-net').textContent=fmt(totNet);
-  $('k-over').textContent=over.length;$('k-avg').textContent=avg;$('k-c2').textContent=fmt(totC2);
+  $('k-over').textContent=over.length;$('k-avg').textContent=avg;
+  $('k-c12').textContent=fmt(cs.b12);$('k-c1').textContent=fmt(cs.b1);$('k-c2').textContent=fmt(cs.b2);
+  $('k-c1-w').style.display=USES_C1()?'':'none';
   $('s-lots').textContent=inRoom.length;$('s-bins').textContent=fmt(totBins);$('s-over').textContent=over.length;$('s-warn').textContent=warn.length;
   $('s-net').textContent=fmt(totNet)+' kg';$('s-netover').textContent=fmt(over.reduce((a,l)=>a+l.net,0))+' kg';
-  $('c-12').textContent=fmt(tot12);$('c-c2').textContent=fmt(totC2);
-  $('c-c1').textContent=fmt(totC1); $('c-c1-row').style.display=VIEW.some(l=>'1' in l.cls)?'':'none';  // class 1 only if the sheet uses it
+  // Class in room: split bar + table (bins, share, net kg, bins in 10+ day lots)
+  $('c-bar').innerHTML=cdefs.map(([k,lab,col])=>cs[k]>0?'<div style="flex:'+cs[k]+';background:'+col+'" title="'+lab+': '+fmt(cs[k])+' bins ('+pct(cs[k],cs.bins)+')"></div>':'').join('');
+  $('c-body').innerHTML=cdefs.map(([k,lab,col])=>'<tr><td><span class="ci" style="background:'+col+'"></span>'+lab+'</td><td class="num"'+(cs[k]<0?' style="color:#dc2626"':'')+'>'+fmt(cs[k])+'</td><td class="num">'+pct(cs[k],cs.bins)+'</td><td class="num">'+fmt(cs.kg[k])+'</td><td class="num" style="color:'+(csOver[k]>0?'#dc2626':'var(--text3)')+'">'+fmt(csOver[k])+'</td></tr>').join('')
+    +'<tr class="tot"><td>Total</td><td class="num">'+fmt(cs.bins)+'</td><td class="num">'+(cs.bins?'100%':'–')+'</td><td class="num">'+fmt(cs.net)+'</td><td class="num">'+fmt(csOver.bins)+'</td></tr>';
 
   $('alert-count').textContent=over.length+' lots · '+fmt(over.reduce((a,l)=>a+l.bins,0))+' bins · act now';
   $('alert-body').innerHTML=over.length?over.slice().sort((a,b)=>b.days-a.days).map(l=>
-   '<tr class="row-over clickable" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.crop)+' · '+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+l.days+'</td></tr>').join('')
-   :'<tr><td colspan="6" style="color:var(--text3);text-align:center;padding:18px">No lots at 10+ days 🎉</td></tr>';
+   '<tr class="row-over clickable" data-i="'+IDX[l.key]+'"><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.crop)+' · '+esc(l.variety)+'</td><td>'+esc(l.size)+'</td><td class="num">'+fmt(l.bins)+'</td><td>'+clsCell(l)+'</td><td class="num">'+fmt(l.net)+'</td><td class="num">'+l.days+'</td></tr>').join('')
+   :'<tr><td colspan="7" style="color:var(--text3);text-align:center;padding:18px">No lots at 10+ days 🎉</td></tr>';
 
   drawChart();
   drawSizes();
@@ -698,18 +743,35 @@ function render2D(){
 
 let METRIC='bins', CHG='variety';
 const PAL=['#DC6428','#6d28d9','#2563EB','#16a34a','#d97706','#142850','#0891b2','#be185d'];
+// In room by variety / category: one row per group, the bar split by class (bins or net kg),
+// with lots, share of the room and what is at 10+ days. Click a row to list its lots below.
 function drawChart(){
-  const inRoom=VIEW.filter(l=>l.bins>0), g=new Map();
+  const inRoom=VIEW.filter(l=>l.bins>0), g=new Map(), net=METRIC==='net';
   $('chart-t').textContent='In room by '+(CHG==='cat'?'category':'variety');
   document.querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===CHG));
-  inRoom.forEach(l=>{const k=CHG==='cat'?(l.cat==='–'?'No category':l.cat):l.variety;g.set(k,(g.get(k)||0)+(METRIC==='net'?l.net:l.bins));});
-  const bars=[...g.entries()].map(([c,v])=>({c,v})).sort((a,b)=>b.v-a.v).slice(0,10);
-  const mx=Math.max(1,...bars.map(b=>b.v)), tot=bars.reduce((a,b)=>a+b.v,0);
-  $('chart-total').textContent=fmt(tot)+(METRIC==='net'?' kg':' bins');
   document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===METRIC));
-  $('chart').innerHTML=bars.length?bars.map((b,i)=>
-   '<div class="bar-col"><div class="bar-v">'+fmt(b.v)+'</div><div class="bar" style="height:'+(b.v/mx*100)+'%;background:'+PAL[i%PAL.length]+'"></div><div class="bar-l">'+esc(b.c)+'</div></div>').join('')
-   :'<div style="color:var(--text3);margin:auto">No bins in the room</div>';
+  inRoom.forEach(l=>{const k=CHG==='cat'?l.crop+'\u0002'+l.cat:l.crop+'\u0002'+l.cat+'\u0002'+l.variety;if(!g.has(k))g.set(k,[]);g.get(k).push(l);});
+  const cdefs=clsDefs(inRoom), val=o=>net?o.net:o.bins, part=(o,k)=>Math.max(0,net?o.kg[k]:o[k]);
+  const rows=[...g.entries()].map(([k,ls])=>{const [crop,cat,variety]=k.split('\u0002');
+    return {crop,cat,variety,o:clsSplit(ls),over:clsSplit(ls.filter(l=>l.days>=10)),warn:ls.filter(l=>l.days>=7&&l.days<10).length};})
+    .sort((a,b)=>val(b.o)-val(a.o));
+  const tot=rows.reduce((a,r)=>a+val(r.o),0), mx=Math.max(1,...rows.map(r=>val(r.o))), unit=net?' kg':' bins';
+  $('chart-total').textContent=fmt(tot)+unit;
+  $('chart-leg').innerHTML=cdefs.map(([,lab,col])=>'<span><span class="ci" style="background:'+col+'"></span>'+lab+'</span>').join('');
+  $('chart').innerHTML=rows.length?rows.map(r=>{
+    const v=val(r.o), name=CHG==='cat'?(r.cat==='–'?'No category':r.cat):r.variety;
+    const sub=(CHG==='cat'?esc(r.crop):esc(r.crop)+(r.cat!=='–'?' · '+esc(r.cat):''))+' · '+r.o.lots+' lot'+(r.o.lots===1?'':'s')
+      +(r.over.lots?' · <b>'+r.over.lots+' at 10+ d ('+fmt(val(r.over))+unit+')</b>':'')+(r.warn?' · '+r.warn+' at 7–9 d':'');
+    const segs=cdefs.map(([k,lab,col])=>{const x=part(r.o,k);if(!(x>0))return '';
+      const w=x/mx*100;  // % of the longest bar; label only when the piece is wide enough
+      return '<div style="width:'+w+'%;background:'+col+'" title="'+esc(name)+' · '+lab+': '+fmt(x)+unit+' ('+pct(x,v)+')">'+(w>=9?fmt(x):'')+'</div>';}).join('');
+    const tip=cdefs.map(([k,lab])=>lab+' '+fmt(net?r.o.kg[k]:r.o[k])).join(' · ');
+    return '<div class="vrow" data-dc="'+esc(r.crop)+'" data-dk="'+esc(r.cat)+'" data-dv="'+esc(CHG==='cat'?'':r.variety)+'" title="'+esc(name)+': '+tip+unit+' · click to list the lots">'
+      +'<div><div class="vn">'+esc(name)+'</div><div class="vs">'+sub+'</div></div>'
+      +'<div class="vb">'+segs+'</div>'
+      +'<div class="vt">'+fmt(v)+'<small>'+(net?'kg':'bins')+' · '+pct(v,tot)+'</small></div></div>';}).join('')
+   :'<div style="color:var(--text3);text-align:center;padding:18px">No bins in the room</div>';
+  $('chart').querySelectorAll('.vrow').forEach(el=>el.addEventListener('click',()=>drill(el.dataset.dc,el.dataset.dk,el.dataset.dv,'')));
 }
 document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{METRIC=b.dataset.m;drawChart();}));
 document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{CHG=b.dataset.g;drawChart();}));
