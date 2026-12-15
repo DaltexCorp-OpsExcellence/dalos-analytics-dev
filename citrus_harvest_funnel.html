@@ -853,7 +853,7 @@ async function loadAll(){
     pget('farms?select=name,canonical_name,raw_names,source_type,active&active=eq.true'),
     pget('varieties?select=name,canonical_name,raw_names,product_id,active,category_id&product_id=eq.citrus&active=eq.true'),
     pget('categories?select=id,name,product_id').catch(()=>[]),
-    pget('harvest_data?product_id=eq.citrus&'+inS+'&select=season_id,farm,variety,color,harvest_date,raw_station,harvest_sorting,raw_to_traders,waste,vrm'),
+    pget('harvest_data?product_id=eq.citrus&'+inS+'&select=season_id,farm,variety,color,harvest_date,raw_station,harvest_sorting,raw_to_traders,local_sales,waste,vrm'),
     pget('packhouse_data?product_id=eq.citrus&'+inS+'&select=season_id,supplier,farm,variety,category,operation_date,incoming_raw,farza,losses,exportable_weight'),
     pget('grapes_shipments_view?product_id=eq.citrus&'+inS+'&select=season_id,farm_source,source_type,variety,citrus_type,net_weight,loading_date'),
     pget('budget_data?product_id=eq.citrus&'+inS+'&select=season_id,farm,variety,category,budget_raw_qty,budget_raw_pk_qty,budget_export_qty')
@@ -895,8 +895,8 @@ async function loadAll(){
   function cf(raw){const k=norm(raw).toLowerCase();if(!k)return{canon:'(blank)',src:'—'};const m=FMAP[k];if(!m){const rn=norm(raw);UNMAPPED.farm[rn]=(UNMAPPED.farm[rn]||0)+1;return{canon:rn,src:'—'};}return m;}
   function cv(raw){const k=norm(raw).toLowerCase();if(!k)return'(blank)';const m=VMAP[k];if(!m){const rn=norm(raw);UNMAPPED.variety[rn]=(UNMAPPED.variety[rn]||0)+1;return rn;}return m;}
 
-  /* Harvest actual = raw station + local sales (station sorting + raw to traders), as in Tableau; waste and V.R.M are losses, not volume */
-  const gH=toTonsBySeason(H,r=>num(r.raw_station)+num(r.harvest_sorting)+num(r.raw_to_traders));
+  /* Harvest actual = raw station + station sorting + local sales. raw_to_traders and local_sales are the same concept recorded under different column names across seasons (last season used raw_to_traders, this season uses local_sales), so both are summed. waste and V.R.M are losses, not volume */
+  const gH=toTonsBySeason(H,r=>num(r.raw_station)+num(r.harvest_sorting)+num(r.raw_to_traders)+num(r.local_sales));
   const gPin=toTonsBySeason(P,r=>num(r.incoming_raw));
   const gPout=toTonsBySeason(P,r=>num(r.exportable_weight));
   const gS=toTonsBySeason(SH,r=>num(r.net_weight));
