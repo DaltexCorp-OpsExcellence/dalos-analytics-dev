@@ -85,6 +85,8 @@ tr:hover td{background:#fafbfd}
 .gcnt{display:flex;gap:4px;justify-content:flex-end}.gcnt .chip{min-width:26px;text-align:center}
 .grule{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--text2);margin:2px 0 12px}.grule b{color:var(--navy)}
 .stk i.clk:hover{filter:brightness(1.12)}
+.pr.wy{grid-template-columns:minmax(9em,17em) minmax(0,1fr) 6.8em}.pr.wy.clk{border-radius:6px;padding:5px 6px;margin:0 -6px}.pr.wy.clk:hover{background:#fafbfd}.pr.wy.clk:hover .n{color:var(--orange)}
+#gvd td.clk:hover{color:var(--orange);text-decoration:underline}#gvd td.hl{background:#fff7ed}#gvd tfoot td{font-weight:700;color:var(--navy);border-top:2px solid var(--line,#e2e6f0)}
 .scroll{overflow:auto;max-height:max(240px,min(calc(100vh - var(--frozenH,160px) - 24px),620px));min-height:0}
 /* frozen table headers: every table scrolls inside its box with the header row kept on top (page and pop-ups) */
 .scroll thead th{position:sticky;top:0;z-index:2;background:var(--white);box-shadow:inset 0 -1px 0 var(--border)}
@@ -298,6 +300,28 @@ html.fl-right .bar::before{content:"Filters";font:800 15px var(--font);color:var
     </div>
 
     <div class="panel c12">
+      <div class="ph"><div><h2>Grades by day</h2>
+      <div class="sub">Trucks graded A, B and C each day · click a colour to see those trucks</div></div>
+      <div class="pc"><label for="vGday">Show</label><select id="vGday"></select></div></div>
+      <div class="fig" id="gday" style="min-height:260px"><svg role="img" aria-label="Trucks by grade per day"></svg></div>
+      <div class="leg" id="gdleg"></div>
+    </div>
+    <div class="panel c6">
+      <div class="ph"><div><h2>Why trucks got grade <span id="whyT">C</span></h2>
+      <div class="sub" id="whySub"></div></div>
+      <div class="pc"><label for="vWhy">Grade</label><select id="vWhy"></select></div></div>
+      <div id="why"></div>
+      <div class="note" id="whyNote"></div>
+    </div>
+    <div class="panel c6">
+      <div class="ph"><div><h2>Grade vs decision</h2>
+      <div class="sub">Trucks by grade and by the decision typed in the sheet · click a number to see the trucks</div></div></div>
+      <div class="pf" id="pfGvd" role="group" aria-label="Grade vs decision filters"></div>
+      <div class="scroll"><table id="gvd"></table></div>
+      <div class="note" id="gvdNote"></div>
+    </div>
+
+    <div class="panel c12">
       <div class="ph"><div><h2>Defect profile by <span id="byT">variety</span></h2>
       <div class="sub">Average % of each defect per truck · darker orange = higher · follows the filters above</div></div>
       <div class="pc"><label for="vHeat">Show by</label><select id="vHeat"></select></div></div>
@@ -420,7 +444,7 @@ const PAL=['#142850','#DC6428','#2563EB','#16a34a','#6d28d9','#d97706','#0891b2'
 const colOf=(dim,keys)=>{const m={};keys.forEach((k,i)=>m[k]=dim==='ph'&&PC[k]?PC[k]:PAL[i%PAL.length]);return m};
 const plotMiss=k=>{const p=k.split('|'),s=(p[1]||'').split('-');return MISSING.has(p[0]+'|'+s[0]+'|'+s[1])};
 const DECF={All:()=>true,Accepted:r=>r.dec==='A',Rejected:r=>r.dec==='R'};
-const V={trend:'ph',pdec:'All',pgrp:'All',groups:'ph',strip:'ph',grade:'ph',score:'plot',heat:'vr',trk:'All'};
+const V={trend:'ph',pdec:'All',pgrp:'All',groups:'ph',strip:'ph',grade:'ph',gday:'n',why:'C',score:'plot',heat:'vr',trk:'All'};
 function pSel(id,key,opts){const el=document.getElementById(id);
   el.innerHTML=opts.map(([v,l])=>`<option value="${v}"${V[key]===v?' selected':''}>${esc(l)}</option>`).join('');el.onchange=()=>{V[key]=el.value;render()}}
 const byOpts=ks=>ks.map(k=>[k,GD[k][0]]);
@@ -431,6 +455,8 @@ pSel('vPgrp','pgrp',[['All','All groups'],...Object.keys(GC).map(g=>[g,g])]);
 pSel('vGroups','groups',byOpts(['ph','cat','vr','farm','plot']));
 pSel('vStrip','strip',byOpts(['ph','cat','vr','farm']));
 pSel('vGrade','grade',byOpts(['ph','cat','vr','farm','plot']));
+pSel('vGday','gday',[['n','Trucks'],['p','Share %']]);
+pSel('vWhy','why',[['C','Grade C'],['B','Grade B']]);
 pSel('vScore','score',byOpts(['plot','farm','vr','ph']));
 pSel('vHeat','heat',byOpts(['vr','plot','farm','ph','cat']));
 pSel('vTrk','trk',decOpts);
@@ -451,7 +477,7 @@ const dotTT=r=>tt(ttBox(r.date+' <span>· '+esc(r.ph)+'</span>',[['Truck no.',es
     if(cur!==el){tip.innerHTML=el.getAttribute('data-tt');cur=el}tip.style.display='block';
     const tw=tip.offsetWidth,th=tip.offsetHeight;let x=e.clientX+14,y=e.clientY-th-10;if(x+tw>innerWidth-8)x=e.clientX-tw-14;if(y<8)y=e.clientY+16;tip.style.left=x+'px';tip.style.top=y+'px'});
   addEventListener('scroll',hide,true);document.addEventListener('click',hide,true);})();
-const trendSvg=document.querySelector('#trend svg'),stripSvg=document.querySelector('#strip svg');
+const trendSvg=document.querySelector('#trend svg'),stripSvg=document.querySelector('#strip svg'),gdSvg=document.querySelector('#gday svg');
 function drawTrend(){const rs=cur(),W=trendSvg.clientWidth,H=trendSvg.clientHeight;setT('tT',nm(V.trend));if(!W)return;
   const keys=[...new Set(rs.map(r=>r.key))].sort((a,b)=>a-b),gm=grp(rs,V.trend),gs=[...gm.keys()].sort(),C=colOf(V.trend,gs);
   const ser=gs.map(p=>({p,pts:keys.map(k=>{const x=gm.get(p).filter(r=>r.key===k);return x.length?{k,v:wavg(x,r=>r.tot),x}:null}).filter(Boolean)}));
@@ -496,6 +522,52 @@ function gradesP(rs){const dim=V.grade,gm=grp(rs,dim),disp=GD[dim][2];setT('grT'
     const box=ttBox(esc(disp(o.k)),[...o.m.map(q=>['Grade '+q.g,q.n+' ('+pc(q.n)+')',GRC[q.g]]),['Avg total defect',f1(wavg(o.x,r=>r.tot))+'%'],[UC+'s',n]],'Click a colour to see those '+U+'s');
     return`<div class="sr clk" data-dg="${dim}" data-dv="${esc(o.k)}"${tt(box)}><div class="h">${esc(disp(o.k))}<span>${o.m.map(q=>q.g+' '+pc(q.n)).join(' · ')} · ${n} truck${n===1?'':'s'}</span></div><div class="stk">${o.m.filter(q=>q.n).map(q=>`<i class="clk" data-dg="${dim}" data-dv="${esc(o.k)}" data-gr="${q.g}" style="width:${q.n/n*100}%;background:${GRC[q.g]}"></i>`).join('')}</div></div>`}).join('')||'<p class="note">No trucks</p>';
   document.getElementById('grleg').innerHTML=GRS.map(g=>`<span><i style="background:${GRC[g]}"></i>Grade ${g}</span>`).join('');
+}
+/* Drill lists built by the grade panels: an element with data-dr="<key>" opens DR[key] in the pop-up */
+let DR={};
+const pctOf=(n,t)=>t?Math.round(n/t*100)+'%':'0%';
+function drawGday(){const rs=cur(),W=gdSvg.clientWidth,H=gdSvg.clientHeight;if(!W)return;
+  for(const k in DR)if(k.startsWith('gd:'))delete DR[k];
+  const keys=[...new Set(rs.map(r=>r.key))].sort((a,b)=>a-b),pct=V.gday==='p';
+  const by=keys.map(k=>{const x=rs.filter(r=>r.key===k);return{k,x,m:grMix(x)}});
+  const mx=pct?100:Math.max(1,...by.map(o=>o.x.length)),st=pct?25:([1,2,5,10,20,50,100].find(s=>mx/s<=5)||200),top=Math.ceil(mx/st)*st;
+  const L=40,R=12,T=12,B=28,iw=W-L-R,ih=H-T-B,sm=W<520,cw=iw/Math.max(1,keys.length),bw=Math.max(2,Math.min(34,cw*.72));
+  const Y=v=>T+ih-v/top*ih;
+  let g='';for(let v=0;v<=top;v+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e6f0"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-family="IBM Plex Mono" font-size="11" fill="#8a95b0">${v}${pct?'%':''}</text>`;
+  const step=Math.ceil(keys.length/(sm?4:10));
+  by.forEach((o,i)=>{const cx=L+(i+.5)*cw,n=o.x.length;let base=0;
+    if(i%step===0||i===keys.length-1)g+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#8a95b0">${dl(o.k)}</text>`;
+    const box=ttBox(dl(o.k)+' '+o.x[0].y,[...o.m.map(q=>['Grade '+q.g,q.n+' ('+pctOf(q.n,n)+')',GRC[q.g]]),[UC+'s',n]],'Click a colour to see those '+U+'s');
+    o.m.forEach(q=>{if(!q.n)return;const v=pct?q.n/n*100:q.n,y1=Y(base+v),y0=Y(base);base+=v;const key='gd:'+o.k+':'+q.g;
+      DR[key]={k:'Grade '+q.g+' · day',t:dl(o.k)+' '+o.x[0].y,x:o.x.filter(r=>r.gr===q.g)};
+      g+=`<rect class="clk" data-dr="${key}"${tt(box)} x="${cx-bw/2}" y="${y1}" width="${bw}" height="${Math.max(0,y0-y1-(base<(pct?100:n)?1:0))}" fill="${GRC[q.g]}"></rect>`})});
+  gdSvg.innerHTML=keys.length?g:`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8a95b0">No trucks</text>`;
+  document.getElementById('gdleg').innerHTML=GRS.map(g=>`<span><i style="background:${GRC[g]}"></i>Grade ${g}</span>`).join('');
+}
+/* Why: for C, each critical defect over 0.5% and "total over 25% only"; for B, each critical defect found and "total 15-25% only".
+   A truck can have more than one reason, so the rows can add up to more than the trucks. */
+function whyP(rs){const G=V.why,x=rs.filter(r=>r.gr===G),n=x.length;setT('whyT',G);
+  for(const k in DR)if(k.startsWith('wy:'))delete DR[k];
+  const L=G==='C'?[...CRIT.map(i=>({lab:DEF[i][0]+' over 0.5%',c:GC[DEF[i][1]],x:x.filter(r=>r.d[i]>.5)})),{lab:'Total defect over 25% only',c:'#142850',x:x.filter(r=>CRIT.every(i=>r.d[i]<=.5))}]
+    :[...CRIT.map(i=>({lab:DEF[i][0]+' found (up to 0.5%)',c:GC[DEF[i][1]],x:x.filter(r=>r.d[i]>0)})),{lab:'Total defect 15% to 25% only',c:'#142850',x:x.filter(r=>CRIT.every(i=>!(r.d[i]>0)))}];
+  L.sort((a,b)=>b.x.length-a.x.length);
+  setT('whySub',n+' truck'+(n===1?'':'s')+' graded '+G+' · a truck can have more than one reason');
+  document.getElementById('why').innerHTML=n?L.map((o,j)=>{const key='wy:'+j;DR[key]={k:'Grade '+G+' · reason',t:o.lab,x:o.x};
+    return`<div class="pr wy${o.x.length?' clk':''}"${o.x.length?` data-dr="${key}"`:''}${tt(ttBox(esc(o.lab),[[UC+'s',o.x.length+' of '+n,o.c],['Avg total defect',o.x.length?f1(wavg(o.x,r=>r.tot))+'%':'–']],o.x.length?'Click to see these '+U+'s':''))}><span class="n">${esc(o.lab)}</span><span class="t"><i style="width:${o.x.length/n*100}%;background:${o.c}"></i></span><span class="v">${o.x.length} · ${pctOf(o.x.length,n)}</span></div>`}).join(''):'<p class="note">No trucks graded '+G+' under these filters</p>';
+  const crit=x.filter(r=>CRIT.some(i=>r.d[i]>.5)).length,lost=x.filter(r=>CRIT.some(i=>r.d[i]>0)&&r.tot<=15).length;
+  document.getElementById('whyNote').textContent=!n?'':G==='C'
+    ?`${crit} of ${n} C trucks (${pctOf(crit,n)}) have a critical defect over 0.5%. The rest are C only because total defect is over 25%.`
+    :`${lost} of ${n} B trucks (${pctOf(lost,n)}) have total defect up to 15%: they are B only because a small critical defect was found.`;
+}
+function gvdP(rs){for(const k in DR)if(k.startsWith('gv:'))delete DR[k];
+  const gs=[...GRS,...(rs.some(r=>!GRS.includes(r.gr))?['–']:[])],ds=['Accepted','Rejected'];
+  const cell=(g,d,x,hl)=>{const key='gv:'+g+':'+d;DR[key]={k:'Grade vs decision',t:(g==='–'?'No grade':'Grade '+g)+(d?' · '+d:''),x};
+    return`<td class="m${x.length?' clk':''}${hl&&x.length?' hl':''}"${x.length?` data-dr="${key}"`:''}>${x.length}<span style="color:var(--text3);font-size:11px"> ${x.length?'('+pctOf(x.length,rs.filter(r=>r.gr===g).length)+')':''}</span></td>`};
+  document.getElementById('gvd').innerHTML=`<thead><tr><th>Grade</th>${ds.map(d=>`<th class="m">${d}</th>`).join('')}<th class="m">All</th></tr></thead><tbody>`+
+    gs.map(g=>{const x=rs.filter(r=>r.gr===g);return`<tr><td>${grChip(g)}</td>${ds.map(d=>cell(g,d,x.filter(r=>r.dn===d),(g==='C'&&d==='Accepted')||(g==='A'&&d==='Rejected'))).join('')}<td class="m">${x.length}</td></tr>`}).join('')+
+    `</tbody><tfoot><tr><td>All</td>${ds.map(d=>`<td class="m">${rs.filter(r=>r.dn===d).length}</td>`).join('')}<td class="m">${rs.length}</td></tr></tfoot>`;
+  const cA=rs.filter(r=>r.gr==='C'&&r.dn==='Accepted').length,aR=rs.filter(r=>r.gr==='A'&&r.dn==='Rejected').length;
+  document.getElementById('gvdNote').textContent=rs.length?`Shaded cells are where the grade and the decision disagree: ${cA} truck${cA===1?'':'s'} graded C ${cA===1?'was':'were'} accepted and ${aR} truck${aR===1?'':'s'} graded A ${aR===1?'was':'were'} rejected. Percentages are of each grade's trucks.`:'';
 }
 function score(rs){const dim=V.score,gm=grp(rs,dim),disp=GD[dim][2];setT('scT',nm(dim));
   const L=[...gm.entries()].map(([k,x])=>{const a=wavg(x,r=>r.tot),tops=DEF.map((d,i)=>({n:d[0],v:wavg(x,r=>r.d[i])})).sort((p,q)=>q.v-p.v);
@@ -617,8 +689,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contai
 /* One click handler for every chart: each opens the pop-up, none touches the filters.
    data-dg / data-dv = the dimension and value a bar, line point or row stands for. */
 document.querySelector('main').addEventListener('click',e=>{
-  const t=e.target.closest('[data-day],[data-def],[data-dg],[data-i]');if(!t||t.closest('.bar'))return;
+  const t=e.target.closest('[data-dr],[data-day],[data-def],[data-dg],[data-i]');if(!t||t.closest('.bar'))return;
   const ds=t.dataset,rs=cur(),inG=(dim,v)=>r=>GD[dim][1](r)===v;
+  if(ds.dr!==undefined){const o=DR[ds.dr];if(o)openDrill(o.k,o.t,o.x);return}
   if(ds.i!==undefined){openTruck(+ds.i);return}
   if(ds.gr!==undefined){openDrill('Grade '+ds.gr+' · '+GD[ds.dg][0],GD[ds.dg][2](ds.dv),rs.filter(inG(ds.dg,ds.dv)).filter(r=>r.gr===ds.gr));return}
   if(ds.day!==undefined){const k=+ds.day;{const dr=rs.filter(r=>r.key===k&&inG(ds.dg,ds.dv)(r));openDrill('Day · '+GD[ds.dg][2](ds.dv),dl(k)+' '+(dr[0]?dr[0].y:''),dr);}return}
@@ -633,7 +706,7 @@ document.querySelector('main').addEventListener('click',e=>{
    Lists are linked inside the panel, like the page filters. */
 const plotLbl=r=>r.farm+' '+(r.sec?r.sec+'-':'')+r.plot;
 const PFD={ph:['All packhouses',r=>r.ph],cat:['All categories',r=>r.cat],vr:['All varieties',r=>r.vr],farm:['All farms',r=>r.farm],pk:['All plots',plotLbl],tno:['All trucks',r=>r.tno]};
-const PF={score:{ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',tno:'All'},trk:{ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',tno:'All',q:''}};
+const PF={score:{ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',tno:'All'},gvd:{ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',tno:'All'},trk:{ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',tno:'All',q:''}};
 const pfHit=(p,skip)=>r=>Object.keys(PFD).every(k=>k===skip||PF[p][k]==='All'||PFD[k][1](r)===PF[p][k]);
 const pfQ=p=>r=>{const q=(PF[p].q||'').trim().toLowerCase();return !q||[r.date,dl(r.key),r.tno,r.ph,plotLbl(r),r.vr,r.cat,r.dn,r.src].join(' ').toLowerCase().includes(q)};
 const pfRows=(p,rs)=>rs.filter(r=>pfHit(p)(r)&&pfQ(p)(r));
@@ -649,7 +722,7 @@ const pfMain=document.querySelector('main');
 pfMain.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.pf||t.dataset.k==='q')return;PF[t.dataset.pf][t.dataset.k]=t.value;render()});
 pfMain.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.k!=='q')return;PF[t.dataset.pf].q=t.value;trucks(pfRows('trk',cur()))});
 pfMain.addEventListener('click',e=>{const t=e.target.closest('.pfx');if(!t)return;const p=t.dataset.pf;Object.keys(PFD).forEach(k=>PF[p][k]='All');if('q' in PF[p])PF[p].q='';render()});
-function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);gradesP(rs);
+function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);gradesP(rs);whyP(rs);pfBar('gvd','pfGvd',rs);gvdP(pfRows('gvd',rs));drawGday();
   pfBar('score','pfScore',rs);score(pfRows('score',rs));heat(rs);
   pfBar('trk','pfTrk',rs);trucks(pfRows('trk',rs));drawTrend();drawStrip()}
 (async()=>{
@@ -660,6 +733,7 @@ function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);grades
   render();
   new ResizeObserver(drawTrend).observe(trendSvg);
   new ResizeObserver(drawStrip).observe(stripSvg);
+  new ResizeObserver(drawGday).observe(gdSvg);
 })();
 }
 </script>
