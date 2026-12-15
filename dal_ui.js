@@ -53,8 +53,10 @@ html.dal-top .dalui-bar{position:sticky!important;top:var(--dalTop,54px)!importa
 .dal-fsum .fo{margin-left:auto;font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#DC6428;background:#fff;border:1px solid #DC6428;border-radius:20px;padding:5px 13px;cursor:pointer}
 @media(min-width:761px){html.dal-top.dal-fz .dal-fsum{display:flex}html.dal-top.dal-fz:not(.dal-fopen) .dalui-bar>:not(.dal-fsum){display:none!important}html.dal-top.dal-fz:not(.dal-fopen) .dalui-bar{padding-top:8px!important;padding-bottom:8px!important}html.dal-top.dal-fz.dal-fopen .dal-fsum{padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #e2e6f0}}
 @media(min-width:1000px){
-html.dal-right .dal-fhost{margin-right:262px!important}
-html.dal-right .dalui-bar{position:fixed!important;left:auto!important;right:16px!important;top:calc(var(--dalTopV,54px) + 12px)!important;width:232px!important;max-height:calc(100vh - var(--dalTopV,54px) - 24px)!important;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;z-index:95;margin:0!important;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px 14px!important}
+html.dal-right .dal-fhost{margin-right:226px!important}
+html.dal-right .dalui-bar{position:fixed!important;left:auto!important;right:16px!important;top:calc(var(--dalTopV,54px) + 12px)!important;width:200px!important;max-height:calc(100vh - var(--dalTopV,54px) - 24px)!important;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;z-index:95;margin:0!important;display:flex;flex-direction:column;flex-wrap:nowrap!important;align-items:stretch;gap:8px;padding:14px 12px!important}
+/* page CSS often wraps the bar: in a column that makes a hidden 2nd column instead of a scrollbar. Keep every filter at full height so the panel scrolls */
+html.dal-right .dalui-bar>*{flex-shrink:0!important}
 html.dal-right .dal-fhost .page-header>*{min-width:0;max-width:100%}
 html.dal-right .dal-fhost .cc,html.dal-right .dal-fhost .card,html.dal-right .dal-fhost .panel,html.dal-right .dal-fhost .chart-card{min-width:0}
 html.dal-right .dalui-bar::before{content:"Filters";font:800 15px 'Plus Jakarta Sans',system-ui,sans-serif;color:#142850}
@@ -63,7 +65,10 @@ html.dal-right .dalui-bar .fbar-sep,html.dal-right .dalui-bar .fbar-label,html.d
 html.dal-right .dalui-bar .ms,html.dal-right .dalui-bar .ms-btn,html.dal-right .dalui-bar select,html.dal-right .dalui-bar input,html.dal-right .dalui-bar .fsel,html.dal-right .dalui-bar .finput,html.dal-right .dalui-bar button{width:100%!important;max-width:none!important;min-width:0!important}
 html.dal-right .dalui-bar .ms{position:relative}
 html.dal-right .dalui-bar .gsearch{flex-direction:row!important;align-items:center}
-html.dal-right .dalui-bar .ms-dd{position:static!important;min-width:0!important;width:100%;max-height:240px;overflow:auto;margin-top:6px;box-shadow:none!important}
+html.dal-right .dalui-bar .ms-dd{position:static!important;min-width:0!important;width:100%;max-height:240px;overflow:auto;margin-top:6px;box-shadow:none!important;text-align:left!important}
+/* the full-width rule above must not stretch the checkboxes: that pushed every option's text to the right */
+html.dal-right .dalui-bar input[type=checkbox],html.dal-right .dalui-bar input[type=radio]{width:auto!important;flex:0 0 auto!important;margin:0!important}
+html.dal-right .dalui-bar .ms-opt,html.dal-right .dalui-bar .ms-dd label{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;text-align:left!important}
 }
 /* what's new tour */
 .dal-new{position:absolute;top:-6px;right:-6px;background:#DC6428;color:#fff;font:700 9px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.5px;border-radius:8px;padding:2px 5px;box-shadow:0 0 0 2px #142850;animation:dalPulse 1.6s ease-in-out infinite;pointer-events:none}
