@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8"></script>
+<script>window.__DALOS_ACCESS_CHECK={fn:'has_dashboard_access',args:{p_product:'citrus',p_dashboard:'quality_funnel'}};</script>
+<script src="gate.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Citrus Quality Funnel · Daltex Analytics</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="alternate icon" href="favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confident corporate reporting, DalOS Analytics house style
+   IDEA: the intake QC sheet turned into an exec scorecard — sessions in, defects out, decision
+   PICTURE: daily defect-level trend per packhouse, then the decision strip
+   COLOUR and TYPE: DalOS Analytics tokens (navy, burnt orange, cool canvas), Plus Jakarta Sans + IBM Plex Mono
+   LAYOUT: navy topbar, navy hero with headline stats, filter bar, chart panels, scorecard, roadmap cards */
+:root{
+  --navy:#142850;--navy2:#1a3668;--orange:#DC6428;
+  --bg:#f4f6fb;--white:#fff;--border:#e2e6f0;
+  --text:#0e1f3d;--text2:#4a5778;--text3:#8a95b0;
+  --font:'Plus Jakarta Sans',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+  --shadow:0 1px 4px rgba(20,40,80,.08);
+  --shadow2:0 4px 20px rgba(20,40,80,.12);
+  --r:8px;--r2:12px;
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font);overflow-x:clip}
+.top{position:sticky;top:0;z-index:5;background:var(--navy);box-shadow:0 2px 12px rgba(20,40,80,.3);display:flex;align-items:center;gap:12px;padding:10px 24px;min-height:56px;flex-wrap:wrap}
+.logo{width:36px;height:36px;border-radius:9px;background:var(--orange);color:#fff;font:600 17px var(--mono);display:grid;place-items:center}
+.brand{color:#fff;font-weight:700;font-size:18px;letter-spacing:-.3px}.brand b{color:var(--orange);font-weight:700}
+.brand small{display:block;font-size:11px;font-weight:500;color:rgba(255,255,255,.45);letter-spacing:0}
+.top .sp{flex:1}
+.pill{font:500 11px var(--mono);color:rgba(255,255,255,.75);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:5px 11px;white-space:nowrap}
+.pill.demo{color:#fed7aa;border-color:rgba(220,100,40,.5);background:rgba(220,100,40,.15)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--navy) 0%,#1e3a6e 60%,var(--navy2) 100%);padding:44px 32px 48px;color:#fff}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.04)}
+.hero::before{width:420px;height:420px;right:-120px;top:-180px}.hero::after{width:260px;height:260px;right:160px;bottom:-170px;background:rgba(220,100,40,.08)}
+.hin{position:relative;max-width:1400px;margin:0 auto}
+.crumb{font-size:12px;color:rgba(255,255,255,.4);margin-bottom:10px}
+.hero h1{margin:0 0 8px;font-size:clamp(28px,3.6vw,40px);font-weight:800;letter-spacing:-.5px;line-height:1.1;text-wrap:balance}
+.hero p{margin:0;color:rgba(255,255,255,.6);font-size:15px;max-width:760px}
+.hst{display:flex;flex-wrap:wrap;gap:14px 40px;margin-top:26px}
+.hst div{min-width:120px}.hst b{display:block;font:600 clamp(22px,2.4vw,28px) var(--mono);white-space:nowrap}
+.hst span{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.42)}
+.wrap{max-width:1400px;margin:0 auto;padding:28px 32px 48px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:12px 16px;margin-bottom:22px}
+.bar label{font-size:9.5px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-right:4px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.seg button{font:600 13px var(--font);color:var(--text2);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:7px 14px;min-height:36px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}
+.panel{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:20px;transition:box-shadow .2s,transform .2s}
+.panel:hover{box-shadow:var(--shadow2)}
+.panel h2{margin:0;font-size:15px;font-weight:700;color:var(--navy);letter-spacing:-.2px}
+.panel .sub{font-size:12px;color:var(--text3);margin:2px 0 14px}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c6{grid-column:span 6}.c12{grid-column:span 12}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin-top:8px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pr{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:13px;padding:5px 0}
+.pr .t{height:14px;background:var(--bg);border-radius:4px;overflow:hidden}.pr .t i{display:block;height:100%;border-radius:4px}
+.pr .v{font:500 12px var(--mono);text-align:right;color:var(--navy)}
+.pr .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}
+.stk{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--bg)}
+.stk i{display:block;height:100%}
+.sr{margin:6px 0 16px}.sr .h{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--navy);margin-bottom:6px}
+.sr .h span{font:500 12px var(--mono);color:var(--text2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);font-weight:700;text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #eef1f7;color:var(--text)}
+td.m,th.m{text-align:right;font-family:var(--mono);white-space:nowrap}
+tr:hover td{background:#fafbfd}
+.mb{display:inline-block;width:60px;height:6px;background:var(--bg);border-radius:3px;vertical-align:middle;margin-left:8px;overflow:hidden}.mb i{display:block;height:100%;background:var(--orange)}
+.chip{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.ok{color:#15803d;background:#dcfce7}.bad{color:#dc2626;background:#fef2f2}.warn{color:#92400e;background:#fffbeb;border:1px solid #fde68a}
+.scroll{overflow:auto;max-height:max(240px,min(calc(100vh - var(--frozenH,160px) - 24px),620px));min-height:0}
+/* frozen table headers: every table scrolls inside its box with the header row kept on top (page and pop-ups) */
+.scroll thead th{position:sticky;top:0;z-index:2;background:var(--white);box-shadow:inset 0 -1px 0 var(--border)}
+.scroll .subt thead th{position:static;box-shadow:none}
+.md .scroll{max-height:55vh}
+.note{font-size:12px;color:var(--text3);margin-top:10px}
+.sec{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin:36px 0 14px}
+.sec h3{margin:0;font-size:18px;font-weight:700;color:var(--navy)}.sec p{margin:0;font-size:13px;color:var(--text3)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);overflow:hidden;transition:box-shadow .2s,transform .2s,border-color .2s;display:flex;flex-direction:column}
+.card:hover{box-shadow:var(--shadow2);transform:translateY(-2px);border-color:#cfd6e6}
+.card .b{padding:16px 18px;flex:1}.card h4{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--navy)}
+.card p{margin:0;font-size:12.5px;color:var(--text2)}
+.card .f{padding:9px 18px;background:#fafbfd;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.bl{color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0}.bc{color:#4a5778;background:#f1f3f8;border:1px solid var(--border)}.bb{color:#c2410c;background:#fff7ed;border:1px solid #fed7aa}
+.badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;border-radius:20px;padding:3px 9px}
+.tg{font-size:10px;color:var(--text2);background:var(--bg);border-radius:6px;padding:2px 7px;margin-right:4px}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hm{border-collapse:separate;border-spacing:3px}
+.hm th{font-size:10px;letter-spacing:0;text-transform:none;white-space:normal;text-align:center;vertical-align:bottom;min-width:52px;padding:4px 2px;border:0;line-height:1.2}
+.hm th.l,.hm td.l{text-align:left;min-width:150px}
+.hm td{font:500 12px var(--mono);text-align:center;padding:7px 4px;border:0;border-radius:4px;white-space:nowrap}
+.hm td.l{font:600 13px var(--font);color:var(--navy);background:none}.hm td.l small{display:block;font-weight:500;font-size:11px;color:var(--text3)}
+.hm td.z{color:#c3cad9}.hm tr:hover td{filter:brightness(.97)}
+.stages{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr);gap:10px;align-items:stretch;margin-bottom:18px}
+.stg{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:16px 18px;border-top:4px solid var(--navy)}
+.stg.e{border-top-color:var(--orange)}.stg.q{border-top-color:#8a95b0;background:#fafbfd}
+.stg .k{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.stg .v{font:600 28px var(--mono);color:var(--navy);margin:4px 0 2px}.stg .s{font-size:12px;color:var(--text2)}
+.arr{display:grid;place-items:center;color:var(--text3);font-size:22px}
+.tb{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-left:8px}
+.dn{color:#15803d}.up{color:#dc2626}
+.bar select{font:600 11px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:4px 10px;min-height:26px;max-width:190px;cursor:pointer}
+.bar select#tPk{max-width:260px}.bar select:disabled{opacity:.5;cursor:default}
+.bar select:focus-visible,.rst:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.rst{font:600 11px var(--font);color:var(--orange);background:none;border:1.5px solid var(--orange);border-radius:20px;padding:4px 11px;min-height:26px;cursor:pointer;margin-left:auto}
+.rst:hover{background:var(--orange);color:#fff}
+/* Per-panel controls, top-right of each panel */
+.pc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pc label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.pc select{font:600 12.5px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:6px 11px;min-height:34px;cursor:pointer;max-width:170px}
+.pc select:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.pc2 select{max-width:140px}
+.pf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-2px 0 12px}
+.pf:empty{display:none}
+.pf select,.pf input{font:600 12.5px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:6px 11px;min-height:34px;max-width:190px;cursor:pointer}
+.pf input{min-width:220px;cursor:text;font-weight:500}
+.pf select:focus-visible,.pf input:focus-visible,.pfx:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.pf select.on{border-color:var(--orange);background:#fff7ed}
+.pfx{font:600 12px var(--font);color:var(--orange);background:none;border:0;cursor:pointer;padding:6px 4px}
+.exp{border:1px solid #f3c7ad;background:#fff7ed;cursor:pointer;color:var(--orange);font:700 12px/1 var(--font);width:22px;height:22px;padding:0;margin-right:6px;border-radius:6px;vertical-align:middle}
+.exp:hover{background:#ffedd5}.exp:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
+.exp[aria-expanded="true"]{background:var(--orange);color:#fff;border-color:var(--orange)}
+.xsp{display:inline-block;width:28px}
+tr.sub>td{background:#fbfaf7;padding:4px 10px 10px 34px!important;border-top:0}
+.subt{width:auto;min-width:420px;font-size:12.5px;border:1px solid var(--border);border-radius:8px;background:#fff}
+.subt th{font-size:10.5px}.subt td,.subt th{padding:6px 12px!important}
+@media(max-width:560px){.pf select,.pf input{max-width:none;flex:1 1 45%}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.panel .ph{margin-bottom:4px}
+/* Drill-through */
+.clk{cursor:pointer}
+.pr.clk{border-radius:6px;padding:5px 6px;margin:0 -6px}.pr.clk:hover{background:#fafbfd}.pr.clk:hover .n{color:var(--orange)}
+.pr.on{background:#fff7ed}.pr.on .n{color:var(--orange);font-weight:700}
+.sr.clk{border-radius:8px;padding:6px 8px;margin:0 -8px 10px}.sr.clk:hover{background:#fafbfd}.sr.clk:hover .h{color:var(--orange)}
+tr.clk:hover td{background:#fff7ed}.hm tr.clk:hover td.l{color:var(--orange)}
+.hm td[data-def]{cursor:pointer}
+svg .clk:hover{fill:rgba(220,100,40,.18)}
+.drill{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;min-height:24px}
+.drill .dl{font-size:11.5px;color:var(--text3)}
+.dc{font:600 12px var(--font);color:#c2410c;background:#fff7ed;border:1px solid #fed7aa;border-radius:20px;padding:4px 11px;cursor:pointer}
+.dc:hover{background:#ffedd5}.dc:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.ov{position:fixed;inset:0;z-index:30;background:rgba(14,31,61,.5);display:none;place-items:center;padding:16px}
+.ov.open{display:grid}
+.md{background:var(--white);border-radius:var(--r2);box-shadow:0 20px 60px rgba(14,31,61,.35);width:100%;max-width:620px;max-height:88vh;overflow:auto;padding:22px 24px}
+.md.wide{max-width:1000px}
+.mf{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--border)}
+.mg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ml{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-right:2px}
+.mc{font:600 11.5px var(--font);color:var(--text2);background:var(--white);border:1px solid var(--border);border-radius:999px;padding:4px 11px;cursor:pointer}
+.mc:hover{border-color:var(--navy)}.mc.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.mc:focus-visible,.msel:focus-visible,.mrs:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.msel{font:600 12px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:5px 10px;cursor:pointer;max-width:220px}
+.msel.on{border-color:var(--orange);background:#fff7ed}
+.mrs{font:600 11.5px var(--font);color:var(--orange);background:none;border:0;cursor:pointer;padding:4px 2px;margin-left:auto}.mrs:hover{text-decoration:underline}
+.mcard{border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;margin-bottom:14px}
+.mcard h2{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--navy)}.mcard .ph h2{margin:0}
+.mcard .sub{font-size:12px;color:var(--text3);margin:2px 0 10px}
+.bk{font:600 12px var(--font);color:var(--orange);background:none;border:0;padding:0;margin-bottom:8px;cursor:pointer}.bk:hover{text-decoration:underline}
+.mh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+.mh h3{margin:2px 0;font-size:20px;font-weight:800;color:var(--navy);letter-spacing:-.3px}
+.mk{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.mx{font-size:16px;color:var(--text2);background:var(--bg);border:1px solid var(--border);border-radius:50%;width:34px;height:34px;cursor:pointer;flex:none}
+.mx:hover{color:#fff;background:var(--navy)}
+.ms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.ms div{background:var(--bg);border-radius:var(--r);padding:10px 12px}.ms b{display:block;font:600 18px var(--mono);color:var(--navy)}
+.ms span{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)}
+@media(max-width:560px){.ms{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.c8,.c4,.c6{grid-column:span 12}}
+@media(max-width:760px){.stages{grid-template-columns:minmax(0,1fr)}.arr{transform:rotate(90deg);height:20px}}
+@media(max-width:768px){.top{padding:10px 14px}.brand small{display:none}.hero{padding:26px 16px 30px}.hst div{flex:1 1 40%}.wrap{padding:16px 12px 36px}.pr{grid-template-columns:7.5em minmax(0,1fr) 3.2em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* frozen header: once the hero scrolls away the KPIs move into the top bar and the filter bar folds into one line */
+.tk{display:none;flex:1;justify-content:center;align-items:center;flex-wrap:wrap;gap:2px 24px;color:#fff}
+.tk div{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.tk b{font:600 16px var(--mono)}
+.tk span{font-size:9.5px;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.5)}
+html.frz .tk{display:flex}html.frz .top .sp,html.frz #rng,html.frz #syncPill{display:none}
+.fsum{display:none;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+.fsum .fl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-right:2px}
+.fsum .fc{font:600 12.5px var(--font);color:var(--navy);background:#fff7ed;border:1px solid var(--orange);border-radius:20px;padding:4px 10px;cursor:pointer}
+.fsum .fc:hover{background:#ffedd5}
+.fsum .fn{font-size:13px;color:var(--text2)}
+.fsum .fo{margin-left:auto;font:600 12.5px var(--font);color:var(--orange);background:#fff;border:1px solid var(--orange);border-radius:20px;padding:5px 13px;cursor:pointer}
+.fsum button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+@media(min-width:761px){html.frz .fsum{display:flex}html.frz:not(.fopen) .bar>:not(.fsum){display:none}html.frz.fopen .fsum{padding-bottom:8px;border-bottom:1px solid var(--border)}}
+
+.bar{position:sticky;top:var(--stickTop,56px);z-index:3;transition:top .2s}
+html.frz .bar .drill{display:none}html.frz .bar{padding:7px 14px}
+@media (max-width:760px){.bar{position:static}.tk{gap:2px 14px}.tk b{font-size:13px}.tk span{font-size:8.5px}}/* hover box, same look as Citrus Shipments (citrus_dash.css .wk-tip) */
+.ttip{position:fixed;z-index:10050;pointer-events:none;display:none;background:var(--navy);color:#fff;border-radius:9px;padding:9px 11px;min-width:180px;max-width:320px;box-shadow:0 10px 28px rgba(20,40,80,.28);font-family:var(--font);font-size:12px}
+.ttip .tt-h{font-size:11px;font-weight:700;letter-spacing:.03em;color:#c7d3ea;margin-bottom:6px}.ttip .tt-h span{font-weight:600;color:#8ea3c8}
+.ttip .tt-r{display:flex;justify-content:space-between;gap:14px;margin:3px 0}
+.ttip .tt-r span{display:flex;align-items:center;gap:6px;color:#dbe4f3}
+.ttip .tt-r i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.35)}
+.ttip .tt-r b{font-family:var(--mono);font-size:12.5px;text-align:right}
+.ttip .tt-k{margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.15);font-size:10.5px;color:#8ea3c8;font-style:italic}/* filter position: top (default), a panel on the right, or hidden; picked in the top bar and remembered */
+.flt{display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:2px}
+.flt span{font:500 11px var(--mono);color:rgba(255,255,255,.6);padding:0 6px 0 8px;white-space:nowrap}
+.flt button{font:600 11.5px var(--font);color:rgba(255,255,255,.78);background:none;border:0;border-radius:16px;padding:4px 10px;cursor:pointer}
+.flt button:hover{color:#fff}
+.flt button[aria-pressed="true"]{background:var(--orange);color:#fff}
+.flt button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+html.fl-off .bar{display:none}
+@media(max-width:760px){.flt span{display:none}}
+@media(min-width:1000px){
+html.fl-right .wrap,html.fl-right .hin{max-width:1760px}
+html.fl-right .blk{display:grid;grid-template-columns:minmax(0,1fr) 220px;column-gap:20px;align-items:start}
+html.fl-right .blk>.grid{grid-column:1;grid-row:1}
+html.fl-right .blk>.bar{grid-column:2;grid-row:1;top:calc(var(--stickTop,64px) + 12px);flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:12px;padding:16px 14px!important;margin:0;max-height:calc(100vh - var(--stickTop,64px) - 24px);overflow:auto}
+html.fl-right .bar>div:not(.fsum):not(.drill){display:flex!important;flex-direction:column;gap:4px}
+html.fl-right .bar>.rst{display:block!important;margin:4px 0 0}
+html.fl-right .bar select{max-width:none!important;width:100%}
+html.fl-right .fsum{display:none!important}
+html.fl-right .bar .drill{display:none!important}
+html.fl-right .bar::before{content:"Filters";font:800 15px var(--font);color:var(--navy)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">D</div>
+  <a class="brand" href="index.html" style="text-decoration:none">Dal<b>OS</b> Analytics<small>Citrus · Quality</small></a>
+  <div class="sp"></div><div class="tk" id="kHst" aria-hidden="true"></div>
+  <div class="flt" id="fltPos" role="group" aria-label="Where to show the filters"><span>Filters</span><button type="button" data-m="top" title="Filters above the charts">Top</button><button type="button" data-m="right" title="Filters in a panel on the right">Right</button><button type="button" data-m="off" title="Hide the filters (the ones you picked stay applied)">Hide</button></div><a class="pill" href="citrus_quality.html" style="text-decoration:none">← Quality</a><span class="pill demo" id="syncPill" title="Raw intake from the Raw Inspection sheet; export inspections and client QC reports live from the DalOS inspection app">Live · 3 sources</span>
+  <span class="pill" id="rng">Season 2026/27</span>
+</header>
+
+<style>
+/* Quality Funnel: three stage cards joined by arrows, then the defect-by-defect comparison */
+.stages{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr);gap:10px;align-items:stretch;margin-bottom:20px}
+.stg{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:16px 18px;border-top:4px solid #142850}
+.stg.e{border-top-color:#DC6428}.stg.q{border-top-color:#0891b2}
+.stg .k{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.stg .v{font:600 28px var(--mono);color:var(--navy);margin:4px 0 2px}.stg .v.na{color:#8a95b0}
+.stg .s{font-size:12px;color:var(--text2)}
+.stg .dl{display:inline-block;margin-top:8px;font:600 11.5px var(--font);border-radius:6px;padding:3px 8px}
+.stg .dl.dn{color:#15803d;background:#dcfce7}.stg .dl.up{color:#dc2626;background:#fef2f2}
+.arr{display:grid;place-items:center;color:var(--text3);font-size:22px}
+.tb{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-left:8px}
+td.dn{color:#15803d}td.up{color:#dc2626}
+.qcv{font:500 11px var(--mono);color:var(--text3);margin-left:6px}
+.sx{margin:4px 0 14px}.sx .h{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--navy);margin-bottom:5px}
+.sx .r{display:grid;grid-template-columns:5.2em minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:12px;padding:2px 0}
+.sx .r .t{height:12px;background:var(--bg);border-radius:4px;overflow:hidden}.sx .r .t i{display:block;height:100%;border-radius:4px}
+.sx .r .v{font:500 12px var(--mono);text-align:right;color:var(--navy)}.sx .r .n{color:var(--text2)}
+.sleg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin:0 0 12px}
+.sleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#fv td.na,#roll td.na,#trace td.na,.md td.na{color:#c3cad9}
+.md td.dn{color:#15803d}.md td.up{color:#dc2626}
+.stg[data-dr]{cursor:pointer;transition:box-shadow .2s,transform .2s}.stg[data-dr]:hover{box-shadow:var(--shadow2);transform:translateY(-2px)}
+.stg[data-dr]:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+#trace tr.clk,#fv tr.clk{cursor:pointer}#trace tr.clk:hover td,#fv tr.clk:hover td{background:#fff7ed}
+@media(max-width:760px){.stages{grid-template-columns:minmax(0,1fr)}.arr{transform:rotate(90deg);height:20px}}
+</style>
+<section class="hero"><div class="hin">
+  <div class="crumb"><a href="index.html" style="color:inherit">Home</a> / <a href="citrus_hub.html" style="color:inherit">Citrus</a> / <a href="citrus_quality.html" style="color:inherit">Quality</a> / Quality Funnel</div>
+  <h1 id="ttl">Quality <span style="color:var(--orange)">Funnel</span></h1>
+  <p id="lede">The same fruit through three checks: raw intake at the packhouse gate, export inspection of the packed fruit, and the client's QC report at arrival. Defect by defect, matched with the citrus defect mapping.</p>
+  <div class="hst" id="hst"></div>
+</div></section>
+
+<main class="wrap">
+  <section class="blk">
+  <div class="bar">
+    <div class="fsum" id="fSum"></div>
+    <div><label for="fPh">Packhouse</label><select id="fPh"></select></div>
+    <div><label for="fFarm">Farm</label><select id="fFarm"></select></div>
+    <div><label for="fVr">Variety</label><select id="fVr"></select></div>
+    <div><label for="fPk">Plot</label><select id="fPk"></select></div>
+    <div><label for="fRd">Raw decision</label><select id="fRd"></select></div>
+    <div><label for="fEd">Export decision</label><select id="fEd"></select></div>
+    <div><label for="fCd">Client decision</label><select id="fCd"></select></div>
+    <button type="button" class="rst" id="fReset">Reset</button>
+  </div>
+
+  <div class="stages" id="stages"></div>
+
+  <div class="grid">
+    <div class="panel c12">
+      <div class="ph"><div><h2>Defect by defect</h2>
+      <div class="sub">Raw intake % (before sorting) against export inspection % (packed fruit), and the client QC report category each defect is counted under</div></div>
+      <div class="pc"><label for="vTr">Sort by</label><select id="vTr"></select></div></div>
+      <div class="scroll"><table id="trace"></table></div>
+      <p class="note" id="trNote"></p>
+    </div>
+
+    <div class="panel c6">
+      <div class="ph"><div><h2>Defect groups through the funnel</h2>
+      <div class="sub">Grouped the way the client QC report groups them, so all three checks line up</div></div></div>
+      <div class="sleg"><span><i style="background:#142850"></i>Raw intake</span><span><i style="background:#DC6428"></i>Export inspection</span><span><i style="background:#0891b2"></i>Client QC</span></div>
+      <div id="secs"></div>
+    </div>
+    <div class="panel c6">
+      <div class="ph"><div><h2>In the client QC report's terms</h2>
+      <div class="sub">The QC report uses broader categories, so mapped raw and export defects add together</div></div></div>
+      <div class="scroll"><table id="roll"></table></div>
+    </div>
+
+    <div class="panel c12">
+      <div class="ph"><div><h2>Funnel by <span id="fvT">farm and variety</span></h2>
+      <div class="sub">Each row followed through all three checks · sorted by raw trucks</div></div>
+      <div class="pc"><label for="vFv">Show by</label><select id="vFv"></select></div></div>
+      <div class="scroll"><table id="fv"></table></div>
+    </div>
+  </div>
+  </section>
+
+  <div class="drill" style="margin-top:14px"><span class="dl">Tip: click a stage card, a defect or a farm row to see the trucks, sessions and reports behind it</span></div>
+  <p class="note">Raw intake comes from the Raw Inspection for Packhouse sheet (one row = one truck, trucks counted equally). Export inspection and client QC reports come live from the DalOS inspection app: a session's or report's defect % is the average over its samples, then sessions and reports are counted equally. All from August 2026. The three checks are matched by packhouse, farm, variety and plot through the filters, not truck by truck: a truck can't yet be linked to its exact export inspection or container. Defects are matched with the citrus defect mapping sheet; defects with no true equivalent in a stage are shown as “no equivalent”.</p>
+</main>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mdT"><div class="md" id="md"></div></div>
+
+<script>
+{
+const SB='https://sfyjvgjwvtwkrnqrvqyc.supabase.co';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmeWp2Z2p3dnR3a3JucXJ2cXljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NzIxNjYsImV4cCI6MjA5MDQ0ODE2Nn0.FjA75XZsp0Kx5Xam_rrnYoAHX4JHKey6vEFCH_zlMuQ';
+const H={apikey:ANON,Authorization:'Bearer '+ANON};
+const FROM='2026-08-01';
+/* One funnel row per defect (citrus defect mapping sheet):
+   [raw column, export key, raw name, export name, client QC category key, defect group] */
+const FN=[
+ ['blemish','blemish','Blemish','Blemish','blemish_scarring','External'],
+ ['green','green','Green colour','Green colour','coloration','External'],
+ ['sunburn','sunburn','Sunburn','Sunburn','blemish_scarring','External'],
+ ['navel_defects','navel','Navel defects','Unhealed navel',null,'External'],
+ ['linear_split','liner_spl','Linear split','Liner split','splitting','External'],
+ ['net_split','net_spl','Net split','Net split','splitting','External'],
+ ['mechanical_damage','mech_dmg','Mechanical damage','Mechanical damage','blemish_scarring','External'],
+ ['injuries','injuries_e','Injuries','Injuries','injuries','External'],
+ ['softness','softness','Softness','Softness','softness','External'],
+ ['pesticide_burn','pest_burn','Pesticide burn','Pesticide burn',null,'External'],
+ ['fading','fading','Fading','Fading',null,'External'],
+ ['thrips','thrips','Thrips','Thrips','foreign_pests','Insect'],
+ ['mites','acarus','Mites','Acarus / mites','foreign_pests','Insect'],
+ ['scales','scale','Scales','Scale insect','foreign_pests','Insect'],
+ ['mealybug','mealy','Mealybug','Mealy bug','foreign_pests','Insect'],
+ ['fruit_fly','fruit_fly','Fruit fly','Fruit fly','foreign_pests','Insect'],
+ ['atrophy','atrophy','Atrophy','Atrophy',null,'Internal'],
+ [null,'size_var',null,'Size variation',null,'Internal'],
+ ['alternaria','alternaria','Alternaria','Alternaria (navel rot)','major_rot','Rot'],
+ ['black_rot','black_rot','Black rot','Black rot','major_rot','Rot'],
+ ['brown_rot','brown_rot','Brown rot','Brown rot','major_rot','Rot'],
+ ['penicillium','penicillium','Penicillium','Penicillium','major_rot','Rot'],
+ ['long_stem','long_stem','Long stem','Long stem','stalk','Harvest'],
+ ['stem_pull','stem_pull','Stem pull','Stem pull','stalk','Harvest'],
+ ['harvest_injuries','injuries_h','Injuries (harvest)','Injuries (harvest)','injuries','Harvest'],
+ ['bruising','oil_spots','Bruising / oil spots','Oil spots / bruising','bruising_oil','Harvest']];
+/* Client QC report categories (cqc_defects, citrus), in the view's column names */
+const QK=[['major_rot','Major Rot / Mould / Decay','Rot & Decay'],['storage_mould','Storage Mould','Rot & Decay'],
+ ['blemish_scarring','Blemish / Scarring / Mech Damage / Sunburn','External Defects'],['bruising_oil','Bruising / Oil / Rind Breakdown','External Defects'],
+ ['coloration','Poor External Coloration','External Defects'],['splitting','Splitting / Creasing','External Defects'],
+ ['softness','Softness / Puffiness / Over Maturity','Internal Defects'],['granulation','Granulation / Internal Dryness','Internal Defects'],
+ ['internal_disc','Internal Discoloration','Internal Defects'],['foreign_pests','Foreign Bodies / Soil / Pests','Foreign & Pests'],
+ ['stalk','Stalk / Stem Issues','Pack & Weight'],['sizing','Over / Under Size','Pack & Weight'],['injuries','Injuries','Pack & Weight'],['underweight','Underweight Cartons','Pack & Weight']];
+const QI=Object.fromEntries(QK.map((q,i)=>[q[0],i]));
+const SECS=['External Defects','Rot & Decay','Internal Defects','Foreign & Pests','Pack & Weight'];
+const GC={External:'#142850',Insect:'#d97706',Internal:'#6d28d9',Rot:'#dc2626',Harvest:'#2563EB'};
+const C3=['#142850','#DC6428','#0891b2'];
+
+/* The three sources name things slightly differently: normalise packhouse, farm and variety so they line up */
+const PHN={kz:'Kafr El Zayat',stnkafrelzayat:'Kafr El Zayat',kafrelzayat:'Kafr El Zayat',karma:'Karma',abdelwahab:'Abdelwahab',alsaleh:'Al Saleh'};
+const phN=s=>{const t=String(s||'').trim();return PHN[t.toLowerCase().replace(/[^a-z]/g,'')]||t||'—'};
+const VN={},FMN={};
+const vrN=s=>{const t=String(s||'').trim();if(!t)return'—';const k=t.toLowerCase().split(/\s+/).sort().join(' ');return VN[k]||(VN[k]=t)};
+const fmN=s=>{const t=String(s||'').trim();if(!t)return'—';const k=t.toLowerCase();return FMN[k]||(FMN[k]=t)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=n=>n.toFixed(1),f2=n=>n<10?n.toFixed(2):n.toFixed(1);
+const avg=(xs,fn)=>xs.length?xs.reduce((s,x)=>s+fn(x),0)/xs.length:0;
+
+let RAW=[],EXP=[],QC=[];const ERR={};
+async function getAll(url,opt){const out=[];
+  for(let off=0;;off+=1000){const r=await fetch(url+(url.includes('?')?'&':'?')+'limit=1000&offset='+off,opt);
+    if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,160));
+    const j=await r.json();out.push(...j);if(j.length<1000)break}
+  return out}
+async function loadRaw(){
+  const cols=FN.filter(f=>f[0]).map(f=>f[0]);
+  const xs=await getAll(SB+'/rest/v1/raw_inspections?select=packhouse,tab,source_row,insp_date,truck_no,farm,variety,sector,plot,decision,'+cols.join(',')+'&insp_date=gte.'+FROM+'&order=insp_date.asc',{headers:H});
+  RAW=xs.map(x=>{const farm=fmN(x.farm),d=FN.map(f=>f[0]?+x[f[0]]||0:0),plot=(x.sector?x.sector+'-':'')+(x.plot||'—');
+    return{st:'raw',...dk(x.insp_date),ph:phN(x.packhouse),farm,vr:vrN(x.variety),plot,pk:farm+'|'+plot,dec:String(x.decision||'').toUpperCase().startsWith('R')?'Rejected':'Accepted',d,tot:d.reduce((a,b)=>a+b,0),
+      tno:String(x.truck_no||'').trim()||'–',src:x.packhouse+' · '+(x.tab==='Purchase'?'Purchase':'Farm')+' row '+x.source_row}})}
+/* date → sortable day key (Aug..May in season order) + year */
+function dk(s){if(!s)return{key:0,y:0};const [y,m,dd]=String(s).slice(0,10).split('-').map(Number);return{key:(m<6?m+12:m)*100+dd,y}}
+/* Export: a session with samples from more than one farm or plot is split into parts with only their own samples,
+   so farm and plot filters use the right figures; parts are put back together per session before averaging */
+async function loadExp(){
+  const xs=await getAll(SB+'/rest/v1/rpc/export_inspection_sessions?select=id,packhouse_id,date,decision,farm,farm_canonical,plot,variety,samples,defects,sources',
+    {method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({p_product:'citrus',p_packhouses:['KZ','Karma','AbdelWahab'],p_from:FROM})});
+  EXP=[];for(const x of xs){const dc=String(x.decision||'A').toUpperCase(),dec=dc.endsWith('R')?'Rejected':'Accepted',ph=phN(x.packhouse_id),vr=vrN(x.variety);
+    const part=(farm,plot,n,dv)=>{const fm=fmN(farm);const d=FN.map(f=>+(dv||{})[f[1]]||0);return{st:'exp',...dk(x.date),sid:x.id,ph,farm:fm,vr,plot:plot||'—',pk:fm+'|'+(plot||'—'),dec,n:+n||0,d,tot:d.reduce((a,b)=>a+b,0)}};
+    if(x.sources&&x.sources.length)for(const s of x.sources)EXP.push(part(s.farm,s.plot,s.samples,s.defects));
+    else EXP.push(part(x.farm_canonical||x.farm,x.plot,x.samples,x.defects))}}
+/* Client QC: one row per sample (a mixed sample gives one row per side). Test reports are left out. */
+async function loadQc(){
+  const xs=await getAll(SB+'/rest/v1/cqc_samples_export_citrus?select=report_id,qc_report_number,container_number,created_date,load_date,packhouse_id,variety,client_decision,sample_variety,sample_farm,sample_plot,'+QK.map(q=>q[0]).join(','),{headers:H});
+  QC=xs.filter(x=>!/^\s*test/i.test(x.qc_report_number||'')&&(x.load_date||x.created_date||'')>=FROM).map(x=>{const farm=fmN(x.sample_farm);
+    return{st:'qc',...dk(x.load_date||x.created_date),rid:x.report_id,rnum:x.qc_report_number||'–',ctr:x.container_number||'–',ph:phN(x.packhouse_id),farm,vr:vrN(x.sample_variety||x.variety),plot:x.sample_plot||'—',pk:farm+'|'+(x.sample_plot||'—'),dec:x.client_decision?String(x.client_decision).trim():'(no decision)',q:QK.map(q=>+x[q[0]]||0)}})}
+
+/* Filters: packhouse, farm, variety and plot apply to all three checks; each decision filter only to its own check */
+const S={ph:'All',farm:'All',vr:'All',pk:'All',rd:'All',ed:'All',cd:'All'};
+const SHARED=['ph','farm','vr','pk'],DECK={raw:'rd',exp:'ed',qc:'cd'};
+const ALL={ph:'All packhouses',farm:'All farms',vr:'All varieties',pk:'All plots',rd:'All trucks',ed:'All sessions',cd:'All reports'};
+const okIn=(o,st,skip)=>SHARED.every(k=>k===skip||S[k]==='All'||o[k]===S[k])&&(DECK[st]===skip||S[DECK[st]]==='All'||o.dec===S[DECK[st]]);
+const pick=(st,skip)=>({raw:RAW,exp:EXP,qc:QC}[st]).filter(o=>okIn(o,st,skip));
+const optHtml=(opts,cur,key)=>opts.map(o=>`<option value="${esc(o)}"${cur===o?' selected':''}>${esc(o==='All'?ALL[key]:o)}</option>`).join('');
+function sel(id,key,opts){const el=document.getElementById(id);if(S[key]!=='All'&&!opts.includes(S[key]))opts.push(S[key]);
+  el.innerHTML=optHtml(opts,S[key],key);el.onchange=()=>{S[key]=el.value;render()}}
+function filters(){
+  for(let pass=0,ch=true;ch&&pass<5;pass++){ch=false;
+    for(const k of SHARED)if(S[k]!=='All'&&!['raw','exp','qc'].some(st=>pick(st,k).some(o=>o[k]===S[k]))){S[k]='All';ch=true}
+    for(const st of ['raw','exp','qc']){const k=DECK[st];if(S[k]!=='All'&&!pick(st,k).some(o=>o.dec===S[k])){S[k]='All';ch=true}}}
+  const uni=k=>[...new Set(['raw','exp','qc'].flatMap(st=>pick(st,k).map(o=>o[k])))].sort();
+  sel('fPh','ph',['All',...uni('ph')]);sel('fFarm','farm',['All',...uni('farm')]);sel('fVr','vr',['All',...uni('vr')]);
+  for(const [id,st] of [['fRd','raw'],['fEd','exp'],['fCd','qc']]){const k=DECK[st];sel(id,k,['All',...[...new Set(pick(st,k).map(o=>o.dec))].sort()])}
+  /* Plot: grouped by farm, each plot labelled with its varieties */
+  const m=new Map();for(const st of ['raw','exp','qc'])for(const o of pick(st,'pk')){if(!m.has(o.pk))m.set(o.pk,new Set());m.get(o.pk).add(o.vr)}
+  const el=document.getElementById('fPk'),farms=[...new Set([...m.keys()].map(k=>k.split('|')[0]))].sort();
+  el.innerHTML=`<option value="All">All plots${S.farm!=='All'?' in '+esc(S.farm):''}</option>`+farms.map(f=>`<optgroup label="${esc(f)}">`+[...m.keys()].filter(k=>k.split('|')[0]===f).sort().map(k=>`<option value="${esc(k)}"${k===S.pk?' selected':''}>${esc(k.split('|')[1])} · ${esc([...m.get(k)].sort().join(', '))}</option>`).join('')+'</optgroup>').join('');
+  el.onchange=()=>{S.pk=el.value;render()};
+}
+document.getElementById('fReset').onclick=()=>{Object.keys(S).forEach(k=>S[k]='All');render()};
+
+/* Averages. Raw: trucks counted equally. Export: each session = its matching samples' average, sessions counted equally.
+   Client QC: each report = its matching samples' average, reports counted equally. */
+function aggRaw(rs){return{n:rs.length,d:FN.map((f,i)=>avg(rs,r=>r.d[i])),rej:rs.filter(r=>r.dec==='Rejected').length}}
+function aggExp(ps){const m=new Map();for(const p of ps){if(!m.has(p.sid))m.set(p.sid,[]);m.get(p.sid).push(p)}
+  const ss=[...m.values()].map(g=>{const n=g.reduce((a,p)=>a+p.n,0);return{n,dec:g[0].dec,d:FN.map((f,i)=>n?g.reduce((a,p)=>a+p.d[i]*p.n,0)/n:avg(g,p=>p.d[i]))}});
+  return{n:ss.length,samples:ss.reduce((a,s)=>a+s.n,0),d:FN.map((f,i)=>avg(ss,s=>s.d[i])),rej:ss.filter(s=>s.dec==='Rejected').length}}
+function aggQc(xs){const m=new Map();for(const x of xs){if(!m.has(x.rid))m.set(x.rid,[]);m.get(x.rid).push(x)}
+  const rs=[...m.values()].map(g=>({dec:g[0].dec,q:QK.map((q,i)=>avg(g,x=>x.q[i]))}));
+  return{n:rs.length,samples:xs.length,q:QK.map((q,i)=>avg(rs,r=>r.q[i])),rej:rs.filter(r=>/reject/i.test(r.dec)).length}}
+const sum=a=>a.reduce((x,y)=>x+y,0);
+
+const V={tr:'raw',fv:'fv'};
+function pSel(id,key,opts){const el=document.getElementById(id);
+  el.innerHTML=opts.map(([v,l])=>`<option value="${v}"${V[key]===v?' selected':''}>${esc(l)}</option>`).join('');el.onchange=()=>{V[key]=el.value;render()}}
+pSel('vTr','tr',[['raw','Raw %'],['exp','Export %'],['chg','Change']]);
+pSel('vFv','fv',[['fv','Farm and variety'],['farm','Farm'],['vr','Variety'],['pk','Plot'],['ph','Packhouse']]);
+
+function stages(R,E,Q){
+  const rt=sum(R.d),et=sum(E.d),qt=sum(Q.q),na=(t,why)=>`<div class="v na">—</div><div class="s">${esc(why)}</div>`;
+  const chg=(a,b,lbl)=>a>0&&b>=0?`<span class="dl ${b<=a?'dn':'up'}">${b<=a?Math.round((1-b/a)*100)+'% fewer defects than '+lbl:Math.round((b/a-1)*100)+'% more defects than '+lbl}</span>`:'';
+  const click=(n,show,lbl)=>n?` role="button" tabindex="0" title="Click to see the ${lbl} behind this" data-dr="${drK({kicker:{raw:'1 · Raw intake',exp:'2 · Export inspection',qc:'3 · Client QC report'}[show],title:'All '+lbl,...CUR,d:null,show})}"`:'';
+  document.getElementById('stages').innerHTML=
+   `<div class="stg"${click(R.n,'raw','trucks')}><div class="k">1 · Raw intake</div>${ERR.raw?na('','Could not load: '+ERR.raw):R.n?`<div class="v">${f1(rt)}%</div><div class="s">${R.n} trucks · ${R.rej} rejected</div>`:na('','No raw trucks match these filters')}</div><div class="arr" aria-hidden="true">→</div>`+
+   `<div class="stg e"${click(E.n,'exp','sessions')}><div class="k">2 · Export inspection</div>${ERR.exp?na('','Could not load: '+ERR.exp):E.n?`<div class="v">${f1(et)}%</div><div class="s">${E.n} sessions · ${E.samples} samples · ${E.rej} rejected</div>${R.n?chg(rt,et,'at raw intake'):''}`:na('','No export inspections match these filters')}</div><div class="arr" aria-hidden="true">→</div>`+
+   `<div class="stg q"${click(Q.n,'qc','reports')}><div class="k">3 · Client QC report</div>${ERR.qc?na('','Could not load: '+ERR.qc):Q.n?`<div class="v">${f1(qt)}%</div><div class="s">${Q.n} reports · ${Q.samples} samples · ${Q.rej} rejected</div>${E.n?chg(et,qt,'at export'):''}`:na('',QC.length?'No client QC reports match these filters':'No citrus client QC reports yet this season')}</div>`;
+}
+function trace(R,E,Q){
+  const ids=FN.map((f,i)=>i).filter(i=>R.d[i]>=.005||E.d[i]>=.005);
+  const key={raw:i=>-R.d[i],exp:i=>-E.d[i],chg:i=>E.d[i]-R.d[i]}[V.tr];ids.sort((a,b)=>key(a)-key(b));
+  const mx=Math.max(.1,...ids.map(i=>Math.max(R.d[i],E.d[i]))),bar=(v,c)=>`<span class="tb" style="width:${Math.max(2,v/mx*90)}px;background:${c}"></span>`;
+  document.getElementById('trace').innerHTML=ids.length?`<thead><tr><th>Raw defect</th><th class="m">Raw %</th><th>Export defect</th><th class="m">Export %</th><th class="m">Change</th><th>Client QC category</th></tr></thead><tbody>`+
+   ids.map(i=>{const f=FN[i],dl=E.d[i]-R.d[i],qi=f[4]==null?-1:QI[f[4]];
+     return`<tr class="clk" title="Click to see the trucks and sessions behind this defect" data-dr="${drK({kicker:'Defect',title:(f[2]||f[3])+(f[2]&&f[2]!==f[3]?' → '+f[3]:''),...CUR,d:i,show:f[0]?'raw':'exp'})}"><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:${GC[f[5]]}"></i>${f[2]?esc(f[2]):'<span style="color:var(--text3)">no equivalent</span>'}</td>`+
+     `<td class="m${f[0]?'':' na'}">${f[0]?f2(R.d[i])+bar(R.d[i],C3[0]):'—'}</td><td>${esc(f[3])}</td><td class="m">${f2(E.d[i])}${bar(E.d[i],C3[1])}</td>`+
+     `<td class="m ${!f[0]?'':dl<0?'dn':dl>0?'up':''}">${f[0]?(dl>0?'+':'')+f2(dl):''}</td>`+
+     `<td>${qi<0?'<span style="color:var(--text3)">no equivalent</span>':esc(QK[qi][1])+(Q.n?`<span class="qcv">QC ${f2(Q.q[qi])}%</span>`:'')}</td></tr>`}).join('')+'</tbody>'
+   :'<tbody><tr><td>No defects recorded for these filters</td></tr></tbody>';
+  const rem=FN.map((f,i)=>i).filter(i=>FN[i][0]&&R.d[i]>=.05).map(i=>({i,p:1-E.d[i]/R.d[i]})).sort((a,b)=>b.p-a.p);
+  document.getElementById('trNote').innerHTML=rem.length&&E.n?`Removed most by sorting and grading: ${rem.slice(0,3).map(o=>`<b>${esc(FN[o.i][2])}</b> (${Math.round(o.p*100)}% less)`).join(', ')}. Got through most: ${rem.slice(-3).reverse().map(o=>`<b>${esc(FN[o.i][2])}</b> (${o.p>=0?Math.round(o.p*100)+'% less':Math.round(-o.p*100)+'% more'})`).join(', ')}.`:'';
+}
+/* Raw and export values added up per client QC category (mapping sheet); unmapped defects kept apart */
+function mapped(R,E){const r=QK.map(()=>0),e=QK.map(()=>0);let rn=0,en=0;
+  FN.forEach((f,i)=>{if(f[4]==null){rn+=R.d[i];en+=E.d[i]}else{r[QI[f[4]]]+=R.d[i];e[QI[f[4]]]+=E.d[i]}});return{r,e,rn,en}}
+function roll(R,E,Q){const M=mapped(R,E);
+  const ix=QK.map((q,i)=>i).filter(i=>M.r[i]>=.005||M.e[i]>=.005||Q.q[i]>=.005).sort((a,b)=>M.r[b]-M.r[a]||Q.q[b]-Q.q[a]);
+  const cell=(v,on)=>on?`<td class="m">${f2(v)}</td>`:'<td class="m na">—</td>';
+  const qOn=Q.n>0,isMap=i=>FN.some(f=>f[4]===QK[i][0]);
+  document.getElementById('roll').innerHTML=`<thead><tr><th>QC category</th><th class="m">Raw</th><th class="m">Export</th><th class="m">Client QC</th></tr></thead><tbody>`+
+   ix.map(i=>`<tr><td>${esc(QK[i][1])}</td>${cell(M.r[i],R.n&&isMap(i))}${cell(M.e[i],E.n&&isMap(i))}${cell(Q.q[i],qOn)}</tr>`).join('')+
+   (M.rn>=.005||M.en>=.005?`<tr><td style="color:var(--text3)">Not in the QC report</td>${cell(M.rn,R.n)}${cell(M.en,E.n)}<td class="m na">—</td></tr>`:'')+
+   (ix.length?'':'<tr><td colspan="4">No defects for these filters</td></tr>')+'</tbody>';
+}
+function secs(R,E,Q){const M=mapped(R,E);
+  const L=SECS.map(s=>{const ii=QK.map((q,i)=>i).filter(i=>QK[i][2]===s);return{s,v:[R.n?sum(ii.map(i=>M.r[i])):null,E.n?sum(ii.map(i=>M.e[i])):null,Q.n?sum(ii.map(i=>Q.q[i])):null]}});
+  const mx=Math.max(.1,...L.flatMap(o=>o.v.filter(v=>v!=null)));
+  document.getElementById('secs').innerHTML=L.map(o=>`<div class="sx"><div class="h">${esc(o.s)}</div>`+
+    ['Raw','Export','Client QC'].map((n,j)=>`<div class="r"><span class="n">${n}</span><span class="t"><i style="width:${o.v[j]==null?0:o.v[j]/mx*100}%;background:${C3[j]}"></i></span><span class="v">${o.v[j]==null?'—':f2(o.v[j])+'%'}</span></div>`).join('')+'</div>').join('')+
+    `<p class="note">Defects with no QC equivalent (navel, pesticide burn, fading, atrophy, size variation) are left out here.${Q.n?'':' Client QC fills in once this season’s citrus reports are entered.'}</p>`;
+}
+const FVK={fv:['Farm · variety',o=>o.farm+' · '+o.vr],farm:['Farm',o=>o.farm],vr:['Variety',o=>o.vr],pk:['Plot',o=>o.pk.replace('|',' ')+' · '+o.vr],ph:['Packhouse',o=>o.ph]};
+function fv(rr,ee,qq){const [lbl,kf]=FVK[V.fv];document.getElementById('fvT').textContent=lbl.toLowerCase().replace(' · ',' and ');
+  const g=new Map(),add=(o,j)=>{const k=kf(o);if(!g.has(k))g.set(k,[[],[],[]]);g.get(k)[j].push(o)};
+  rr.forEach(o=>add(o,0));ee.forEach(o=>add(o,1));qq.forEach(o=>add(o,2));
+  const L=[...g.entries()].map(([k,[a,b,c]])=>{const R=aggRaw(a),E=aggExp(b),Q=aggQc(c);return{k,a,b,c,R,E,Q,rt:sum(R.d),et:sum(E.d),qt:sum(Q.q)}}).sort((a,b)=>b.R.n-a.R.n||b.E.n-a.E.n||a.k.localeCompare(b.k));
+  const na='<td class="m na">—</td>';
+  document.getElementById('fv').innerHTML=`<thead><tr><th>${lbl}</th><th class="m">Raw trucks</th><th class="m">Raw %</th><th class="m">Export sessions</th><th class="m">Export %</th><th class="m">Raw → export</th><th class="m">QC reports</th><th class="m">Client QC %</th></tr></thead><tbody>`+
+   L.map(o=>`<tr class="clk" title="Click to drill into this ${esc(lbl.toLowerCase())}" data-dr="${drK({kicker:lbl,title:o.k,raw:o.a,exp:o.b,qc:o.c,d:null,show:o.a.length?'raw':o.b.length?'exp':'qc'})}"><td><b>${esc(o.k)}</b></td>${o.R.n?`<td class="m">${o.R.n}</td><td class="m">${f1(o.rt)}%</td>`:na+na}${o.E.n?`<td class="m">${o.E.n}</td><td class="m">${f1(o.et)}%</td>`:na+na}`+
+     `${o.R.n&&o.E.n&&o.rt>0?`<td class="m ${o.et<=o.rt?'dn':'up'}">${o.et<=o.rt?Math.round((1-o.et/o.rt)*100)+'% fewer':Math.round((o.et/o.rt-1)*100)+'% more'}</td>`:na}`+
+     `${o.Q.n?`<td class="m">${o.Q.n}</td><td class="m">${f1(o.qt)}%</td>`:na+na}</tr>`).join('')+
+   (L.length?'':'<tr><td colspan="8">Nothing matches these filters</td></tr>')+'</tbody>';
+}
+function hero(R,E,Q){const rt=sum(R.d),et=sum(E.d);
+  const st=[[R.n,'Raw trucks'],[E.n,'Export inspections'],[Q.n,'Client QC reports'],[R.n&&E.n&&rt>0?Math.round((1-et/rt)*100)+'%':'—','Fewer defects at export']];
+  document.getElementById('hst').innerHTML=st.map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('')}
+function render(){filters();const rr=pick('raw'),ee=pick('exp'),qq=pick('qc'),R=aggRaw(rr),E=aggExp(ee),Q=aggQc(qq);
+  DR={};drN=0;CUR={raw:rr,exp:ee,qc:qq};
+  hero(R,E,Q);stages(R,E,Q);trace(R,E,Q);secs(R,E,Q);roll(R,E,Q);fv(rr,ee,qq)}
+
+/* ---------- Drill-through pop-up (same pattern as Raw and Export Inspection). It never changes the page filters. ----------
+   A frame = the raw trucks, export session parts and client QC samples behind what was clicked, with its own filters,
+   a breakdown that drills one level deeper, a defect list and the trucks / sessions / reports themselves. */
+let DR={},drN=0,CUR={raw:[],exp:[],qc:[]};
+const drK=o=>{const k='k'+(drN++);DR[k]=o;return k};
+const ov=document.getElementById('ov'),md=document.getElementById('md');let lastFocus=null,STACK=[];
+const MON=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dl=k=>{if(!k)return'–';const m=Math.floor(k/100),d=k%100;return d+' '+MON[m>12?m-12:m]};
+/* pop-up filters: [label, the check it belongs to (null = all three)] */
+const MFK={ph:['Packhouse',null],farm:['Farm',null],vr:['Variety',null],pk:['Plot',null],rd:['Raw decision','raw'],ed:['Export decision','exp'],cd:['Client decision','qc']};
+const BDK={farm:['Farm',o=>o.farm,k=>k],vr:['Variety',o=>o.vr,k=>k],pk:['Plot',o=>o.pk+'|'+o.vr,k=>{const p=k.split('|');return p[0]+' '+p[1]+' · '+p[2]}],ph:['Packhouse',o=>o.ph,k=>k],day:['Day',o=>String(o.key),k=>dl(+k)]};
+const STN={raw:['Raw trucks','truck','trucks'],exp:['Export sessions','session','sessions'],qc:['Client QC reports','report','reports']};
+function head(kicker,title,sub){
+  return`<div class="mh"><div>${STACK.length>1?'<button type="button" class="bk" data-act="back">← Back</button>':''}<div class="mk">${kicker}</div><h3 id="mdT">${title}</h3>${sub?`<div class="mk" style="text-transform:none;letter-spacing:0">${sub}</div>`:''}</div><button type="button" class="mx" data-act="close" aria-label="Close">✕</button></div>`}
+function show(){if(!ov.classList.contains('open')){lastFocus=document.activeElement;ov.classList.add('open')}
+  md.classList.add('wide');md.scrollTop=0;const x=md.querySelector('[data-act=close]');if(x)x.focus()}
+function openDrill(o,deeper){if(!deeper||!ov.classList.contains('open'))STACK=[];
+  STACK.push({kicker:o.kicker,title:o.title,raw:o.raw,exp:o.exp,qc:o.qc,d:o.d==null?null:o.d,show:o.show||'raw',mf:{ph:'',farm:'',vr:'',pk:'',rd:'',ed:'',cd:''},by:null});renderPop()}
+/* export parts → whole sessions (samples-weighted), client QC samples → reports (sample average) */
+function sessions(ps){const m=new Map();for(const p of ps){if(!m.has(p.sid))m.set(p.sid,[]);m.get(p.sid).push(p)}
+  return[...m.values()].map(g=>{const n=g.reduce((a,p)=>a+p.n,0),d=FN.map((f,i)=>n?g.reduce((a,p)=>a+p.d[i]*p.n,0)/n:avg(g,p=>p.d[i]));
+    return{st:'exp',sid:g[0].sid,key:g[0].key,y:g[0].y,ph:g[0].ph,vr:g[0].vr,dec:g[0].dec,n,farm:[...new Set(g.map(p=>p.farm))].join(' + '),plot:g.map(p=>p.plot).join(' + '),d,tot:sum(d),parts:g}})}
+function reports(xs){const m=new Map();for(const x of xs){if(!m.has(x.rid))m.set(x.rid,[]);m.get(x.rid).push(x)}
+  return[...m.values()].map(g=>{const q=QK.map((k,i)=>avg(g,x=>x.q[i]));
+    return{st:'qc',rid:g[0].rid,rnum:g[0].rnum,ctr:g[0].ctr,key:g[0].key,y:g[0].y,ph:g[0].ph,vr:g[0].vr,dec:g[0].dec,n:g.length,farm:[...new Set(g.map(x=>x.farm))].join(' + '),plot:[...new Set(g.map(x=>x.plot))].join(' + '),q,tot:sum(q)}})}
+const qOf=d=>d!=null&&FN[d][4]!=null?QI[FN[d][4]]:-1;
+const decChip=s=>`<span class="chip ${/reject/i.test(s)?'bad':/accept/i.test(s)?'ok':'warn'}">${esc(s)}</span>`;
+function renderPop(){const f=STACK[STACK.length-1];if(!f){closePop();return}
+  if(f.det){renderDet(f);return}
+  const d=f.d,qd=qOf(d);
+  const pass=(o,st,skip)=>Object.keys(MFK).every(k=>k===skip||!f.mf[k]||(MFK[k][1]?MFK[k][1]!==st||o.dec===f.mf[k]:(k==='pk'?o.pk:o[k])===f.mf[k]));
+  const get=(st,skip)=>f[st].filter(o=>pass(o,st,skip));
+  /* in-pop dropdowns: a filter shows only when the drilled set has 2+ choices; options follow the other choices */
+  const valOf=(k,o)=>MFK[k][1]?o.dec:o[k];
+  const sts=k=>MFK[k][1]?[MFK[k][1]]:['raw','exp','qc'];
+  const groups=Object.keys(MFK).map(k=>{const all=[...new Set(sts(k).flatMap(st=>f[st].map(o=>valOf(k,o))))];if(all.length<2){f.mf[k]='';return''}
+    if(f.mf[k]&&!all.includes(f.mf[k]))f.mf[k]='';
+    const o=[...new Set(sts(k).flatMap(st=>get(st,k).map(x=>valOf(k,x))))].sort();if(f.mf[k]&&!o.includes(f.mf[k]))o.push(f.mf[k]);
+    return`<div class="mg"><span class="ml">${MFK[k][0]}</span><select class="msel${f.mf[k]?' on':''}" data-act="mf:${k}" aria-label="${MFK[k][0]}"><option value="">All</option>${o.map(v=>`<option value="${esc(v)}"${f.mf[k]===v?' selected':''}>${esc(k==='pk'?v.replace('|',' '):v)}</option>`).join('')}</select></div>`}).join('');
+  const active=Object.values(f.mf).some(v=>v);
+  const bar=groups?`<div class="mf">${groups}${active?'<button type="button" class="mrs" data-act="clear">Clear pop-up filters</button>':''}</div>`:'';
+  const rr=get('raw'),ee=get('exp'),qq=get('qc'),R=aggRaw(rr),E=aggExp(ee),Q=aggQc(qq);
+  const rv=d!=null?R.d[d]:sum(R.d),ev=d!=null?E.d[d]:sum(E.d),qv=d!=null?(qd<0?null:Q.q[qd]):sum(Q.q);
+  const mLbl=d!=null?esc(FN[d][2]||FN[d][3]):'total defect';
+  const chg=R.n&&E.n&&rv>0?(ev<=rv?Math.round((1-ev/rv)*100)+'% fewer':Math.round((ev/rv-1)*100)+'% more'):'–';
+  const stats=`<div class="ms"><div><b>${R.n}</b><span>Raw trucks</span></div><div><b>${R.n&&(d==null||FN[d][0])?f2(rv)+'%':'–'}</b><span>Raw · ${mLbl}</span></div>`+
+    `<div><b>${E.n}</b><span>Export sessions</span></div><div><b>${E.n?f2(ev)+'%':'–'}</b><span>Export · ${mLbl}</span></div><div><b>${chg}</b><span>Raw → export</span></div>`+
+    `<div><b>${Q.n?(qv==null?'no equiv.':f2(qv)+'%'):'–'}</b><span>Client QC${qd>=0?' · '+esc(QK[qd][1]):''} (${Q.n} reports)</span></div></div>`;
+  /* breakdown: raw vs export for each value of a dimension; click a row to drill one level deeper */
+  const both=[...rr,...ee,...qq],dims=Object.keys(BDK).filter(k=>new Set(both.map(BDK[k][1])).size>1);
+  if(!dims.includes(f.by))f.by=dims.includes('farm')?'farm':dims[0]||null;
+  let bdHtml='';
+  if(f.by){const[lbl,kf,disp]=BDK[f.by],m=new Map(),add=(o,j)=>{const k=kf(o);if(!m.has(k))m.set(k,[[],[],[]]);m.get(k)[j].push(o)};
+    rr.forEach(o=>add(o,0));ee.forEach(o=>add(o,1));qq.forEach(o=>add(o,2));
+    const vv=(A,isE)=>d!=null?A.d[d]:sum(A.d);
+    f.bk=[...m.entries()].map(([k,[a,b,c]])=>{const A=aggRaw(a),B=aggExp(b),C=aggQc(c);return{k,a,b,c,rn:A.n,r:vv(A),en:B.n,e:vv(B),qn:C.n,q:d!=null?(qd<0?null:C.q[qd]):sum(C.q)}})
+      .sort((x,y)=>f.by==='day'?+x.k-+y.k:(y.rn-x.rn)||(y.en-x.en));
+    const na='<td class="m na">—</td>';
+    bdHtml=`<div class="mcard"><div class="ph"><div><h2>Breakdown</h2><div class="sub">Raw vs export ${mLbl} % by ${lbl.toLowerCase()} · click a row to drill one level deeper</div></div>
+      <select class="msel" data-act="by" aria-label="Breakdown by">${Object.keys(BDK).map(k=>`<option value="${k}"${k===f.by?' selected':''}${dims.includes(k)?'':' disabled'}>By ${BDK[k][0].toLowerCase()}</option>`).join('')}</select></div>
+      <div class="scroll" style="max-height:340px"><table><thead><tr><th>${lbl}</th><th class="m">Raw trucks</th><th class="m">Raw %</th><th class="m">Export sessions</th><th class="m">Export %</th><th class="m">Raw → export</th><th class="m">QC reports</th><th class="m">Client QC %</th></tr></thead><tbody>${f.bk.map((o,j)=>`<tr class="clk" data-act="bk:${j}"><td><b>${esc(disp(o.k))}</b></td>`+
+        (o.rn&&(d==null||FN[d][0])?`<td class="m">${o.rn}</td><td class="m">${f2(o.r)}%</td>`:o.rn?`<td class="m">${o.rn}</td>${na}`:na+na)+(o.en?`<td class="m">${o.en}</td><td class="m">${f2(o.e)}%</td>`:na+na)+
+        (o.rn&&o.en&&o.r>0&&(d==null||FN[d][0])?`<td class="m ${o.e<=o.r?'dn':'up'}">${o.e<=o.r?Math.round((1-o.e/o.r)*100)+'% fewer':Math.round((o.e/o.r-1)*100)+'% more'}</td>`:na)+
+        (o.qn?`<td class="m">${o.qn}</td><td class="m">${o.q==null?'–':f2(o.q)+'%'}</td>`:na+na)+'</tr>').join('')}</tbody></table></div></div>`}
+  /* defects (only when not already on one defect): click one to drill into it */
+  let defHtml='';
+  if(d==null){f.defs=FN.map((x,i)=>i).filter(i=>R.d[i]>=.005||E.d[i]>=.005).sort((a,b)=>R.d[b]-R.d[a]||E.d[b]-E.d[a]);
+    const mx=Math.max(.1,...f.defs.map(i=>Math.max(R.d[i],E.d[i])));
+    defHtml=`<div class="mcard"><h2>Defect by defect</h2><div class="sub" style="margin-bottom:8px">Raw vs export % for these ${STN.raw[2]} and ${STN.exp[2]} · click a defect to drill into it</div><div class="scroll" style="max-height:340px"><table><thead><tr><th>Defect</th><th class="m">Raw %</th><th class="m">Export %</th><th class="m">Change</th></tr></thead><tbody>`+
+      f.defs.map((i,j)=>{const x=FN[i],c=E.d[i]-R.d[i];return`<tr class="clk" data-act="def:${j}"><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:${GC[x[5]]}"></i>${esc(x[2]||x[3])}</td>`+
+        `<td class="m${x[0]?'':' na'}">${x[0]?f2(R.d[i])+`<span class="tb" style="width:${Math.max(2,R.d[i]/mx*70)}px;background:${C3[0]}"></span>`:'—'}</td><td class="m">${f2(E.d[i])}<span class="tb" style="width:${Math.max(2,E.d[i]/mx*70)}px;background:${C3[1]}"></span></td><td class="m ${!x[0]?'':c<0?'dn':c>0?'up':''}">${x[0]?(c>0?'+':'')+f2(c):''}</td></tr>`}).join('')+'</tbody></table></div></div>'}
+  /* the trucks / sessions / reports themselves; click one for its full defect list */
+  if(!{raw:rr,exp:ee,qc:qq}[f.show].length)f.show=rr.length?'raw':ee.length?'exp':'qc';
+  const tabs=`<select class="msel" data-act="show" aria-label="Show">${['raw','exp','qc'].map(s=>`<option value="${s}"${f.show===s?' selected':''}>${STN[s][0]} (${s==='raw'?R.n:s==='exp'?E.n:Q.n})</option>`).join('')}</select>`;
+  const val=o=>o.st==='qc'?(d!=null?(qd<0?null:o.q[qd]):o.tot):d!=null?o.d[d]:o.tot;
+  let list=f.show==='raw'?rr.slice():f.show==='exp'?sessions(ee):reports(qq);
+  list.sort((a,b)=>d!=null?(val(b)||0)-(val(a)||0):b.key-a.key||b.tot-a.tot);f.L=list;
+  const vh=d!=null?(f.show==='qc'?(qd<0?'QC':esc(QK[qd][1])):mLbl)+' %':'Total defect';
+  const th=f.show==='raw'?`<th>Date</th><th>Packhouse</th><th>Farm</th><th>Plot</th><th>Variety</th><th>Truck no.</th><th class="m">${vh}</th><th>Decision</th>`
+    :f.show==='exp'?`<th>Date</th><th>Session</th><th>Packhouse</th><th>Farm</th><th>Plot</th><th>Variety</th><th class="m">Samples</th><th class="m">${vh}</th><th>Decision</th>`
+    :`<th>Date</th><th>Report</th><th>Container</th><th>Packhouse</th><th>Farm</th><th>Variety</th><th class="m">Samples</th><th class="m">${vh}</th><th>Client decision</th>`;
+  const vc=o=>{const v=val(o);return`<td class="m">${v==null?'–':f2(v)+'%'}</td>`};
+  const tr=list.map((o,j)=>f.show==='raw'?`<tr class="clk" data-act="it:${j}"><td>${dl(o.key)}</td><td>${esc(o.ph)}</td><td><b>${esc(o.farm)}</b></td><td>${esc(o.plot)}</td><td>${esc(o.vr)}</td><td>${esc(o.tno)}</td>${vc(o)}<td>${decChip(o.dec)}</td></tr>`
+    :f.show==='exp'?`<tr class="clk" data-act="it:${j}"><td>${dl(o.key)}</td><td><b>${esc(o.sid)}</b></td><td>${esc(o.ph)}</td><td>${esc(o.farm)}</td><td>${esc(o.plot)}</td><td>${esc(o.vr)}</td><td class="m">${o.n}</td>${vc(o)}<td>${decChip(o.dec)}</td></tr>`
+    :`<tr class="clk" data-act="it:${j}"><td>${dl(o.key)}</td><td><b>${esc(o.rnum)}</b></td><td>${esc(o.ctr)}</td><td>${esc(o.ph)}</td><td>${esc(o.farm)}</td><td>${esc(o.vr)}</td><td class="m">${o.n}</td>${vc(o)}<td>${decChip(o.dec)}</td></tr>`).join('');
+  const listHtml=`<div class="mcard"><div class="ph"><div><h2>${STN[f.show][0]}</h2><div class="sub">${d!=null?'Sorted by '+mLbl:'Newest first'} · click a ${STN[f.show][1]} for its full defect list</div></div>${tabs}</div>
+    <div class="scroll" style="max-height:420px"><table><thead><tr>${th}</tr></thead><tbody>${tr||`<tr><td colspan="9">No ${STN[f.show][2]} here</td></tr>`}</tbody></table></div></div>`;
+  md.innerHTML=head(esc(f.kicker),esc(f.title),'Within the page filters'+(d!=null?' · '+esc(FN[d][2]||'no raw equivalent')+' → '+esc(FN[d][3])+' → '+(qd<0?'no QC equivalent':esc(QK[qd][1])):''))+bar+
+    (rr.length||ee.length||qq.length?stats+bdHtml+defHtml+listHtml:'<p class="note" style="text-align:center;padding:30px 0">Nothing matches these pop-up filters. Adjust the filters above.</p>');
+  show();
+}
+/* One truck, session or report: every defect it has */
+function renderDet(f){const o=f.det,isQ=o.st==='qc';
+  const ds=isQ?QK.map((q,i)=>({n:q[1],g:null,v:o.q[i]})):FN.map((x,i)=>({n:o.st==='raw'?x[2]:x[3],g:x[5],v:o.d[i]})).filter(x=>x.n);
+  const L=ds.filter(x=>x.v>0).sort((a,b)=>b.v-a.v),mx=Math.max(.1,...L.map(x=>x.v));
+  const kick=o.st==='raw'?`Raw truck · ${esc(o.ph)} · ${dl(o.key)} ${o.y}`:o.st==='exp'?`Export inspection ${esc(o.sid)} · ${esc(o.ph)} · ${dl(o.key)} ${o.y}`:`Client QC report ${esc(o.rnum)} · ${esc(o.ph)} · ${dl(o.key)} ${o.y}`;
+  const sub=o.st==='raw'?`${esc(o.vr)} · truck ${esc(o.tno)} · ${esc(o.src)}`:o.st==='exp'?`${esc(o.vr)} · ${o.n} samples`+(o.parts.length>1?` · mixed: ${o.parts.map(p=>esc(p.farm+' '+p.plot)+' ('+p.n+')').join(', ')}`:''):`${esc(o.vr)} · container ${esc(o.ctr)} · ${o.n} samples`;
+  md.innerHTML=head(kick,`${esc(o.farm)} ${esc(o.plot)}`,sub)+
+    `<div class="ms"><div><b>${f1(o.tot)}%</b><span>Total defect</span></div><div><b>${decChip(o.dec)}</b><span>${isQ?'Client decision':'Decision'}</span></div><div><b>${L.length}</b><span>Defects found</span></div></div>`+
+    `<div class="mcard"><h2>Defects</h2><div class="sub" style="margin-bottom:8px">${o.st==='exp'?'Average over the session’s samples':isQ?'Average over the report’s samples':'As recorded on the raw intake sheet'}</div>`+
+    (L.map(x=>`<div class="pr"><span class="n">${esc(x.n)}</span><span class="t"><i style="width:${x.v/mx*100}%;background:${x.g?GC[x.g]:'#0891b2'}"></i></span><span class="v">${f2(x.v)}%</span></div>`).join('')||'<p class="note">No defects recorded</p>')+'</div>';
+  show();
+}
+function closePop(){ov.classList.remove('open');STACK=[];if(lastFocus)lastFocus.focus()}
+md.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.tagName==='SELECT')return;
+  const a=t.dataset.act,f=STACK[STACK.length-1];
+  if(a==='close'){closePop();return}
+  if(a==='back'){STACK.pop();renderPop();return}
+  if(a==='clear'){Object.keys(f.mf).forEach(k=>f.mf[k]='');renderPop();return}
+  if(a.startsWith('bk:')){const o=f.bk[+a.slice(3)];openDrill({kicker:f.title+' › '+BDK[f.by][0],title:BDK[f.by][2](o.k),raw:o.a,exp:o.b,qc:o.c,d:f.d,show:f.show},true);return}
+  if(a.startsWith('def:')){const i=f.defs[+a.slice(4)],pass=k=>true;
+    const sel=st=>f[st].filter(o=>Object.keys(MFK).every(k=>!f.mf[k]||(MFK[k][1]?MFK[k][1]!==st||o.dec===f.mf[k]:o[k]===f.mf[k])));
+    openDrill({kicker:f.title+' › Defect',title:FN[i][2]||FN[i][3],raw:sel('raw'),exp:sel('exp'),qc:sel('qc'),d:i,show:FN[i][0]?f.show:'exp'},true);return}
+  if(a.startsWith('it:')){STACK.push({det:f.L[+a.slice(3)]});renderPop()}
+});
+md.addEventListener('change',e=>{const t=e.target,f=STACK[STACK.length-1];if(!f||!t.dataset||!t.dataset.act)return;const a=t.dataset.act;
+  if(a.startsWith('mf:')){f.mf[a.slice(3)]=t.value;renderPop()}
+  if(a==='by'){f.by=t.value;renderPop()}
+  if(a==='show'){f.show=t.value;renderPop()}
+});
+ov.onclick=e=>{if(e.target===ov)closePop()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('open'))closePop()});
+/* every clickable card and row on the page opens the pop-up; none changes the filters */
+const opener=e=>{const t=e.target.closest('[data-dr]');if(!t||t.closest('.bar'))return;const o=DR[t.dataset.dr];if(o)openDrill(o)};
+document.querySelector('main').addEventListener('click',opener);
+document.querySelector('main').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.stg[data-dr]')){e.preventDefault();opener(e)}});
+(async()=>{
+  const hst=document.getElementById('hst');hst.innerHTML='<div><b>…</b><span>Loading raw intake, export inspections and client QC</span></div>';
+  /* raw first, so its farm and variety spellings are the ones shown */
+  try{await loadRaw()}catch(e){ERR.raw=e.message}
+  const rs=await Promise.allSettled([loadExp(),loadQc()]);
+  if(rs[0].status==='rejected')ERR.exp=rs[0].reason.message;if(rs[1].status==='rejected')ERR.qc=rs[1].reason.message;
+  render();
+})();
+}
+</script>
+<script src="switcher.js" defer></script>
+<script src="dal_ui.js?v=20261216i" defer></script>
+<script src="rail.js" defer></script>
+<script>
+/* frozen header: once the hero scrolls away its KPIs move into the top bar and the filter bar folds into one line of active filters */
+(function(){
+  const top=document.querySelector('.top'),hst=document.getElementById('hst'),kh=document.getElementById('kHst'),bar=document.querySelector('.bar'),fs=document.getElementById('fSum'),R=document.documentElement;
+  if(!top||!hst||!kh||!bar||!fs)return;
+  const sync=()=>{kh.innerHTML=hst.innerHTML};
+  new MutationObserver(sync).observe(hst,{childList:true,subtree:true,characterData:true});sync();
+  const h=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const sum=()=>{cnt();const act=[...bar.querySelectorAll('select')].filter(s=>s.selectedIndex>0),op=R.classList.contains('fopen');
+    fs.innerHTML='<span class="fl">Filters</span>'+(act.length?act.map(s=>{const l=bar.querySelector('label[for="'+s.id+'"]');return '<button type="button" class="fc" data-id="'+s.id+'" title="Remove this filter">'+h(l?l.textContent:s.id)+': '+h(s.options[s.selectedIndex].text)+' \u2715</button>'}).join(''):'<span class="fn">none, showing everything</span>')
+      +'<button type="button" class="fo" aria-expanded="'+op+'">'+(op?'Hide filters \u25B4':'Change filters \u25BE')+'</button>'};
+  const place=()=>{const st=Math.floor(top.getBoundingClientRect().height),fz=st+(getComputedStyle(bar).position==='sticky'&&!R.classList.contains('fl-off')&&!(R.classList.contains('fl-right')&&innerWidth>=1000)?bar.offsetHeight:0);R.style.setProperty('--stickTop',st+'px');R.style.setProperty('--frozenH',fz+'px')};
+  const flt=document.getElementById('fltPos');
+  const cnt=()=>{if(!flt)return;const n=[...bar.querySelectorAll('select')].filter(s=>s.selectedIndex>0).length;flt.querySelector('span').textContent='Filters'+(n?' \u00b7 '+n+' on':'')};
+  const setM=m=>{if(!flt)return;R.classList.toggle('fl-right',m==='right');R.classList.toggle('fl-off',m==='off');flt.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));try{localStorage.setItem('dalFiltPos',m)}catch(e){}cnt();place()};
+  if(flt)flt.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setM(b.dataset.m)});
+  let m0='top';try{m0=localStorage.getItem('dalFiltPos')||'top'}catch(e){}
+  fs.addEventListener('click',e=>{const c=e.target.closest('.fc'),o=e.target.closest('.fo');
+    if(c){const s=document.getElementById(c.dataset.id);if(s){s.selectedIndex=0;if(s.onchange)s.onchange()}}
+    if(o)R.classList.toggle('fopen');
+    sum();place()});
+  const later=()=>setTimeout(()=>{sum();place()});
+  bar.addEventListener('change',later);bar.addEventListener('click',e=>{if(!fs.contains(e.target))later()});
+  new IntersectionObserver(es=>{const on=!es[0].isIntersecting&&es[0].boundingClientRect.top<0;R.classList.toggle('frz',on);if(!on)R.classList.remove('fopen');sum();place()},{rootMargin:'-'+top.offsetHeight+'px 0px 0px 0px'}).observe(hst);
+  addEventListener('resize',place);setM(m0);sum();place();
+})();</script>
+</body>
+</html>
