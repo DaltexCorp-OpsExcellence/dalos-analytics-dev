@@ -241,7 +241,7 @@ html.fl-right .bar::before{content:"Filters";font:800 15px var(--font);color:var
 
 <style>
 /* Quality Funnel: three stage cards joined by arrows, then the defect-by-defect comparison */
-.stages{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr);gap:10px;align-items:stretch;margin-bottom:20px}
+.stages{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr);gap:10px;align-items:stretch;grid-column:1/-1}
 .stg{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:16px 18px;border-top:4px solid #142850}
 .stg.e{border-top-color:#DC6428}.stg.q{border-top-color:#0891b2}
 .stg .k{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
@@ -287,9 +287,10 @@ td.dn{color:#15803d}td.up{color:#dc2626}
     <button type="button" class="rst" id="fReset">Reset</button>
   </div>
 
-  <div class="stages" id="stages"></div>
-
   <div class="grid">
+    <!-- inside the grid so the cards stay on top when the filters are on the right -->
+    <div class="stages c12" id="stages"></div>
+
     <div class="panel c12">
       <div class="ph"><div><h2>Defect by defect</h2>
       <div class="sub">Raw intake % (before sorting) against export inspection % (packed fruit), and the client QC report category each defect is counted under</div></div>
@@ -506,8 +507,8 @@ function fv(rr,ee,qq){const [lbl,kf]=FVK[V.fv];document.getElementById('fvT').te
      `${o.Q.n?`<td class="m">${o.Q.n}</td><td class="m">${f1(o.qt)}%</td>`:na+na}</tr>`).join('')+
    (L.length?'':'<tr><td colspan="8">Nothing matches these filters</td></tr>')+'</tbody>';
 }
-function hero(R,E,Q){const rt=sum(R.d),et=sum(E.d);
-  const st=[[R.n,'Raw trucks'],[E.n,'Export inspections'],[Q.n,'Client QC reports'],[R.n&&E.n&&rt>0?Math.round((1-et/rt)*100)+'%':'—','Fewer defects at export']];
+function hero(R,E,Q){
+  const st=[[R.n,'Raw trucks'],[E.n,'Export inspections'],[Q.n,'Client QC reports']];
   document.getElementById('hst').innerHTML=st.map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('')}
 function render(){filters();const rr=pick('raw'),ee=pick('exp'),qq=pick('qc'),R=aggRaw(rr),E=aggExp(ee),Q=aggQc(qq);
   DR={};drN=0;CUR={raw:rr,exp:ee,qc:qq};
