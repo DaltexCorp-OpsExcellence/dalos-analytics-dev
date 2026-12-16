@@ -168,8 +168,9 @@ html.dal-kon .dal-kband{display:flex}
   const findScroller=el=>{let p=el.parentElement;while(p&&p!==D.body&&p!==R){const s=getComputedStyle(p);if(/(auto|scroll)/.test(s.overflowY)&&p.scrollHeight>p.clientHeight+2)return p;p=p.parentElement}return null};
   const pinnedBase=()=>{let b=0;D.querySelectorAll('.topbar,.tabs,.tabwrap,header.top,.top').forEach(e=>{if(fb&&(e.contains(fb)||fb.contains(e)))return;const s=getComputedStyle(e);if(s.display==='none')return;if(s.position==='sticky')b=Math.max(b,(parseFloat(s.top)||0)+e.offsetHeight);else if(s.position==='fixed'){const r=e.getBoundingClientRect();if(r.top<=1)b=Math.max(b,r.bottom)}});return Math.floor(b)};
   /* the frozen headline numbers strip (below) sits under the top bar too, so sticky filters go below it */
-  let kband=null,kOn=false,onPinned=null;
-  const pinned=()=>pinnedBase()+(kOn&&kband?kband.offsetHeight:0);
+  let kband=null,kOn=false,onPinned=null,kShift=0;
+  /* when sticky tab rows were moved below the strip, pinnedBase() already counts it */
+  const pinned=()=>{const b=pinnedBase();return kOn&&kband&&!kShift?b+kband.offsetHeight:b};
   const place=()=>{const tb=topbar();const th=pinned();
     /* sticky top is measured inside the scrolling box: only count the top bar if it scrolls in the same box */
     const inBox=!scroller||(tb&&scroller.contains(tb));R.style.setProperty('--dalTop',(inBox?th:0)+'px');
@@ -285,16 +286,22 @@ html.dal-kon .dal-kband{display:flex}
       if(els.length>=2)return els.map(e=>({e,v:e.querySelector(v),l:e.querySelector(l)}))}return[]};
   const txt=e=>(e.innerText||e.textContent||'').replace(/\s+/g,' ').trim();
   let kHtml='',kTick=0;
+  /* the strip sits right under the top bar; sticky tab rows slide down below it while it shows */
+  const topOnly=()=>{let b=0;D.querySelectorAll('.topbar,header.top,.top').forEach(e=>{if(fb&&(e.contains(fb)||fb.contains(e)))return;const s=getComputedStyle(e);if(s.display==='none')return;if(s.position==='sticky')b=Math.max(b,(parseFloat(s.top)||0)+e.offsetHeight);else if(s.position==='fixed'){const r=e.getBoundingClientRect();if(r.top<=1)b=Math.max(b,r.bottom)}});return Math.floor(b)};
+  const shiftTabs=by=>{if(by===kShift)return;let n=0;D.querySelectorAll('.tabs,.tabwrap').forEach(e=>{if(fb&&(e.contains(fb)||fb.contains(e)))return;
+      if(e.dataset.dalTop==null){if(getComputedStyle(e).position!=='sticky')return;e.dataset.dalTop=e.style.top||'';e.dataset.dalTop0=parseFloat(getComputedStyle(e).top)||0}
+      e.style.top=by?(+e.dataset.dalTop0+by)+'px':e.dataset.dalTop;n++});kShift=n?by:0};
   const kUpdate=()=>{if(own())return;const tb=topbar();const list=kCards();
-    const first=list[0]&&list[0].e.parentElement,top0=pinnedBase();
+    const first=list[0]&&list[0].e.parentElement,top0=pinnedBase()-kShift;
     const show=!!first&&first.getBoundingClientRect().bottom<top0;
     if(show){if(!kband){kband=D.createElement('div');kband.className='dal-kband';kband.setAttribute('aria-hidden','true');D.body.appendChild(kband)}
       const n=innerWidth<600?4:6;const html=list.slice(0,n).map(k=>'<div><b>'+h(txt(k.v))+'</b><span>'+h(txt(k.l))+'</span></div>').join('');
       if(html!==kHtml){kband.innerHTML=html;kHtml=html}
-      const r=tb?tb.getBoundingClientRect():{left:0,width:R.clientWidth};kband.style.top=top0+'px';kband.style.left=Math.max(0,r.left)+'px';kband.style.width=Math.min(r.width,R.clientWidth)+'px';
+      const r=tb?tb.getBoundingClientRect():{left:0,width:R.clientWidth};kband.style.top=topOnly()+'px';kband.style.left=Math.max(0,r.left)+'px';kband.style.width=Math.min(r.width,R.clientWidth)+'px';
       /* match a dark top bar's colour; light or see-through bars keep the navy */
       if(tb){const m=(getComputedStyle(tb).backgroundColor.match(/[\d.]+/g)||[]).map(Number);if(m.length>=3&&(m[3]==null||m[3]>.9)&&(.299*m[0]+.587*m[1]+.114*m[2])<90)kband.style.background='rgb('+m[0]+','+m[1]+','+m[2]+')'}}
-    if(show!==kOn){kOn=show;R.classList.toggle('dal-kon',show);if(onPinned)onPinned();else place()}};
+    if(show!==kOn){kOn=show;R.classList.toggle('dal-kon',show);shiftTabs(show&&kband?kband.offsetHeight:0);if(onPinned)onPinned();else place()}
+    else if(show&&kband&&kShift&&kShift!==kband.offsetHeight)shiftTabs(kband.offsetHeight)};
   const kLater=()=>{if(kTick)return;kTick=requestAnimationFrame(()=>{kTick=0;kUpdate()})};
   addEventListener('scroll',kLater,true);addEventListener('resize',kLater);D.addEventListener('click',()=>setTimeout(kLater,300));
 
