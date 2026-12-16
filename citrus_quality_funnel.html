@@ -263,6 +263,7 @@ td.dn{color:#15803d}td.up{color:#dc2626}
 .md td.dn{color:#15803d}.md td.up{color:#dc2626}
 .stg[data-dr]{cursor:pointer;transition:box-shadow .2s,transform .2s}.stg[data-dr]:hover{box-shadow:var(--shadow2);transform:translateY(-2px)}
 .stg[data-dr]:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+#secs .clk{cursor:pointer;border-radius:6px}#secs .r.clk:hover{background:#fff7ed}#secs .h.clk:hover{color:var(--orange)}
 #trace tr.clk,#fv tr.clk{cursor:pointer}#trace tr.clk:hover td,#fv tr.clk:hover td{background:#fff7ed}
 @media(max-width:760px){.stages{grid-template-columns:minmax(0,1fr)}.arr{transform:rotate(90deg);height:20px}}
 </style>
@@ -301,7 +302,8 @@ td.dn{color:#15803d}td.up{color:#dc2626}
 
     <div class="panel c6">
       <div class="ph"><div><h2>Defect groups through the funnel</h2>
-      <div class="sub">Grouped the way the client QC report groups them, so all three checks line up</div></div></div>
+      <div class="sub">Grouped the way the client QC report groups them, so all three checks line up · click a group or bar to drill in</div></div></div>
+      <div class="pf" id="pfSecs" role="group" aria-label="Defect group filters"></div>
       <div class="sleg"><span><i style="background:#142850"></i>Raw intake</span><span><i style="background:#DC6428"></i>Export inspection</span><span><i style="background:#0891b2"></i>Client QC</span></div>
       <div id="secs"></div>
     </div>
@@ -488,11 +490,27 @@ function roll(R,E,Q){const M=mapped(R,E);
    (M.rn>=.005||M.en>=.005?`<tr><td style="color:var(--text3)">Not in the QC report</td>${cell(M.rn,R.n)}${cell(M.en,E.n)}<td class="m na">—</td></tr>`:'')+
    (ix.length?'':'<tr><td colspan="4">No defects for these filters</td></tr>')+'</tbody>';
 }
-function secs(R,E,Q){const M=mapped(R,E);
+/* Panel filters for "Defect groups through the funnel": only this panel, on top of the page filters */
+const PF={secs:{ph:'All',farm:'All',vr:'All',rd:'All',ed:'All',cd:'All'}};
+const PFD={ph:['All packhouses',null],farm:['All farms',null],vr:['All varieties',null],rd:['All raw decisions','raw'],ed:['All export decisions','exp'],cd:['All client decisions','qc']};
+const pfPass=(p,o,st,skip)=>Object.keys(PFD).every(k=>k===skip||PF[p][k]==='All'||(PFD[k][1]?PFD[k][1]!==st||o.dec===PF[p][k]:o[k]===PF[p][k]));
+const pfGet=(p,st,skip)=>CUR[st].filter(o=>pfPass(p,o,st,skip));
+function pfBar(p,id){const f=PF[p],sts=k=>PFD[k][1]?[PFD[k][1]]:['raw','exp','qc'],vo=(k,o)=>PFD[k][1]?o.dec:o[k];
+  for(let pass=0,ch=true;ch&&pass<5;pass++){ch=false;for(const k of Object.keys(PFD))if(f[k]!=='All'&&!sts(k).some(st=>pfGet(p,st,k).some(o=>vo(k,o)===f[k]))){f[k]='All';ch=true}}
+  let h=Object.keys(PFD).map(k=>{const o=[...new Set(sts(k).flatMap(st=>pfGet(p,st,k).map(x=>vo(k,x))))].sort();if(o.length<2&&f[k]==='All')return'';
+    return`<select data-pf="${p}" data-k="${k}" aria-label="${PFD[k][0].replace('All ','')}"${f[k]!=='All'?' class="on"':''}><option value="All">${PFD[k][0]}</option>${o.map(v=>`<option value="${esc(v)}"${v===f[k]?' selected':''}>${esc(v)}</option>`).join('')}</select>`}).join('');
+  if(Object.keys(PFD).some(k=>f[k]!=='All'))h+=`<button type="button" class="pfx" data-pf="${p}" data-k="clear">Clear</button>`;
+  document.getElementById(id).innerHTML=h}
+document.querySelector('main').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.pf)return;PF[t.dataset.pf][t.dataset.k]=t.value;render()});
+document.querySelector('main').addEventListener('click',e=>{const t=e.target.closest('.pfx');if(!t)return;Object.keys(PFD).forEach(k=>PF[t.dataset.pf][k]='All');render()});
+function secs(){pfBar('secs','pfSecs');
+  const rr=pfGet('secs','raw'),ee=pfGet('secs','exp'),qq=pfGet('secs','qc'),R=aggRaw(rr),E=aggExp(ee),Q=aggQc(qq),M=mapped(R,E);
   const L=SECS.map(s=>{const ii=QK.map((q,i)=>i).filter(i=>QK[i][2]===s);return{s,v:[R.n?sum(ii.map(i=>M.r[i])):null,E.n?sum(ii.map(i=>M.e[i])):null,Q.n?sum(ii.map(i=>Q.q[i])):null]}});
   const mx=Math.max(.1,...L.flatMap(o=>o.v.filter(v=>v!=null)));
-  document.getElementById('secs').innerHTML=L.map(o=>`<div class="sx"><div class="h">${esc(o.s)}</div>`+
-    ['Raw','Export','Client QC'].map((n,j)=>`<div class="r"><span class="n">${n}</span><span class="t"><i style="width:${o.v[j]==null?0:o.v[j]/mx*100}%;background:${C3[j]}"></i></span><span class="v">${o.v[j]==null?'—':f2(o.v[j])+'%'}</span></div>`).join('')+'</div>').join('')+
+  const pfx=Object.keys(PFD).filter(k=>PF.secs[k]!=='All').map(k=>PF.secs[k]).join(' · ');
+  const dr=(s,show)=>drK({kicker:'Defect group'+(pfx?' · '+pfx:''),title:s,raw:rr,exp:ee,qc:qq,d:null,set:secSet(s),show});
+  document.getElementById('secs').innerHTML=L.map(o=>`<div class="sx"><div class="h clk" title="Click to drill into ${esc(o.s)}" data-dr="${dr(o.s,'raw')}">${esc(o.s)}</div>`+
+    ['Raw','Export','Client QC'].map((n,j)=>`<div class="r clk" title="Click to see the ${['trucks','sessions','reports'][j]} behind this" data-dr="${dr(o.s,['raw','exp','qc'][j])}"><span class="n">${n}</span><span class="t"><i style="width:${o.v[j]==null?0:o.v[j]/mx*100}%;background:${C3[j]}"></i></span><span class="v">${o.v[j]==null?'—':f2(o.v[j])+'%'}</span></div>`).join('')+'</div>').join('')+
     `<p class="note">Defects with no QC equivalent (navel, pesticide burn, fading, atrophy, size variation) are left out here.${Q.n?'':' Client QC fills in once this season’s citrus reports are entered.'}</p>`;
 }
 const FVK={fv:['Farm · variety',o=>o.farm+' · '+o.vr],farm:['Farm',o=>o.farm],vr:['Variety',o=>o.vr],pk:['Plot',o=>o.pk.replace('|',' ')+' · '+o.vr],ph:['Packhouse',o=>o.ph]};
@@ -512,7 +530,7 @@ function hero(R,E,Q){
   document.getElementById('hst').innerHTML=st.map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('')}
 function render(){filters();const rr=pick('raw'),ee=pick('exp'),qq=pick('qc'),R=aggRaw(rr),E=aggExp(ee),Q=aggQc(qq);
   DR={};drN=0;CUR={raw:rr,exp:ee,qc:qq};
-  hero(R,E,Q);stages(R,E,Q);trace(R,E,Q);secs(R,E,Q);roll(R,E,Q);fv(rr,ee,qq)}
+  hero(R,E,Q);stages(R,E,Q);trace(R,E,Q);secs();roll(R,E,Q);fv(rr,ee,qq)}
 
 /* ---------- Drill-through pop-up (same pattern as Raw and Export Inspection). It never changes the page filters. ----------
    A frame = the raw trucks, export session parts and client QC samples behind what was clicked, with its own filters,
@@ -531,7 +549,9 @@ function head(kicker,title,sub){
 function show(){if(!ov.classList.contains('open')){lastFocus=document.activeElement;ov.classList.add('open')}
   md.classList.add('wide');md.scrollTop=0;const x=md.querySelector('[data-act=close]');if(x)x.focus()}
 function openDrill(o,deeper){if(!deeper||!ov.classList.contains('open'))STACK=[];
-  STACK.push({kicker:o.kicker,title:o.title,raw:o.raw,exp:o.exp,qc:o.qc,d:o.d==null?null:o.d,show:o.show||'raw',mf:{ph:'',farm:'',vr:'',pk:'',rd:'',ed:'',cd:''},by:null});renderPop()}
+  STACK.push({kicker:o.kicker,title:o.title,raw:o.raw,exp:o.exp,qc:o.qc,d:o.d==null?null:o.d,set:o.set||null,show:o.show||'raw',mf:{ph:'',farm:'',vr:'',pk:'',rd:'',ed:'',cd:''},by:null});renderPop()}
+/* A defect group as the QC report groups them: the raw/export defects mapped to that QC section, and its QC categories */
+const secSet=s=>({name:s,fi:FN.map((x,i)=>i).filter(i=>FN[i][4]!=null&&QK[QI[FN[i][4]]][2]===s),qi:QK.map((q,i)=>i).filter(i=>QK[i][2]===s)});
 /* export parts → whole sessions (samples-weighted), client QC samples → reports (sample average) */
 function sessions(ps){const m=new Map();for(const p of ps){if(!m.has(p.sid))m.set(p.sid,[]);m.get(p.sid).push(p)}
   return[...m.values()].map(g=>{const n=g.reduce((a,p)=>a+p.n,0),d=FN.map((f,i)=>n?g.reduce((a,p)=>a+p.d[i]*p.n,0)/n:avg(g,p=>p.d[i]));
@@ -543,7 +563,10 @@ const qOf=d=>d!=null&&FN[d][4]!=null?QI[FN[d][4]]:-1;
 const decChip=s=>`<span class="chip ${/reject/i.test(s)?'bad':/accept/i.test(s)?'ok':'warn'}">${esc(s)}</span>`;
 function renderPop(){const f=STACK[STACK.length-1];if(!f){closePop();return}
   if(f.det){renderDet(f);return}
-  const d=f.d,qd=qOf(d);
+  const d=f.d,qd=qOf(d),G=f.set;
+  /* what the numbers measure: one defect, one defect group, or the total */
+  const rawV=A=>d!=null?A.d[d]:G?sum(G.fi.map(i=>A.d[i])):sum(A.d);
+  const qcV=A=>d!=null?(qd<0?null:A.q[qd]):G?sum(G.qi.map(i=>A.q[i])):sum(A.q);
   const pass=(o,st,skip)=>Object.keys(MFK).every(k=>k===skip||!f.mf[k]||(MFK[k][1]?MFK[k][1]!==st||o.dec===f.mf[k]:(k==='pk'?o.pk:o[k])===f.mf[k]));
   const get=(st,skip)=>f[st].filter(o=>pass(o,st,skip));
   /* in-pop dropdowns: a filter shows only when the drilled set has 2+ choices; options follow the other choices */
@@ -556,20 +579,19 @@ function renderPop(){const f=STACK[STACK.length-1];if(!f){closePop();return}
   const active=Object.values(f.mf).some(v=>v);
   const bar=groups?`<div class="mf">${groups}${active?'<button type="button" class="mrs" data-act="clear">Clear pop-up filters</button>':''}</div>`:'';
   const rr=get('raw'),ee=get('exp'),qq=get('qc'),R=aggRaw(rr),E=aggExp(ee),Q=aggQc(qq);
-  const rv=d!=null?R.d[d]:sum(R.d),ev=d!=null?E.d[d]:sum(E.d),qv=d!=null?(qd<0?null:Q.q[qd]):sum(Q.q);
-  const mLbl=d!=null?esc(FN[d][2]||FN[d][3]):'total defect';
+  const rv=rawV(R),ev=rawV(E),qv=qcV(Q);
+  const mLbl=d!=null?esc(FN[d][2]||FN[d][3]):G?esc(G.name):'total defect';
   const chg=R.n&&E.n&&rv>0?(ev<=rv?Math.round((1-ev/rv)*100)+'% fewer':Math.round((ev/rv-1)*100)+'% more'):'–';
   const stats=`<div class="ms"><div><b>${R.n}</b><span>Raw trucks</span></div><div><b>${R.n&&(d==null||FN[d][0])?f2(rv)+'%':'–'}</b><span>Raw · ${mLbl}</span></div>`+
     `<div><b>${E.n}</b><span>Export sessions</span></div><div><b>${E.n?f2(ev)+'%':'–'}</b><span>Export · ${mLbl}</span></div><div><b>${chg}</b><span>Raw → export</span></div>`+
-    `<div><b>${Q.n?(qv==null?'no equiv.':f2(qv)+'%'):'–'}</b><span>Client QC${qd>=0?' · '+esc(QK[qd][1]):''} (${Q.n} reports)</span></div></div>`;
+    `<div><b>${Q.n?(qv==null?'no equiv.':f2(qv)+'%'):'–'}</b><span>Client QC${qd>=0?' · '+esc(QK[qd][1]):G?' · '+esc(G.name):''} (${Q.n} reports)</span></div></div>`;
   /* breakdown: raw vs export for each value of a dimension; click a row to drill one level deeper */
   const both=[...rr,...ee,...qq],dims=Object.keys(BDK).filter(k=>new Set(both.map(BDK[k][1])).size>1);
   if(!dims.includes(f.by))f.by=dims.includes('farm')?'farm':dims[0]||null;
   let bdHtml='';
   if(f.by){const[lbl,kf,disp]=BDK[f.by],m=new Map(),add=(o,j)=>{const k=kf(o);if(!m.has(k))m.set(k,[[],[],[]]);m.get(k)[j].push(o)};
     rr.forEach(o=>add(o,0));ee.forEach(o=>add(o,1));qq.forEach(o=>add(o,2));
-    const vv=(A,isE)=>d!=null?A.d[d]:sum(A.d);
-    f.bk=[...m.entries()].map(([k,[a,b,c]])=>{const A=aggRaw(a),B=aggExp(b),C=aggQc(c);return{k,a,b,c,rn:A.n,r:vv(A),en:B.n,e:vv(B),qn:C.n,q:d!=null?(qd<0?null:C.q[qd]):sum(C.q)}})
+    f.bk=[...m.entries()].map(([k,[a,b,c]])=>{const A=aggRaw(a),B=aggExp(b),C=aggQc(c);return{k,a,b,c,rn:A.n,r:rawV(A),en:B.n,e:rawV(B),qn:C.n,q:qcV(C)}})
       .sort((x,y)=>f.by==='day'?+x.k-+y.k:(y.rn-x.rn)||(y.en-x.en));
     const na='<td class="m na">—</td>';
     bdHtml=`<div class="mcard"><div class="ph"><div><h2>Breakdown</h2><div class="sub">Raw vs export ${mLbl} % by ${lbl.toLowerCase()} · click a row to drill one level deeper</div></div>
@@ -580,7 +602,7 @@ function renderPop(){const f=STACK[STACK.length-1];if(!f){closePop();return}
         (o.qn?`<td class="m">${o.qn}</td><td class="m">${o.q==null?'–':f2(o.q)+'%'}</td>`:na+na)+'</tr>').join('')}</tbody></table></div></div>`}
   /* defects (only when not already on one defect): click one to drill into it */
   let defHtml='';
-  if(d==null){f.defs=FN.map((x,i)=>i).filter(i=>R.d[i]>=.005||E.d[i]>=.005).sort((a,b)=>R.d[b]-R.d[a]||E.d[b]-E.d[a]);
+  if(d==null){f.defs=(G?G.fi:FN.map((x,i)=>i)).filter(i=>R.d[i]>=.005||E.d[i]>=.005).sort((a,b)=>R.d[b]-R.d[a]||E.d[b]-E.d[a]);
     const mx=Math.max(.1,...f.defs.map(i=>Math.max(R.d[i],E.d[i])));
     defHtml=`<div class="mcard"><h2>Defect by defect</h2><div class="sub" style="margin-bottom:8px">Raw vs export % for these ${STN.raw[2]} and ${STN.exp[2]} · click a defect to drill into it</div><div class="scroll" style="max-height:340px"><table><thead><tr><th>Defect</th><th class="m">Raw %</th><th class="m">Export %</th><th class="m">Change</th></tr></thead><tbody>`+
       f.defs.map((i,j)=>{const x=FN[i],c=E.d[i]-R.d[i];return`<tr class="clk" data-act="def:${j}"><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:${GC[x[5]]}"></i>${esc(x[2]||x[3])}</td>`+
@@ -588,10 +610,10 @@ function renderPop(){const f=STACK[STACK.length-1];if(!f){closePop();return}
   /* the trucks / sessions / reports themselves; click one for its full defect list */
   if(!{raw:rr,exp:ee,qc:qq}[f.show].length)f.show=rr.length?'raw':ee.length?'exp':'qc';
   const tabs=`<select class="msel" data-act="show" aria-label="Show">${['raw','exp','qc'].map(s=>`<option value="${s}"${f.show===s?' selected':''}>${STN[s][0]} (${s==='raw'?R.n:s==='exp'?E.n:Q.n})</option>`).join('')}</select>`;
-  const val=o=>o.st==='qc'?(d!=null?(qd<0?null:o.q[qd]):o.tot):d!=null?o.d[d]:o.tot;
+  const val=o=>o.st==='qc'?qcV(o):rawV(o);
   let list=f.show==='raw'?rr.slice():f.show==='exp'?sessions(ee):reports(qq);
-  list.sort((a,b)=>d!=null?(val(b)||0)-(val(a)||0):b.key-a.key||b.tot-a.tot);f.L=list;
-  const vh=d!=null?(f.show==='qc'?(qd<0?'QC':esc(QK[qd][1])):mLbl)+' %':'Total defect';
+  list.sort((a,b)=>d!=null||G?(val(b)||0)-(val(a)||0):b.key-a.key||b.tot-a.tot);f.L=list;
+  const vh=d!=null?(f.show==='qc'?(qd<0?'QC':esc(QK[qd][1])):mLbl)+' %':G?mLbl+' %':'Total defect';
   const th=f.show==='raw'?`<th>Date</th><th>Packhouse</th><th>Farm</th><th>Plot</th><th>Variety</th><th>Truck no.</th><th class="m">${vh}</th><th>Decision</th>`
     :f.show==='exp'?`<th>Date</th><th>Session</th><th>Packhouse</th><th>Farm</th><th>Plot</th><th>Variety</th><th class="m">Samples</th><th class="m">${vh}</th><th>Decision</th>`
     :`<th>Date</th><th>Report</th><th>Container</th><th>Packhouse</th><th>Farm</th><th>Variety</th><th class="m">Samples</th><th class="m">${vh}</th><th>Client decision</th>`;
@@ -623,7 +645,7 @@ md.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.
   if(a==='close'){closePop();return}
   if(a==='back'){STACK.pop();renderPop();return}
   if(a==='clear'){Object.keys(f.mf).forEach(k=>f.mf[k]='');renderPop();return}
-  if(a.startsWith('bk:')){const o=f.bk[+a.slice(3)];openDrill({kicker:f.title+' › '+BDK[f.by][0],title:BDK[f.by][2](o.k),raw:o.a,exp:o.b,qc:o.c,d:f.d,show:f.show},true);return}
+  if(a.startsWith('bk:')){const o=f.bk[+a.slice(3)];openDrill({kicker:f.title+' › '+BDK[f.by][0],title:BDK[f.by][2](o.k),raw:o.a,exp:o.b,qc:o.c,d:f.d,set:f.set,show:f.show},true);return}
   if(a.startsWith('def:')){const i=f.defs[+a.slice(4)],pass=k=>true;
     const sel=st=>f[st].filter(o=>Object.keys(MFK).every(k=>!f.mf[k]||(MFK[k][1]?MFK[k][1]!==st||o.dec===f.mf[k]:o[k]===f.mf[k])));
     openDrill({kicker:f.title+' › Defect',title:FN[i][2]||FN[i][3],raw:sel('raw'),exp:sel('exp'),qc:sel('qc'),d:i,show:FN[i][0]?f.show:'exp'},true);return}
