@@ -279,8 +279,8 @@ html.dal-kon .dal-kband{display:flex}
 
   /* ---------- frozen headline numbers (like Raw Inspection) ----------
      When the page's KPI cards scroll out of view, their numbers show in a slim navy strip under the top bar.
-     Card patterns: .kcard (shipments, QC, funnels, labor), .kpi (inventory), .hstat (cooling room). */
-  const KP=[['.kcard','.kcard-val','.kcard-label'],['.kpi','.kpi-val','.kpi-lbl'],['.hstat','.v','.l']];
+     Card patterns: .kcard (shipments, QC, funnels; labor uses .k-val/.k-lbl), .kpi (inventory), .hstat (cooling room). */
+  const KP=[['.kcard','.kcard-val','.kcard-label'],['.kcard','.k-val','.k-lbl'],['.kpi','.kpi-val','.kpi-lbl'],['.hstat','.v','.l']];
   const kCards=()=>{for(const [c,v,l] of KP){const els=[...D.querySelectorAll(c)].filter(e=>e.offsetParent&&!e.closest('.dal-kband')&&e.querySelector(v)&&e.querySelector(l));
       if(els.length>=2)return els.map(e=>({e,v:e.querySelector(v),l:e.querySelector(l)}))}return[]};
   const txt=e=>(e.innerText||e.textContent||'').replace(/\s+/g,' ').trim();
