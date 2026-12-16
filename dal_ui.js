@@ -108,6 +108,14 @@ html.dal-right .dalui-bar .ms-dd{position:static!important;min-width:0!important
 html.dal-right .dalui-bar input[type=checkbox],html.dal-right .dalui-bar input[type=radio]{width:auto!important;flex:0 0 auto!important;margin:0!important}
 html.dal-right .dalui-bar .ms-opt,html.dal-right .dalui-bar .ms-dd label{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;text-align:left!important}
 }
+/* frozen headline numbers strip, Raw Inspection look */
+.dal-kband{position:fixed;z-index:96;display:none;justify-content:center;align-items:baseline;flex-wrap:wrap;gap:4px 26px;padding:7px 18px;background:#142850;color:#fff;border-top:1px solid rgba(255,255,255,.08);box-shadow:0 6px 16px rgba(20,40,80,.18);box-sizing:border-box}
+html.dal-kon .dal-kband{display:flex}
+.dal-kband div{display:flex;align-items:baseline;gap:7px;white-space:nowrap;min-width:0}
+.dal-kband b{font:600 16px 'IBM Plex Mono',monospace;color:#fff}
+.dal-kband span{font:500 10.5px 'Plus Jakarta Sans',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.55);overflow:hidden;text-overflow:ellipsis;max-width:180px}
+@media(max-width:600px){.dal-kband{gap:2px 16px;padding:6px 12px}.dal-kband b{font-size:13px}.dal-kband span{font-size:9.5px;max-width:110px}}
+@media print{.dal-kband{display:none!important}}
 /* what's new tour */
 .dal-new{position:absolute;top:-6px;right:-6px;background:#DC6428;color:#fff;font:700 9px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.5px;border-radius:8px;padding:2px 5px;box-shadow:0 0 0 2px #142850;animation:dalPulse 1.6s ease-in-out infinite;pointer-events:none}
 @keyframes dalPulse{50%{transform:scale(1.12)}}
@@ -158,7 +166,10 @@ html.dal-right .dalui-bar .ms-opt,html.dal-right .dalui-bar .ms-dd label{display
   const topbar=()=>D.querySelector('.topbar')||D.querySelector('header.top')||D.querySelector('.top');
   const mode=()=>R.classList.contains('dal-right')?'right':R.classList.contains('dal-off')?'off':'top';
   const findScroller=el=>{let p=el.parentElement;while(p&&p!==D.body&&p!==R){const s=getComputedStyle(p);if(/(auto|scroll)/.test(s.overflowY)&&p.scrollHeight>p.clientHeight+2)return p;p=p.parentElement}return null};
-  const pinned=()=>{let b=0;D.querySelectorAll('.topbar,.tabs,.tabwrap,header.top,.top').forEach(e=>{if(fb&&(e.contains(fb)||fb.contains(e)))return;const s=getComputedStyle(e);if(s.display==='none')return;if(s.position==='sticky')b=Math.max(b,(parseFloat(s.top)||0)+e.offsetHeight);else if(s.position==='fixed'){const r=e.getBoundingClientRect();if(r.top<=1)b=Math.max(b,r.bottom)}});return Math.floor(b)};
+  const pinnedBase=()=>{let b=0;D.querySelectorAll('.topbar,.tabs,.tabwrap,header.top,.top').forEach(e=>{if(fb&&(e.contains(fb)||fb.contains(e)))return;const s=getComputedStyle(e);if(s.display==='none')return;if(s.position==='sticky')b=Math.max(b,(parseFloat(s.top)||0)+e.offsetHeight);else if(s.position==='fixed'){const r=e.getBoundingClientRect();if(r.top<=1)b=Math.max(b,r.bottom)}});return Math.floor(b)};
+  /* the frozen headline numbers strip (below) sits under the top bar too, so sticky filters go below it */
+  let kband=null,kOn=false,onPinned=null;
+  const pinned=()=>pinnedBase()+(kOn&&kband?kband.offsetHeight:0);
   const place=()=>{const tb=topbar();const th=pinned();
     /* sticky top is measured inside the scrolling box: only count the top bar if it scrolls in the same box */
     const inBox=!scroller||(tb&&scroller.contains(tb));R.style.setProperty('--dalTop',(inBox?th:0)+'px');
@@ -259,12 +270,33 @@ html.dal-right .dalui-bar .ms-opt,html.dal-right .dalui-bar .ms-dd label{display
     sentinel=D.createElement('div');sentinel.style.cssText='height:1px;margin-bottom:-1px';fb.parentElement.insertBefore(sentinel,fb);
     const watch=()=>{if(io)io.disconnect();const th=pinned();
       io=new IntersectionObserver(es=>{const e=es[0],on=!e.isIntersecting&&e.boundingClientRect.top<th+2;R.classList.toggle('dal-fz',on);if(!on)R.classList.remove('dal-fopen');sum();place()},{root:null,rootMargin:'-'+th+'px 0px 0px 0px'});io.observe(sentinel)};
-    watch();
+    watch();onPinned=()=>{watch();place()};
     const later=()=>setTimeout(sum,0);fb.addEventListener('change',later);fb.addEventListener('click',e=>{if(!e.target.closest('.dal-fsum'))later()});fb.addEventListener('input',later);
     addEventListener('resize',()=>{setMode(mode());watch()});
     /* pages add sections (tabs, tables) after data loads: keep the panel spanning all of them */
     let lt=0;new MutationObserver(()=>{if(mode()!=='right')return;clearTimeout(lt);lt=setTimeout(layout,60)}).observe(host,{childList:true});
     setMode(ls.get(KEY)||'top');return true};
+
+  /* ---------- frozen headline numbers (like Raw Inspection) ----------
+     When the page's KPI cards scroll out of view, their numbers show in a slim navy strip under the top bar.
+     Card patterns: .kcard (shipments, QC, funnels, labor), .kpi (inventory), .hstat (cooling room). */
+  const KP=[['.kcard','.kcard-val','.kcard-label'],['.kpi','.kpi-val','.kpi-lbl'],['.hstat','.v','.l']];
+  const kCards=()=>{for(const [c,v,l] of KP){const els=[...D.querySelectorAll(c)].filter(e=>e.offsetParent&&!e.closest('.dal-kband')&&e.querySelector(v)&&e.querySelector(l));
+      if(els.length>=2)return els.map(e=>({e,v:e.querySelector(v),l:e.querySelector(l)}))}return[]};
+  const txt=e=>(e.innerText||e.textContent||'').replace(/\s+/g,' ').trim();
+  let kHtml='',kTick=0;
+  const kUpdate=()=>{if(own())return;const tb=topbar();const list=kCards();
+    const first=list[0]&&list[0].e.parentElement,top0=pinnedBase();
+    const show=!!first&&first.getBoundingClientRect().bottom<top0;
+    if(show){if(!kband){kband=D.createElement('div');kband.className='dal-kband';kband.setAttribute('aria-hidden','true');D.body.appendChild(kband)}
+      const n=innerWidth<600?4:6;const html=list.slice(0,n).map(k=>'<div><b>'+h(txt(k.v))+'</b><span>'+h(txt(k.l))+'</span></div>').join('');
+      if(html!==kHtml){kband.innerHTML=html;kHtml=html}
+      const r=tb?tb.getBoundingClientRect():{left:0,width:R.clientWidth};kband.style.top=top0+'px';kband.style.left=Math.max(0,r.left)+'px';kband.style.width=Math.min(r.width,R.clientWidth)+'px';
+      /* match a dark top bar's colour; light or see-through bars keep the navy */
+      if(tb){const m=(getComputedStyle(tb).backgroundColor.match(/[\d.]+/g)||[]).map(Number);if(m.length>=3&&(m[3]==null||m[3]>.9)&&(.299*m[0]+.587*m[1]+.114*m[2])<90)kband.style.background='rgb('+m[0]+','+m[1]+','+m[2]+')'}}
+    if(show!==kOn){kOn=show;R.classList.toggle('dal-kon',show);if(onPinned)onPinned();else place()}};
+  const kLater=()=>{if(kTick)return;kTick=requestAnimationFrame(()=>{kTick=0;kUpdate()})};
+  addEventListener('scroll',kLater,true);addEventListener('resize',kLater);D.addEventListener('click',()=>setTimeout(kLater,300));
 
   /* ---------- what's new tour ---------- */
   const tour=()=>{
