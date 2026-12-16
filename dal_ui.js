@@ -224,12 +224,15 @@ html.dal-right .dalui-bar .ms-opt,html.dal-right .dalui-bar .ms-dd label{display
     if(own()||fb)return!!fb||!!own();
     fb=D.querySelector('.fbar,[data-dal-filters],.rail#rail,.rail#globalFilter');if(!fb)return false;
     /* the box that makes room for the right panel: the whole page body, not just the title block the bar may sit in (Extract pages) */
-    fb.classList.add('dalui-bar');host=fb.closest('.page')||fb.parentElement;if(host)host.classList.add('dal-fhost');
+    /* the box that becomes 2 columns in Right mode: the bar's parent if page content follows the bar there (Extract pages keep everything inside .page-header), otherwise the page box */
+    fb.classList.add('dalui-bar');host=fb.nextElementSibling?fb.parentElement:(fb.closest('.page')||fb.parentElement);if(host)host.classList.add('dal-fhost');
     scroller=findScroller(fb);
     /* a wrapper with overflow:auto that does not itself scroll stops position:sticky from working.
        Once we see which box really scrolls, clip the wrappers between it and the filter bar sideways instead. */
     let fixed=false;
-    const unblock=e=>{if(fixed)return;const t=e.target,box=(t===D||t===R||t===D.body)?null:t;if(box&&!(box.contains&&box.contains(fb)))return;fixed=true;scroller=box;
+    const unblock=e=>{if(fixed)return;const t=e.target,box=(t===D||t===R||t===D.body)?null:t;if(box&&!(box.contains&&box.contains(fb)))return;
+      /* a wrapper that fires a scroll event but cannot scroll (.main on shell pages) is not the scroller: wait for the real one */
+      if(box&&box.scrollHeight<=box.clientHeight+1)return;fixed=true;scroller=box;
       for(let p=fb.parentElement;p&&p!==D.body&&p!==R&&p!==box;p=p.parentElement){const s=getComputedStyle(p);if(/(auto|scroll|hidden)/.test(s.overflowY+' '+s.overflowX)){p.style.overflowX='clip';p.style.overflowY='visible'}}
       place()};
     addEventListener('scroll',unblock,true);
