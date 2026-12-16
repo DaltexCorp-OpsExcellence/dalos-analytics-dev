@@ -101,7 +101,8 @@ html.dal-right .dalui-bar>*:not(button):not(a),html.dal-right .dalui-bar .fbar-t
 html.dal-right .dalui-bar .fbar-sep,html.dal-right .dalui-bar .fbar-label,html.dal-right .dalui-bar .dal-fsum{display:none!important}
 html.dal-right .dalui-bar .ms,html.dal-right .dalui-bar .ms-btn,html.dal-right .dalui-bar select,html.dal-right .dalui-bar input,html.dal-right .dalui-bar .fsel,html.dal-right .dalui-bar .finput,html.dal-right .dalui-bar button{width:100%!important;max-width:none!important;min-width:0!important}
 html.dal-right .dalui-bar .ms{position:relative}
-html.dal-right .dalui-bar .gsearch{flex-direction:row!important;align-items:center}
+html.dal-right .dalui-bar .gsearch{flex-direction:row!important;align-items:center;min-width:0!important;max-width:none!important;box-sizing:border-box}
+html.dal-right .dalui-bar .gsearch input{min-width:0;flex:1 1 auto;text-overflow:ellipsis}
 html.dal-right .dalui-bar .ms-dd{position:static!important;min-width:0!important;width:100%;max-height:240px;overflow:auto;margin-top:6px;box-shadow:none!important;text-align:left!important}
 /* the full-width rule above must not stretch the checkboxes: that pushed every option's text to the right */
 html.dal-right .dalui-bar input[type=checkbox],html.dal-right .dalui-bar input[type=radio]{width:auto!important;flex:0 0 auto!important;margin:0!important}
@@ -188,6 +189,9 @@ html.dal-right .dalui-bar .ms-opt,html.dal-right .dalui-bar .ms-dd label{display
      so position:sticky keeps it in view all the way down. A bar inside a smaller box (Extract: the title block) moves up to the page box while Right is on. */
   let mark=null,hostMax='';
   const layout=()=>{if(!fb||!host)return;const on=mode()==='right'&&innerWidth>=1000;
+    /* long search hints don't fit the 220px panel: show "Search…" there, the full hint stays as the hover text */
+    fb.querySelectorAll('input[placeholder]:not(.ms-dd input)').forEach(i=>{if(on){if(!i.dataset.dalPh&&i.placeholder.length>20){i.dataset.dalPh=i.placeholder;i.placeholder='Search…';if(!i.title)i.title=i.dataset.dalPh}}
+      else if(i.dataset.dalPh){i.placeholder=i.dataset.dalPh;delete i.dataset.dalPh}});
     if(on){
       if(fb.parentElement!==host){if(!mark){mark=D.createComment('dal filter bar');fb.parentElement.insertBefore(mark,fb)}
         let a=mark;while(a.parentNode&&a.parentNode!==host)a=a.parentNode;if(a.parentNode===host&&a.nextSibling!==fb)host.insertBefore(fb,a.nextSibling)}

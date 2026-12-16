@@ -101,6 +101,10 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .seg button{font-family:var(--font);font-size:11px;font-weight:600;color:var(--text2);background:none;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap;transition:.15s}
 .seg button:not(.on):hover{background:var(--bg)}
 .seg button.on{background:var(--navy);color:#fff}
+/* Right filter panel: season toggle fills the panel width, years only */
+html.dal-right #rail .season-seg{display:flex;width:100%;box-sizing:border-box}
+html.dal-right #rail .season-seg button{flex:1 1 0;min-width:0;padding:6px 4px}
+html.dal-right #rail .season-seg .sg-tag{display:none}
 .pf-sel{font-family:var(--font);font-size:11px;font-weight:600;color:var(--text2);border:1px solid var(--border);border-radius:var(--r);padding:5px 24px 5px 9px;background:var(--white);appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238a95b0' fill='none' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;cursor:pointer;flex:none}
 /* paired bars */
 .pb-row{display:grid;grid-template-columns:170px 1fr 220px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--bg);cursor:pointer}
@@ -2134,7 +2138,8 @@ function renderSeasonToggle(){
   const cur=SEASONS[SEASONS.length-1], prev=SEASONS[SEASONS.length-2];
   const tag=s=>s===cur?'This season':s===prev?'Last season':'Earlier';
   if(hero) hero.innerHTML=SEASONS.map(s=>`<button class="${s===SEASON?'on':''}" onclick="setSeason('${s}')">${s}<small>${tag(s)}</small></button>`).join('');
-  if(rail) rail.innerHTML=SEASONS.map(s=>`<button class="${s===SEASON?'on':''}" onclick="setSeason('${s}')">${s} · ${tag(s)}</button>`).join('');
+  /* the "· This season" tag hides in the narrow Right panel (CSS), so the two seasons fit side by side */
+  if(rail) rail.innerHTML=SEASONS.map(s=>`<button class="${s===SEASON?'on':''}" onclick="setSeason('${s}')" title="${s} · ${tag(s)}">${s}<span class="sg-tag"> · ${tag(s)}</span></button>`).join('');
 }
 function renderSeasonNote(){
   const el=document.getElementById('season-note'); if(!el) return;
@@ -2246,6 +2251,6 @@ function setSeason(season){
 })();
 </script>
 <script src="switcher.js" defer></script>
-<script src="dal_ui.js?v=20261216d" defer></script>
+<script src="dal_ui.js?v=20261216e" defer></script>
 </body>
 </html>
