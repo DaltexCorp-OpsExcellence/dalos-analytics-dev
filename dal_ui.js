@@ -35,14 +35,14 @@ html.dal-ui .fbtn-reset:hover,html.dal-ui .f-reset:hover,html.dal-ui .dalui-bar 
 /* Apply (pages that wait for Apply: Data Explorers, Inventory): one navy pill everywhere */
 html.dal-ui .fbtn-apply,html.dal-ui #applyBtn,html.dal-ui #abcApply,html.dal-ui #roApply{display:inline-flex!important;align-items:center;justify-content:center;gap:5px;font:600 11px 'Plus Jakarta Sans',system-ui,sans-serif!important;color:#fff!important;background:#142850!important;border:1.5px solid #142850!important;border-radius:20px!important;padding:4px 12px!important;min-height:26px!important;cursor:pointer;white-space:nowrap}
 html.dal-ui .fbtn-reset,html.dal-ui .f-reset,html.dal-ui .dalui-bar .reset-btn,html.dal-ui .dalui-bar #f-reset,html.dal-ui .fbtn-apply,html.dal-ui #applyBtn,html.dal-ui #abcApply,html.dal-ui #roApply{line-height:1.2!important}
-html.dal-ui :is(.fbtn-reset,.f-reset,.reset-btn,#f-reset,.fbtn-apply,#applyBtn,#abcApply,#roApply) i{font-size:12px!important;line-height:1!important}
+html.dal-ui .fbtn-reset i,html.dal-ui .f-reset i,html.dal-ui .reset-btn i,html.dal-ui #f-reset i,html.dal-ui .fbtn-apply i,html.dal-ui #applyBtn i,html.dal-ui #abcApply i,html.dal-ui #roApply i{font-size:12px!important;line-height:1!important}
 html.dal-ui .fbtn-apply:hover,html.dal-ui #applyBtn:hover,html.dal-ui #abcApply:hover,html.dal-ui #roApply:hover{background:#1e3a6e!important}
 html.dal-ui .fbar .ms-btn:focus-visible,html.dal-ui .fbar select:focus-visible,html.dal-ui .fbtn-reset:focus-visible,html.dal-ui .dalui-bar button:focus-visible,html.dal-ui #applyBtn:focus-visible{outline:2px solid #DC6428;outline-offset:2px}
 /* QC / Harvest Funnel hid the filters behind their own "Filters" button on small screens: show them directly, like Raw (the top-bar switch is the only toggle) */
 @media(max-width:900px){html.dal-ui .mob-ftog{display:none!important}html.dal-ui:not(.dal-off) .fbar.dalui-bar{display:flex!important}}
 /* phones: a crowded top bar (breadcrumbs, sync and live badges) wraps onto a 2nd line instead of making the page scroll sideways */
-@media(max-width:600px){html.dal-ui :is(.topbar,header.top){flex-wrap:wrap!important;height:auto!important;min-height:54px;row-gap:6px;padding-top:6px!important;padding-bottom:6px!important}
-html.dal-ui :is(.topbar,header.top)>*{flex-wrap:wrap;min-width:0;max-width:100%}}
+@media(max-width:600px){html.dal-ui .topbar,html.dal-ui header.top{flex-wrap:wrap!important;height:auto!important;min-height:54px;row-gap:6px;padding-top:6px!important;padding-bottom:6px!important}
+html.dal-ui .topbar>*,html.dal-ui header.top>*{flex-wrap:wrap;min-width:0;max-width:100%}}
 /* a dropdown list never runs off the screen */
 html.dal-ui .ms-dd{max-width:calc(100vw - 16px)}
 /* Raw/Export keep their own switch: the Right option does nothing below 1000px there either */
@@ -53,7 +53,8 @@ html.dal-ui .dalui-bar .ms-btn,html.dal-ui .dalui-bar select,html.dal-ui .dalui-
 html.dal-ui .fbtn-apply,html.dal-ui #applyBtn,html.dal-ui #abcApply,html.dal-ui #roApply,html.dal-ui .dalui-bar .ms-opt,html.dal-ui .dalui-bar .ms-dd input[type=text],
 html.dal-ui .dal-flt button,html.dal-ui #fltPos button,html.dal-ui .dal-fsum button,
 html.dal-own .bar select,html.dal-own .bar .rst,html.dal-own .bar button,html.dal-own .pf select,html.dal-own .pf input,html.dal-own .pfx,
-html.dal-ui :is(.fbtn-reset,.f-reset,.reset-btn,#f-reset,.rst,.fbtn-apply,#applyBtn,#abcApply,#roApply){min-height:44px!important}
+/* plain selectors that out-rank the desktop Reset/Apply rules (no :is, whose weight differs between browsers) */
+html.dal-ui .dalui-bar .fbtn-reset,html.dal-ui .dalui-bar .f-reset,html.dal-ui .dalui-bar .reset-btn,html.dal-ui .dalui-bar #f-reset,html.dal-ui .dalui-bar .rst,html.dal-ui .fbtn-reset.fbtn-reset,html.dal-ui .f-reset.f-reset,html.dal-ui .fbtn-apply.fbtn-apply,html.dal-ui #applyBtn#applyBtn,html.dal-ui #abcApply#abcApply,html.dal-ui #roApply#roApply{min-height:44px!important}
 html.dal-ui .dal-flt button,html.dal-ui #fltPos button{min-width:44px}
 html.dal-ui .dalui-bar .ms-opt{align-items:center}
 }

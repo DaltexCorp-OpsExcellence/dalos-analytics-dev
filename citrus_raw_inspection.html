@@ -356,7 +356,7 @@ html.fl-right .bar::before{content:"Filters";font:800 15px var(--font);color:var
 {
 const DEF=[['Blemish','External'],['Green colour','External'],['Sunburn','External'],['Navel defects','External'],['Linear split','External'],['Net split','External'],['Mechanical damage','External'],['Injuries','External'],['Softness','External'],['Pesticide burn','External'],['Fading','External'],['Thrips','Insect'],['Mites','Insect'],['Scales','Insect'],['Mealybug','Insect'],['Fruit fly','Insect'],['Atrophy','Internal'],['Alternaria','Rot'],['Black rot','Rot'],['Brown rot','Rot'],['Penicillium','Rot'],['Long stem','Harvest'],['Stem pull','Harvest'],['Injuries (harvest)','Harvest'],['Bruising / oil spots','Harvest']];
 const GC={External:'#142850',Insect:'#d97706',Internal:'#6d28d9',Rot:'#dc2626',Harvest:'#2563EB'};
-const PC={'Kafr El Zayat':'#142850','Karma':'#DC6428'};
+const PC={'Kafr El Zayat':'#142850','Karma':'#DC6428','Abdelwahab':'#0f766e','Al Saleh':'#7c3aed'};
 /* farm|sector|plot keys not found in Land Cloud (in_land_cloud=false, set by the sync) */
 const MISSING=new Set();
 const GF='Grape Fruit|Star Ruby',SC='Soft Citrus|Nova',LE='Lemon|Lemon Eureka',MV='Soft Citrus|Mierav';
@@ -750,7 +750,7 @@ function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);grades
 }
 </script>
 <script src="switcher.js" defer></script>
-<script src="dal_ui.js?v=20261216c" defer></script>
+<script src="dal_ui.js?v=20261216d" defer></script>
 <script src="rail.js" defer></script>
 <script>
 /* frozen header: once the hero scrolls away its KPIs move into the top bar and the filter bar folds into one line of active filters */

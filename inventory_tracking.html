@@ -235,7 +235,9 @@ table.mom tr:last-child td{background:#f4f6fb;font-weight:700}
 .note i{font-size:15px}
 
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.g2,.g3{grid-template-columns:1fr}}
-@media(max-width:640px){.topbar{padding:0 14px}.hero{padding:22px 14px}.content{padding:16px 12px 50px}.kpis{grid-template-columns:1fr}}
+@media(max-width:640px){.topbar{padding:0 14px}.hero{padding:22px 14px}.content{padding:16px 12px 50px}.kpis{grid-template-columns:1fr}
+/* phones: chart titles with a compare picker and Value/Qty toggle wrap instead of pushing the card wider than the screen */
+.card h3,.h3ctl{flex-wrap:wrap}.h3ctl{flex-shrink:1;max-width:100%}.g2>*,.g3>*,.card{min-width:0}}
 </style>
 </head>
 <body>
@@ -1956,6 +1958,6 @@ function boot(){
 if(document.readyState!=='loading'){boot();}else{document.addEventListener('DOMContentLoaded',boot);}
 </script>
 <script src="switcher.js" defer></script>
-<script src="dal_ui.js?v=20261216c" defer></script>
+<script src="dal_ui.js?v=20261216d" defer></script>
 </body>
 </html>
