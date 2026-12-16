@@ -280,8 +280,8 @@ html.dal-kon .dal-kband{display:flex}
 
   /* ---------- frozen headline numbers (like Raw Inspection) ----------
      When the page's KPI cards scroll out of view, their numbers show in a slim navy strip under the top bar.
-     Card patterns: .kcard (shipments, QC, funnels; labor uses .k-val/.k-lbl), .kpi (inventory), .hstat (cooling room). */
-  const KP=[['.kcard','.kcard-val','.kcard-label'],['.kcard','.k-val','.k-lbl'],['.kpi','.kpi-val','.kpi-lbl'],['.hstat','.v','.l']];
+     Card patterns: .kcard (shipments, QC, funnels; labor uses .k-val/.k-lbl), .ws-item (citrus by category), .kpi (inventory), .hstat (cooling room). */
+  const KP=[['.kcard','.kcard-val','.kcard-label'],['.kcard','.k-val','.k-lbl'],['.ws-item','.ws-val','.ws-label'],['.kpi','.kpi-val','.kpi-lbl'],['.hstat','.v','.l']];
   const kCards=()=>{for(const [c,v,l] of KP){const els=[...D.querySelectorAll(c)].filter(e=>e.offsetParent&&!e.closest('.dal-kband')&&e.querySelector(v)&&e.querySelector(l));
       if(els.length>=2)return els.map(e=>({e,v:e.querySelector(v),l:e.querySelector(l)}))}return[]};
   const txt=e=>(e.innerText||e.textContent||'').replace(/\s+/g,' ').trim();
@@ -292,8 +292,10 @@ html.dal-kon .dal-kband{display:flex}
       if(e.dataset.dalTop==null){if(getComputedStyle(e).position!=='sticky')return;e.dataset.dalTop=e.style.top||'';e.dataset.dalTop0=parseFloat(getComputedStyle(e).top)||0}
       e.style.top=by?(+e.dataset.dalTop0+by)+'px':e.dataset.dalTop;n++});kShift=n?by:0};
   const kUpdate=()=>{if(own())return;const tb=topbar();const list=kCards();
-    const first=list[0]&&list[0].e.parentElement,top0=pinnedBase()-kShift;
-    const show=!!first&&first.getBoundingClientRect().bottom<top0;
+    /* show as soon as the first row of numbers has gone under the top bar (not the whole card grid:
+       on wide screens short pages could never scroll that far, so the strip never came) */
+    const top0=pinnedBase()-kShift;
+    const show=!!list[0]&&list[0].v.getBoundingClientRect().bottom<top0+4;
     if(show){if(!kband){kband=D.createElement('div');kband.className='dal-kband';kband.setAttribute('aria-hidden','true');D.body.appendChild(kband)}
       const n=innerWidth<600?4:6;const html=list.slice(0,n).map(k=>'<div><b>'+h(txt(k.v))+'</b><span>'+h(txt(k.l))+'</span></div>').join('');
       if(html!==kHtml){kband.innerHTML=html;kHtml=html}
