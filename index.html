@@ -322,6 +322,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .ap-cell.na{background:#fff;border-style:dashed;color:#c5ccdc;font-size:11px;font-weight:500}
 .ap-editing .ap-cell:not(.na){cursor:pointer;outline:1px dashed #DC6428;outline-offset:1px}
 .ap-cell.part{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+.ap-cell[onclick],.ap-tg[onclick],.ap-ddo[onclick]{cursor:pointer}
 .ap-ddw{position:relative;display:block}
 .ap-dd{width:100%;gap:3px;cursor:pointer;font-family:var(--mono);font-size:12px}
 .ap-ddm{position:absolute;top:36px;left:50%;transform:translateX(-50%);width:230px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 28px rgba(20,40,80,.18);padding:6px;z-index:30;text-align:left}
@@ -1423,15 +1424,17 @@ function apSetTab(t){_apTab=t;apRenderDetail();}
 function apStartEdit(){var e=apCur();if(!e)return;_apEdit=true;_apDraft=JSON.parse(JSON.stringify(e.acc||{}));apRenderDetail();}
 function apCancelEdit(){_apEdit=false;_apDraft=null;apRenderDetail();}
 function apCur(){return _apEntries.filter(function(e){return e.id===_apSel;})[0];}
+// Clicking a box outside edit mode starts editing (admins have nothing to assign).
+function apEnsureEdit(){ if(_apEdit&&_apDraft) return true; var e=apCur(); if(!e||e.status==='admin') return false; _apEdit=true; _apDraft=JSON.parse(JSON.stringify(e.acc||{})); return true; }
 function apTog(p,k){
-  if(!_apEdit||!_apDraft) return;
+  if(!apEnsureEdit()) return;
   var l=_apDraft[p]||[], i=l.indexOf(k);
   if(i>-1) l.splice(i,1); else l.push(k);
   if(l.length) _apDraft[p]=l; else delete _apDraft[p];
   apRenderDetail();
 }
 function apTogRow(p){
-  if(!_apEdit||!_apDraft) return;
+  if(!apEnsureEdit()) return;
   var valid=apValid(p), l=(_apDraft[p]||[]).filter(function(d){return valid.indexOf(d)>-1;});
   _apDraft[p]=(l.length===valid.length)?[]:valid.slice();
   if(!_apDraft[p].length) delete _apDraft[p];
@@ -1441,7 +1444,7 @@ function apTogRow(p){
 var _apDD=null;
 function apDD(id,ev){ if(ev)ev.stopPropagation(); _apDD=(_apDD===id)?null:id; apRenderDetail(); }
 function apDDSet(p,c,on,ev){
-  if(ev)ev.stopPropagation(); if(!_apEdit||!_apDraft) return;
+  if(ev)ev.stopPropagation(); if(!apEnsureEdit()) return;
   var row=REG.prods.filter(function(x){return x.p===p;})[0], cell=row&&row.cells[c]; if(!cell||!cell.group) return;
   var l=_apDraft[p]||[];
   cell.group.forEach(function(g){var i=l.indexOf(g.k);if(on&&i<0)l.push(g.k);if(!on&&i>-1)l.splice(i,1);});
@@ -1456,6 +1459,7 @@ function apRenderDetail(){
   if(!e){box.innerHTML='<div style="text-align:center;padding:60px 0;color:var(--text3);font-size:13px">Select a person to see their access.</div>';return;}
   var isA=e.status==='admin', st=AP_STATUS[e.status], cfg=(e.perm&&e.perm.config)||{};
   var acc=_apEdit?_apDraft:e.acc, col=getAvColor(e.name);
+  var ed=!isA;   // any box can be clicked: the first click starts editing (nothing saves until Save changes)
   var h='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">'
     +'<div style="display:flex;gap:14px;align-items:center"><div style="width:52px;height:52px;border-radius:50%;background:#142850;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">'+getInitials(e.name)+'</div>'
     +'<div><div style="font-size:20px;font-weight:800;letter-spacing:-.3px;color:var(--navy)">'+escH(e.name)+'</div><div style="font-size:13px;color:var(--text2)">'+escH(e.u.email||'')+'</div></div></div>'
@@ -1486,7 +1490,7 @@ function apRenderDetail(){
     REG.prods.forEach(function(pp){
       var p=pp.p, valid=apValid(p), have=isA?valid:(acc[p]||[]);
       var got=have.filter(function(d){return valid.indexOf(d)>-1;}).length;
-      h+='<span style="text-align:left;font-size:13px;font-weight:600;color:var(--navy);'+(_apEdit?'cursor:pointer':'')+'"'+(_apEdit?' onclick="apTogRow(\''+p+'\')"':'')+'>'+escH(pp.n)+'</span>';
+      h+='<span style="text-align:left;font-size:13px;font-weight:600;color:var(--navy);'+(ed?'cursor:pointer':'')+'"'+(ed?' onclick="apTogRow(\''+p+'\')"':'')+'>'+escH(pp.n)+'</span>';
       REG.cols.forEach(function(c){
         var cell=pp.cells[c.c];
         if(!cell){h+='<span class="ap-cell na">n/a</span>';return;}
@@ -1497,16 +1501,16 @@ function apRenderDetail(){
           if(open){
             h+='<div class="ap-ddm"><div class="ap-ddh">'+escH(pp.n+' · '+cell.n)+'</div>'
               +cell.group.map(function(g){var on=have.indexOf(g.k)>-1;
-                return '<div class="ap-ddo'+(on?' on':'')+(_apEdit?'':' ro')+'"'+(_apEdit?' onclick="event.stopPropagation();apTog(\''+p+'\',\''+g.k+'\')"':'')+'><span class="bx">'+(on?'✓':'')+'</span>'+escH(g.n)+'</div>';}).join('')
-              +(_apEdit?'<div class="ap-ddf"><a href="#" onclick="event.preventDefault();apDDSet(\''+p+'\',\''+c.c+'\',true,event)">Select all</a><a href="#" onclick="event.preventDefault();apDDSet(\''+p+'\',\''+c.c+'\',false,event)">Clear</a></div>'
-                :'<div class="ap-ddf" style="color:var(--text3)">Click Edit access to change</div>')
+                return '<div class="ap-ddo'+(on?' on':'')+(ed?'':' ro')+'"'+(ed?' onclick="event.stopPropagation();apTog(\''+p+'\',\''+g.k+'\')"':'')+'><span class="bx">'+(on?'✓':'')+'</span>'+escH(g.n)+'</div>';}).join('')
+              +(ed?'<div class="ap-ddf"><a href="#" onclick="event.preventDefault();apDDSet(\''+p+'\',\''+c.c+'\',true,event)">Select all</a><a href="#" onclick="event.preventDefault();apDDSet(\''+p+'\',\''+c.c+'\',false,event)">Clear</a></div>'
+                :'<div class="ap-ddf" style="color:var(--text3)">Admins have every dashboard</div>')
               +'</div>';
           }
           h+='</span>';
           return;
         }
         var y=have.indexOf(cell.k)>-1;
-        h+='<span class="ap-cell'+(y?' y':'')+'" role="img" title="'+escH(cell.n)+'" aria-label="'+escH(cell.n)+': '+(y?'has access':'no access')+'"'+(_apEdit?' onclick="apTog(\''+p+'\',\''+cell.k+'\')"':'')+'>'+(y?'✓':'–')+'</span>';
+        h+='<span class="ap-cell'+(y?' y':'')+'" role="img" title="'+escH(cell.n)+'" aria-label="'+escH(cell.n)+': '+(y?'has access':'no access')+'"'+(ed?' onclick="apTog(\''+p+'\',\''+cell.k+'\')"':'')+'>'+(y?'✓':'–')+'</span>';
       });
       h+='<span style="font-family:var(--mono);color:var(--navy);font-weight:600">'+got+'/'+valid.length+'</span>';
     });
@@ -1519,7 +1523,7 @@ function apRenderDetail(){
       if(x.incl) right='<span class="ap-badge" style="background:#eff3fb;color:#142850">Included</span>';
       else{
         var on=isA||((acc[x.p]||[]).indexOf(x.k)>-1);
-        right='<button type="button" class="ap-tg'+(on?' on':'')+'" aria-label="'+escH(x.n)+'" aria-pressed="'+on+'"'+(_apEdit?' onclick="apTog(\''+x.p+'\',\''+x.k+'\')"':' tabindex="-1"')+'></button>';
+        right='<button type="button" class="ap-tg'+(on?' on':'')+'" aria-label="'+escH(x.n)+'" aria-pressed="'+on+'"'+(ed?' onclick="apTog(\''+x.p+'\',\''+x.k+'\')"':' tabindex="-1"')+'></button>';
       }
       h+='<div class="ap-dr"><div><div style="font-size:13px;font-weight:600;color:var(--navy)">'+escH(x.n)
         +(x.tag?' <span class="ap-badge" style="background:#ede9fe;color:#6d28d9;font-size:10px;padding:1px 7px;margin-left:4px">'+x.tag+'</span>':'')
