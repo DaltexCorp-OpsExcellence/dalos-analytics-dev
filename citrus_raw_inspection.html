@@ -81,7 +81,7 @@ tr:hover td{background:#fafbfd}
 .mb{display:inline-block;width:60px;height:6px;background:var(--bg);border-radius:3px;vertical-align:middle;margin-left:8px;overflow:hidden}.mb i{display:block;height:100%;background:var(--orange)}
 .chip{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
 .ok{color:#15803d;background:#dcfce7}.bad{color:#dc2626;background:#fef2f2}.warn{color:#92400e;background:#fffbeb;border:1px solid #fde68a}
-.chip.gA{color:#15803d;background:#dcfce7}.chip.gB{color:#92400e;background:#fef3c7}.chip.gC{color:#b91c1c;background:#fee2e2}.chip.g0{color:var(--text3);background:var(--bg)}
+.chip.gA{color:#15803d;background:#dcfce7}.chip.gB{color:#92400e;background:#fef3c7}.chip.gC{color:#b91c1c;background:#fee2e2}.chip.gD{color:#fff;background:#581c87}.chip.g0{color:var(--text3);background:var(--bg)}
 .gcnt{display:flex;gap:4px;justify-content:flex-end}.gcnt .chip{min-width:26px;text-align:center}
 .grule{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--text2);margin:2px 0 12px}.grule b{color:var(--navy)}
 .stk i.clk:hover{filter:brightness(1.12)}
@@ -292,7 +292,7 @@ html.fl-right .bar::before{content:"Filters";font:800 15px var(--font);color:var
       <div class="ph"><div><h2>Grades by <span id="grT">packhouse</span></h2>
       <div class="sub">Share of trucks graded A, B or C · click a colour to see those trucks</div></div>
       <div class="pc"><label for="vGrade">Show by</label><select id="vGrade"></select></div></div>
-      <div class="grule"><span><b>A</b> total defect up to 15% and no critical defect</span><span><b>B</b> total over 15% up to 25%, or a critical defect up to 0.5%</span><span><b>C</b> total over 25%, or any critical defect over 0.5%</span><span>Critical defects: Penicillium, Brown rot, Alternaria, Fruit fly</span></div>
+      <div class="grule"><span><b>A</b> total defect up to 15% and no critical defect</span><span><b>B</b> total over 15% up to 25%, or a critical defect up to 0.5%</span><span><b>C</b> total over 25%, or any critical defect over 0.5%</span><span id="gruleD" hidden><b>D</b> rejected (marked D in the sheet)</span><span>Critical defects: Penicillium, Brown rot, Alternaria, Fruit fly</span></div>
       <div id="grades" style="max-height:440px;overflow-y:auto;overflow-x:hidden;padding:0 8px"></div>
       <div class="leg" id="grleg"></div>
     </div>
@@ -381,12 +381,15 @@ const S={ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',tno:'All',gr:'All',by:'
 const FK={ph:r=>r.ph,cat:r=>r.cat,vr:r=>r.vr,farm:r=>r.farm,pk:r=>r.pk,tno:r=>r.tno,gr:r=>r.gr};
 /* Grade (computed in the DB, same rule as the Grade column in the packhouse sheets):
    C if Penicillium, Brown rot, Alternaria or Fruit fly > 0.5% or total > 25%; B if any of those > 0 or total > 15%; else A */
-const GRS=['A','B','C'],GRC={A:'#16a34a',B:'#d97706',C:'#dc2626'};
+/* D = rejected, typed by hand over the Grade formula in the packhouse sheet (no rule yet).
+   It only shows on the page once a truck has it: see addD() after loading */
+const GRS=['A','B','C'],GRC={A:'#16a34a',B:'#d97706',C:'#dc2626',D:'#581c87'};
 const CRIT=['Penicillium','Brown rot','Alternaria','Fruit fly'].map(n=>DEF.findIndex(d=>d[0]===n));
 const grChip=g=>`<span class="chip g${GRS.includes(g)?g:'0'}">${esc(g)}</span>`;
 const grWhy=r=>{const c=CRIT.filter(i=>r.d[i]>0).map(i=>DEF[i][0]+' '+f1(r.d[i])+'%'),hi=CRIT.filter(i=>r.d[i]>.5);
   if(r.gr==='C')return hi.length?hi.map(i=>DEF[i][0]+' '+f1(r.d[i])+'%').join(', ')+' is over 0.5%':'Total defect '+f1(r.tot)+'% is over 25%';
   if(r.gr==='B')return c.length?c.join(', ')+' found (up to 0.5%), so it cannot be A':'Total defect '+f1(r.tot)+'% is between 15% and 25%';
+  if(r.gr==='D')return'Rejected: marked D in the packhouse sheet';
   if(r.gr==='A')return'Total defect '+f1(r.tot)+'% is up to 15%, no critical defects';return'No defects recorded'};
 const grMix=x=>GRS.map(g=>({g,n:x.filter(r=>r.gr===g).length}));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -422,7 +425,7 @@ function hero(rs){
   const box=rs.reduce((a,r)=>a+r.box,0);
   const ks=rs.map(r=>r.key);
   document.getElementById('rng').textContent=rs.length?dl(Math.min(...ks))+' – '+dl(Math.max(...ks))+' '+Math.max(...rs.map(r=>r.y)):'No trucks';
-  const st=[[rs.length,'Trucks inspected'],[box.toLocaleString('en-GB'),'Boxes received'],[f1(wavg(rs,r=>r.tot))+'%','Avg total defect'],[(rs.length?f1(rs.filter(r=>r.gr==='C').length/rs.length*100):'0.0')+'%','Trucks graded C'],[new Set(rs.map(r=>r.farm+r.sec+r.plot)).size,'Plots supplying']];
+  const st=[[rs.length,'Trucks inspected'],[box.toLocaleString('en-GB'),'Boxes received'],[f1(wavg(rs,r=>r.tot))+'%','Avg total defect'],[(rs.length?f1(rs.filter(r=>r.gr==='C').length/rs.length*100):'0.0')+'%','Trucks graded C'],...(GRS.includes('D')?[[(rs.length?f1(rs.filter(r=>r.gr==='D').length/rs.length*100):'0.0')+'%','Graded D (rejected)']]:[]),[new Set(rs.map(r=>r.farm+r.sec+r.plot)).size,'Plots supplying']];
   document.getElementById('hst').innerHTML=st.map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
 }
 
@@ -492,7 +495,7 @@ function drawStrip(){const rs=cur();setT('sT',nm(V.strip));
     gm.get(p).forEach((r,j)=>{const jy=cy+((j*37)%21-10)*lh/60;g+=`<circle class="clk" data-i="${r.i}"${dotTT(r)} cx="${X(r.tot)}" cy="${jy}" r="6" fill="${GRC[r.gr]||'#8a95b0'}" fill-opacity=".75" stroke="#fff"></circle>`})});
   stripSvg.innerHTML=lanes.length?g:`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8a95b0">No trucks</text>`;
   const n=g=>rs.filter(r=>r.gr===g).length;
-  document.getElementById('stripNote').textContent=rs.length?`${n('A')} truck${n('A')===1?'':'s'} graded A, ${n('B')} B and ${n('C')} C. A red dot far to the left has a critical defect over 0.5% even though its total defect is low.`:'';
+  document.getElementById('stripNote').textContent=rs.length?`${n('A')} truck${n('A')===1?'':'s'} graded A, ${n('B')} B${GRS.includes('D')?', '+n('C')+' C and '+n('D')+' D (rejected)':' and '+n('C')+' C'}. A red dot far to the left has a critical defect over 0.5% even though its total defect is low.`:'';
 }
 
 function pareto(rs){const x=rs.filter(DECF[V.pdec]);
@@ -508,7 +511,7 @@ function groups(rs){const G=Object.keys(GC),gm=grp(rs,V.groups),disp=GD[V.groups
     <div class="leg">${o.gv.filter(q=>q.v>0).map(q=>`<span><i style="background:${GC[q.g]}"></i>${q.g} ${f1(q.v)}%</span>`).join('')}</div></div>`}).join('')||'<p class="note">No trucks</p>';
 }
 function gradesP(rs){const dim=V.grade,gm=grp(rs,dim),disp=GD[dim][2];setT('grT',nm(dim));
-  const L=[...gm.entries()].map(([k,x])=>({k,x,m:grMix(x)})).map(o=>({...o,c:o.m[2].n/o.x.length})).sort((a,b)=>b.c-a.c||b.x.length-a.x.length);
+  const L=[...gm.entries()].map(([k,x])=>({k,x,m:grMix(x)})).map(o=>({...o,c:o.m.filter(q=>q.g==='C'||q.g==='D').reduce((s,q)=>s+q.n,0)/o.x.length})).sort((a,b)=>b.c-a.c||b.x.length-a.x.length);
   document.getElementById('grades').innerHTML=L.map(o=>{const n=o.x.length,pc=v=>Math.round(v/n*100)+'%';
     const box=ttBox(esc(disp(o.k)),[...o.m.map(q=>['Grade '+q.g,q.n+' ('+pc(q.n)+')',GRC[q.g]]),['Avg total defect',f1(wavg(o.x,r=>r.tot))+'%'],[UC+'s',n]],'Click a colour to see those '+U+'s');
     return`<div class="sr clk" data-dg="${dim}" data-dv="${esc(o.k)}"${tt(box)}><div class="h">${esc(disp(o.k))}<span>${o.m.map(q=>q.g+' '+pc(q.n)).join(' · ')} · ${n} truck${n===1?'':'s'}</span></div><div class="stk">${o.m.filter(q=>q.n).map(q=>`<i class="clk" data-dg="${dim}" data-dv="${esc(o.k)}" data-gr="${q.g}" style="width:${q.n/n*100}%;background:${GRC[q.g]}"></i>`).join('')}</div></div>`}).join('')||'<p class="note">No trucks</p>';
@@ -554,7 +557,7 @@ function score(rs){const dim=V.score,gm=grp(rs,dim),disp=GD[dim][2];setT('scT',n
   const L=[...gm.entries()].map(([k,x])=>{const a=wavg(x,r=>r.tot),tops=DEF.map((d,i)=>({n:d[0],v:wavg(x,r=>r.d[i])})).sort((p,q)=>q.v-p.v);
     return{k,ph:[...new Set(x.map(r=>r.ph))].join(', '),vr:[...new Set(x.map(r=>r.vr))].sort().join(', '),n:x.length,box:x.reduce((s,r)=>s+r.box,0),a,top:tops[0],gm:grMix(x),miss:dim==='plot'&&plotMiss(k)}}).sort((p,q)=>q.a-p.a);
   const mx=Math.max(1,...L.map(x=>x.a)),showVr=dim==='farm'||dim==='ph',showPh=dim!=='ph';
-  document.getElementById('score').innerHTML=`<thead><tr><th>${GD[dim][0]}</th>${showVr?'<th>Varieties</th>':''}${showPh?'<th>Packhouse</th>':''}<th class="m">Trucks</th><th class="m">Boxes</th><th class="m">Avg defect</th><th>Top defect</th><th class="m">Grades A · B · C</th></tr></thead><tbody>`+
+  document.getElementById('score').innerHTML=`<thead><tr><th>${GD[dim][0]}</th>${showVr?'<th>Varieties</th>':''}${showPh?'<th>Packhouse</th>':''}<th class="m">Trucks</th><th class="m">Boxes</th><th class="m">Avg defect</th><th>Top defect</th><th class="m">Grades ${GRS.join(' · ')}</th></tr></thead><tbody>`+
   (L.map(x=>`<tr class="clk" data-dg="${dim}" data-dv="${esc(x.k)}" title="Click to see these trucks"><td><b>${esc(disp(x.k))}</b> ${x.miss?'<span class="chip warn">not in Land Cloud</span>':''}</td>${showVr?`<td>${esc(x.vr)}</td>`:''}${showPh?`<td>${esc(x.ph)}</td>`:''}<td class="m">${x.n}</td><td class="m">${x.box.toLocaleString('en-GB')}</td><td class="m">${f1(x.a)}%<span class="mb"><i style="width:${x.a/mx*100}%"></i></span></td><td>${esc(x.top.n)} <span style="color:var(--text3);font-family:var(--mono);font-size:12px">${f1(x.top.v)}%</span></td><td class="m"><span class="gcnt" title="Trucks graded A, B and C">${x.gm.map(q=>`<span class="chip ${q.n?'g'+q.g:'g0'}">${q.n}</span>`).join('')}</span></td></tr>`).join('')||'<tr><td colspan="8" class="note">No trucks</td></tr>')+'</tbody>';
 }
 
@@ -715,6 +718,10 @@ const pfMain=document.querySelector('main');
 pfMain.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.pf||t.dataset.k==='q')return;PF[t.dataset.pf][t.dataset.k]=t.value;render()});
 pfMain.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.k!=='q')return;PF[t.dataset.pf].q=t.value;trucks(pfRows('trk',cur()))});
 pfMain.addEventListener('click',e=>{const t=e.target.closest('.pfx');if(!t)return;const p=t.dataset.pf;Object.keys(PFD).forEach(k=>PF[p][k]='All');if('q' in PF[p])PF[p].q='';render()});
+/* Grade D appears (legends, lists, panel controls, hero) only once a truck in the data has it */
+function addD(){if(!rows.some(r=>r.gr==='D')||GRS.includes('D'))return;
+  GRS.push('D');decOpts.push(['D','Grade D only']);DECF.D=r=>r.gr==='D';
+  pSel('vPdec','pdec',decOpts);pSel('vTrk','trk',decOpts);document.getElementById('gruleD').hidden=false}
 function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);gradesP(rs);whyP(rs);drawGday();
   pfBar('score','pfScore',rs);score(pfRows('score',rs));heat(rs);
   pfBar('trk','pfTrk',rs);trucks(pfRows('trk',rs));drawTrend();drawStrip()}
@@ -723,7 +730,7 @@ function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);grades
   try{await loadRows()}catch(e){hst.innerHTML='<div><b>!</b><span>Could not load data: '+esc(e.message)+'</span></div>';return}
   const sy=document.getElementById('syncPill');
   if(sy&&SYNCED)sy.textContent='Synced '+new Date(SYNCED).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  render();
+  addD();render();
   new ResizeObserver(drawTrend).observe(trendSvg);
   new ResizeObserver(drawStrip).observe(stripSvg);
   new ResizeObserver(drawGday).observe(gdSvg);

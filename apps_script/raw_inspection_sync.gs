@@ -1,8 +1,10 @@
 /**
  * DalOS — Raw Inspection sync
  * Sheet: "Raw Inspection for Packhouse" (Combined tab).
- * Sends every truck row (A:AT, 46 columns, data from row 3) to the
+ * Sends every truck row (A:AU, 47 columns, data from row 3) to the
  * sync-raw-inspection Edge Function, which replaces public.raw_inspections in one go.
+ * Column AU is Grade: a "D" typed there (rejected truck) is kept as the truck's grade;
+ * A/B/C are worked out again in the database from the defects.
  * Columns are sent by position, so don't insert/move columns in Combined without
  * updating the database function raw_inspections_replace.
  *
@@ -11,7 +13,7 @@
 const SB_FUNC_URL = 'https://sfyjvgjwvtwkrnqrvqyc.supabase.co/functions/v1/sync-raw-inspection';
 const TAB_NAME    = 'Combined';
 const FIRST_ROW   = 3;    // rows 1-2 are the group and column headers
-const N_COLS      = 46;   // A:AT
+const N_COLS      = 47;   // A:AU (AU = Grade)
 
 function syncRawInspection() {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TAB_NAME);
