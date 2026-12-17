@@ -223,10 +223,12 @@
   // Result is cached in localStorage for CAT_TTL and refreshed in the background.
   var ROOT=new URL('.',(document.currentScript&&document.currentScript.src)||location.href).href;
   // v2: v1 caches could hold an empty list (crawl found no hubs) for an hour.
-  var CAT_KEY='dalos_search_catalog_v2', CAT_TTL=60*60*1000;
+  // v3: items carry pk (the page's own access product) and hub (a sub-hub, not a dashboard);
+  //     index.html's Access management reads this cache to flag pages missing from its list.
+  var CAT_KEY='dalos_search_catalog_v3', CAT_TTL=60*60*1000;
   var CATALOG=null, catFresh=false, catLoading=null, catFailed=false;
   try{
-    localStorage.removeItem('dalos_search_catalog_v1');
+    localStorage.removeItem('dalos_search_catalog_v1'); localStorage.removeItem('dalos_search_catalog_v2');
     var cc=JSON.parse(localStorage.getItem(CAT_KEY)||'null');
     // An empty cached list is never trusted: it means a broken crawl, not "no dashboards".
     if(cc&&Array.isArray(cc.cat)&&cc.cat.length){ CATALOG=cc.cat; catFresh=(Date.now()-cc.t)<CAT_TTL; }
@@ -263,8 +265,11 @@
         var item={n:txt(c.querySelector('.dc-name'))||txt(c),href:relUrl(key),emo:emoOf(c.querySelector('.dc-icon')),dk:c.getAttribute('data-dk')||''};
         if(item.dk) return [item];              // explicit key → no need to open the target
         return fetchPage(key).then(function(t){
-          item.dk=accessArgs(t.html).dk||(c.id||'').replace(/^dc-/,'');
+          var aa=accessArgs(t.html);
+          item.dk=aa.dk||(c.id||'').replace(/^dc-/,'');
+          if(aa.pk) item.pk=aa.pk;                // e.g. Labor Budget on a product hub checks finance/budget
           var isHub=t.doc&&t.doc.querySelector('a.dash-card');
+          if(isHub) item.hub=true;
           if(isHub&&depth<3) return crawlHub(key,seen,depth+1).then(function(sub){return [item].concat(sub);});
           return [item];
         });
@@ -320,6 +325,10 @@
   // ACCESS.err: the check itself failed (no session yet, 401, network) — that is NOT
   // "no access", so search says so and retries instead of telling the user to ask an admin.
   var ACCESS=null, accessLoading=false, accessAt=0, accessRetry=null;
+  function accessAllowsAny(pk){
+    if(!ACCESS||ACCESS.err||ACCESS.admin) return true;
+    var hit=false; ACCESS.set.forEach(function(x){ if(x.indexOf(pk+'::')===0) hit=true; }); return hit;
+  }
   function accessAllows(pk,dk){
     if(!ACCESS||ACCESS.err) return true;  // not resolved → don't hide anything
     if(ACCESS.admin) return true;         // admins see everything
@@ -346,7 +355,9 @@
       accessLoading=false; accessAt=Date.now();
       var wsRole=((res[0][0]&&res[0][0].role)||'').toLowerCase();
       var perm=res[1][0];
-      var admin = wsRole==='admin' || (perm && ['admin','director'].indexOf(((perm.role)||'').toLowerCase())>-1);
+      // Same rule as the pages' own gate (has_dashboard_access): only an active workspace
+      // admin sees everything. An Analytics "director" role does NOT bypass the per-dashboard list.
+      var admin = wsRole==='admin';
       var set=new Set();
       var expired = perm && perm.expires_at && (new Date(perm.expires_at) < new Date());
       if(perm && perm.config && perm.config.access && !expired){
@@ -367,7 +378,11 @@
     q=(q||'').trim().toLowerCase();
     var html='', hits=0, anyAccessible=0;
     CATALOG.forEach(function(g){
-      var allowed=g.items.filter(function(it){return accessAllows(g.pk,it.dk);});
+      var allowed=g.items.filter(function(it){
+        var pk=it.pk||g.pk;
+        if(it.hub) return accessAllowsAny(pk);   // a sub-hub opens with any dashboard of its product
+        return accessAllows(pk,it.dk);
+      });
       anyAccessible+=allowed.length;
       var matches=allowed.filter(function(it){return !q || it.n.toLowerCase().indexOf(q)>-1 || g.group.toLowerCase().indexOf(q)>-1;});
       if(!matches.length)return;

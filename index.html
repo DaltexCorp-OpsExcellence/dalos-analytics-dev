@@ -321,6 +321,18 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .ap-cell.y{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
 .ap-cell.na{background:#fff;border-style:dashed;color:#c5ccdc;font-size:11px;font-weight:500}
 .ap-editing .ap-cell:not(.na){cursor:pointer;outline:1px dashed #DC6428;outline-offset:1px}
+.ap-cell.part{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+.ap-ddw{position:relative;display:block}
+.ap-dd{width:100%;gap:3px;cursor:pointer;font-family:var(--mono);font-size:12px}
+.ap-ddm{position:absolute;top:36px;left:50%;transform:translateX(-50%);width:230px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 28px rgba(20,40,80,.18);padding:6px;z-index:30;text-align:left}
+.ap-ddh{font-size:11px;color:var(--text2);padding:4px 8px 6px;font-weight:600}
+.ap-ddo{display:flex;align-items:center;gap:9px;padding:8px;border-radius:7px;font-size:13px;color:var(--navy);cursor:pointer}
+.ap-ddo:hover{background:#f4f6fb}.ap-ddo.ro{cursor:default}.ap-ddo.ro:hover{background:none}
+.ap-ddo .bx{width:16px;height:16px;border-radius:4px;border:1.5px solid #c5ccdc;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;flex-shrink:0}
+.ap-ddo.on .bx{background:#16a34a;border-color:#16a34a}
+.ap-ddf{display:flex;justify-content:space-between;border-top:1px solid var(--border);margin-top:4px;padding:7px 8px 3px;font-size:12px}
+.ap-ddf a{color:#1d4ed8;text-decoration:none}.ap-ddf a+a{color:var(--text2)}
+.ap-regwarn{margin:10px 18px 0;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12px;line-height:1.5}
 .ap-dr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
 .ap-tg{width:42px;height:24px;border-radius:999px;border:0;background:#e2e6f0;position:relative;cursor:default}
 .ap-tg::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
@@ -770,7 +782,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
         {k:'budget',n:'Labor Budget',ic:'💰',bg:'#f4f6fb',st:'live',href:'labor_budget.html?product=Grapes',d:'Labor budget vs actual — cost per feddan, buckets, operations and monthly tracking.'}]},
       citrus:{name:'Citrus',hub:'citrus_hub.html',items:[
         {k:'shipments',n:'Shipments',ic:'📦',bg:'#f0fdf4',st:'live',href:'citrus_overview.html',d:'Full export shipment analysis — markets, farms, categories, varieties, clients and carton types.'},
-        {n:'Quality',ic:'🔬',bg:'#eff6ff',st:'live',psub:'citrus_quality',d:'Raw intake inspection, export inspection, client QC and the quality funnel — four dashboards in one place.'},
+        {n:'Quality',col:'qc',ic:'🔬',bg:'#eff6ff',st:'live',psub:'citrus_quality',d:'Raw intake inspection, export inspection, client QC and the quality funnel — four dashboards in one place.'},
         {k:'harvest',n:'Harvest Funnel',ic:'🌱',bg:'#f0fdf4',st:'live',href:'citrus_harvest_funnel.html',d:'Harvest to packhouse to export conversion and budget vs actual, with a season compare mode.'},
         {k:'budget',n:'Labor Budget',ic:'💰',bg:'#fef2f2',st:'live',href:'labor_budget.html?product=Citrus',d:'Labor budget vs actual — cost per feddan, buckets, operations and monthly tracking.'}]},
       citrus_quality:{name:'Quality',parent:'citrus',acc:'citrus',hub:'citrus_quality.html',items:[
@@ -801,11 +813,17 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       pm:{name:'Project Management',hub:'project_management_hub.html',items:[
         {n:'Procurement',ic:'📦',bg:'#eef2fb',st:'live',sub:'procurement',d:'Inventory value, movement and stock health across all sites — on-hand, inbound/outbound and more.'},
         {n:'Projects',ic:'🏗️',bg:'#f4f6fb',st:'soon',d:'Project timelines, milestones and delivery tracking.'}]},
-      procurement:{name:'Procurement',parent:'pm',hub:'procurement_hub.html',items:[
-        {n:'Main Inventory Tracking',ic:'📊',bg:'#eef2fb',st:'live',href:'inventory_tracking.html',d:'On-hand value, inbound/outbound by category, site, brand and department, movement tiers and drill-through.'}]},
+      procurement:{name:'Procurement',parent:'pm',hub:'procurement_hub.html',acc:'operations',items:[
+        {k:'inventory',n:'Main Inventory Tracking',ic:'📊',bg:'#eef2fb',st:'live',href:'inventory_tracking.html',d:'On-hand value, inbound/outbound by category, site, brand and department, movement tiers and drill-through.'}]},
       ops:{name:'Operations',hub:null,acc:'ops',items:[
         {k:'cooling_room',n:'Cooling Room Monitor',ic:'❄️',bg:'#f5f3ff',st:'live',href:'cooling_room_monitor.html',d:'Live bins, lots and days in room per packhouse — by class, size, variety and category, with alerts and transaction history.'}]}
     };
+    /* THE dashboard list. Access management (panel + share window) is built from it:
+       every item with an access key k that isn't 'soon' can be assigned there, under
+       its product/department's access key (acc, else the DASH key). A psub group
+       becomes one dropdown cell in the grid (col = which grid column it sits in).
+       So: add a dashboard here and it shows up in access automatically. */
+    window.__DAL_REG={dash:DASH,depts:DEPTS};
     var PILL={live:['Live','live'],new:['New','new'],soon:['Coming soon','soon'],protected:['Protected','prot'],preview:['Preview','prev']};
 
     function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -1251,23 +1269,70 @@ function sbH(){return {apikey:SB_ANON,Authorization:'Bearer '+getUserJwt(),'Cont
 // Mirrors has_analytics_access(): active admin OR a row in analytics_access.
 // Dashboard-level permissions (dal_analytics_permissions) are merged in per user.
 var _apEntries=[], _apFilter='all', _apSel=null, _apTab='p', _apEdit=false, _apDraft=null;
-var AP_PRODS=[['grapes','Grapes'],['citrus','Citrus'],['mango','Mango'],['pomegranate','Pomegranate'],['potatoes','Sweet Potatoes']];
-var AP_DBS=[['shipments','Shipments'],['qc','QC'],['harvest','Harvest'],['budget','Budget']];
-var AP_NA={potatoes:['budget']}; // no Sweet Potatoes budget dashboard
-var AP_DEPTS=[
-  {g:'Finance',p:'finance',k:'budget',n:'Orchards · Labor Budget',d:'Labor budget vs actual across all products'},
-  {g:'Finance',p:'finance',k:'board_review',n:'Budget Board Review',d:'Budget 2026 and 2027 board packs',tag:'Passphrase'},
-  {g:'Project Management · Procurement',p:'operations',k:'inventory',n:'Main Inventory Tracking',d:'On-hand value, inbound and outbound by site'},
-  {g:'Operations',p:'ops',k:'cooling_room',n:'Cooling Room Monitor',d:'Live bins, lots and days in room per packhouse'}
-];
+/* ── Dashboard registry ──
+   Built from the home-page list (window.__DAL_REG = DASH/DEPTS), so a dashboard added
+   there appears in Access management with no other edit. Never hard-code dashboards here.
+     prods : [{p, n, cells:{col:{k,n} | {group:[{k,n}], n}}}]   product grid rows
+     cols  : [{c, n}]                                            grid columns, in order
+     depts : [{g, p, k, n, d, tag}]                              Departments tab rows
+     valid : {p:[k]}   every assignable key per access product
+     label : {'p::k': name} */
+var AP_SHORT={shipments:'Shipments',qc:'QC',harvest:'Harvest',budget:'Budget'};
+function apBuildReg(){
+  var R=window.__DAL_REG||{dash:{},depts:{}};
+  var reg={prods:[],cols:[],depts:[],valid:{},label:{},prodKeys:[],deptKeys:[],deptName:{}};
+  function live(it){return !!it.k&&it.st!=='soon';}
+  function add(p,k,n){var l=reg.valid[p]=reg.valid[p]||[];if(l.indexOf(k)<0)l.push(k);if(!reg.label[p+'::'+k])reg.label[p+'::'+k]=n;}
+  function col(c,n){if(!reg.cols.some(function(x){return x.c===c;}))reg.cols.push({c:c,n:n});}
+  Object.keys(R.dash).forEach(function(key){
+    var d=R.dash[key]; if(d.parent) return;
+    var p=d.acc||key, cells={};
+    d.items.forEach(function(it){
+      if(it.psub){
+        var s=R.dash[it.psub]; if(!s||(s.acc||p)!==p) return;
+        var g=s.items.filter(live).map(function(x){add(p,x.k,it.n+' · '+x.n);return {k:x.k,n:x.n};});
+        if(!g.length) return;
+        var c=it.col||('sub:'+it.psub); col(c,AP_SHORT[c]||it.n); cells[c]={group:g,n:it.n};
+      } else if(live(it)){ add(p,it.k,it.n); col(it.k,AP_SHORT[it.k]||it.n); cells[it.k]={k:it.k,n:it.n}; }
+    });
+    if(Object.keys(cells).length){reg.prods.push({p:p,n:d.name,cells:cells});reg.prodKeys.push(p);}
+  });
+  Object.keys(R.depts).forEach(function(key){
+    var d=R.depts[key], par=d.parent&&R.depts[d.parent], p=d.acc||(par&&par.acc); if(!p) return;
+    var g=par?par.name+' · '+d.name:d.name, byK={}, order=[];
+    d.items.forEach(function(it){ if(!live(it)) return; if(!byK[it.k]){byK[it.k]=[];order.push(it.k);} byK[it.k].push(it); });
+    order.forEach(function(k){
+      var its=byK[k], n=its[0].n, desc=its[0].d||'';
+      if(its.length>1){   // one key, several pages (e.g. Board Review 2026 + 2027)
+        var tails=its.map(function(x){return x.n.split(' · ').pop();});
+        var same=tails.every(function(t){return t===tails[0];});
+        n=same?tails[0]:its.map(function(x){return x.n;}).join(' / ');
+        desc=same?its.map(function(x){return x.n.split(' · ').slice(0,-1).join(' · ');}).join(', '):desc;
+      }
+      add(p,k,n);
+      reg.depts.push({g:g,p:p,k:k,n:n,d:desc,tag:its.some(function(x){return x.st==='protected';})?'Passphrase':''});
+    });
+    if(order.length&&reg.deptKeys.indexOf(p)<0){reg.deptKeys.push(p);reg.deptName[p]=g;}
+  });
+  return reg;
+}
+var REG=apBuildReg();
+function apValid(p){return REG.valid[p]||[];}
+function apKnown(acc,keys){var n=0;keys.forEach(function(p){var v=apValid(p);n+=(acc[p]||[]).filter(function(d){return v.indexOf(d)>-1;}).length;});return n;}
+// Access keys a record holds that the registry doesn't know (a "soon" dashboard, an old key):
+// never shown, never dropped — saving merges them back in.
+function apExtraOf(p){
+  var out={}, cfg=(p&&p.config)||{}; if(!cfg.access||typeof cfg.access!=='object') return out;
+  Object.keys(cfg.access).forEach(function(k){var v=apValid(k);var l=(cfg.access[k]||[]).filter(function(d){return v.indexOf(d)<0;});if(l.length)out[k]=l;});
+  return out;
+}
 var AP_STATUS={admin:['Admin · full access','ap-b-admin','#142850'],assigned:['Dashboards assigned','ap-b-assigned','#16a34a'],hub:['Hub only','ap-b-hub','#DC6428']};
 
 // Normalise a permission config (nested or legacy) into {product:[dashboards]} limited to valid keys
 function apAccessOf(p){
   var out={}; if(!p) return out; var cfg=p.config||{};
-  var keys=AP_PRODS.map(function(x){return x[0];}).concat(['finance','operations','ops']);
-  keys.forEach(function(k){
-    var valid=smProdDbs(k), list=[];
+  Object.keys(REG.valid).forEach(function(k){
+    var valid=apValid(k), list=[];
     if(cfg.access&&typeof cfg.access==='object'){ list=cfg.access[k]||[]; }
     else {
       var prods=cfg.products||[], dbs=cfg.dashboards;
@@ -1278,8 +1343,8 @@ function apAccessOf(p){
   });
   return out;
 }
-function apCount(acc){var n=0;AP_PRODS.forEach(function(x){n+=(acc[x[0]]||[]).length;});return n;}
-function apDeptCount(acc){return ((acc.finance||[]).length)+((acc.operations||[]).length)+((acc.ops||[]).length);}
+function apCount(acc){return apKnown(acc,REG.prodKeys);}
+function apDeptCount(acc){return apKnown(acc,REG.deptKeys);}
 function apFmtDate(v){if(!v)return '—';var d=new Date(v);if(isNaN(d))return '—';return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
 
 async function loadPanelUsers(){
@@ -1308,7 +1373,7 @@ async function loadPanelUsers(){
       var isAdmin=(u.role||'').toLowerCase()==='admin';
       var acc=expired?{}:apAccessOf(p);
       var status=isAdmin?'admin':((apCount(acc)+apDeptCount(acc))?'assigned':'hub');
-      return {id:u.id,u:u,perm:p,expired:expired,acc:acc,hasHub:isAdmin||!!aaBy[u.id],hubAt:aaBy[u.id]&&aaBy[u.id].granted_at,status:status,name:u.full_name||u.email||'Unknown'};
+      return {id:u.id,u:u,perm:p,expired:expired,acc:acc,extra:expired?{}:apExtraOf(p),hasHub:isAdmin||!!aaBy[u.id],hubAt:aaBy[u.id]&&aaBy[u.id].granted_at,status:status,name:u.full_name||u.email||'Unknown'};
     }).sort(function(a,b){return a.name.localeCompare(b.name);});
     if(!_apSel||!_apEntries.some(function(e){return e.id===_apSel;})){
       var firstHub=_apEntries.filter(function(e){return e.status==='hub';})[0];
@@ -1367,12 +1432,23 @@ function apTog(p,k){
 }
 function apTogRow(p){
   if(!_apEdit||!_apDraft) return;
-  var valid=AP_DBS.map(function(d){return d[0];}).filter(function(d){return (AP_NA[p]||[]).indexOf(d)<0;});
-  var l=_apDraft[p]||[];
+  var valid=apValid(p), l=(_apDraft[p]||[]).filter(function(d){return valid.indexOf(d)>-1;});
   _apDraft[p]=(l.length===valid.length)?[]:valid.slice();
   if(!_apDraft[p].length) delete _apDraft[p];
   apRenderDetail();
 }
+// Dropdown cell (a group of dashboards in one grid cell, e.g. Citrus › Quality)
+var _apDD=null;
+function apDD(id,ev){ if(ev)ev.stopPropagation(); _apDD=(_apDD===id)?null:id; apRenderDetail(); }
+function apDDSet(p,c,on,ev){
+  if(ev)ev.stopPropagation(); if(!_apEdit||!_apDraft) return;
+  var row=REG.prods.filter(function(x){return x.p===p;})[0], cell=row&&row.cells[c]; if(!cell||!cell.group) return;
+  var l=_apDraft[p]||[];
+  cell.group.forEach(function(g){var i=l.indexOf(g.k);if(on&&i<0)l.push(g.k);if(!on&&i>-1)l.splice(i,1);});
+  if(l.length)_apDraft[p]=l; else delete _apDraft[p];
+  apRenderDetail();
+}
+document.addEventListener('click',function(e){ if(_apDD&&!(e.target.closest&&e.target.closest('.ap-ddw'))){_apDD=null;apRenderDetail();} });
 
 function apRenderDetail(){
   var box=document.getElementById('ap-detail'); if(!box) return;
@@ -1406,22 +1482,38 @@ function apRenderDetail(){
     +(_apEdit?'<span style="font-size:12px;color:#c2410c;font-weight:600">'+(_apTab==='p'?'Click a cell to toggle · click a product name for its whole row':'Click a switch to toggle')+'</span>':'')+'</div>';
   h+='<div class="'+(_apEdit?'ap-editing':'')+'">';
   if(_apTab==='p'){
-    h+='<div class="ap-grid"><span style="text-align:left">Product</span>'+AP_DBS.map(function(d){return '<span>'+d[1]+'</span>';}).join('')+'<span></span>';
-    AP_PRODS.forEach(function(pp){
-      var p=pp[0], have=isA?AP_DBS.map(function(d){return d[0];}):(acc[p]||[]), na=AP_NA[p]||[];
-      var total=AP_DBS.length-na.length, got=have.filter(function(d){return na.indexOf(d)<0;}).length;
-      h+='<span style="text-align:left;font-size:13px;font-weight:600;color:var(--navy);'+(_apEdit?'cursor:pointer':'')+'"'+(_apEdit?' onclick="apTogRow(\''+p+'\')"':'')+'>'+pp[1]+'</span>';
-      AP_DBS.forEach(function(d){
-        if(na.indexOf(d[0])>-1){h+='<span class="ap-cell na">n/a</span>';return;}
-        var y=have.indexOf(d[0])>-1;
-        h+='<span class="ap-cell'+(y?' y':'')+'" role="img" aria-label="'+(y?'Has access':'No access')+'"'+(_apEdit?' onclick="apTog(\''+p+'\',\''+d[0]+'\')"':'')+'>'+(y?'✓':'–')+'</span>';
+    h+='<div class="ap-grid" style="grid-template-columns:1.4fr repeat('+REG.cols.length+',minmax(0,1fr)) 48px"><span style="text-align:left">Product</span>'+REG.cols.map(function(c){return '<span>'+escH(c.n)+'</span>';}).join('')+'<span></span>';
+    REG.prods.forEach(function(pp){
+      var p=pp.p, valid=apValid(p), have=isA?valid:(acc[p]||[]);
+      var got=have.filter(function(d){return valid.indexOf(d)>-1;}).length;
+      h+='<span style="text-align:left;font-size:13px;font-weight:600;color:var(--navy);'+(_apEdit?'cursor:pointer':'')+'"'+(_apEdit?' onclick="apTogRow(\''+p+'\')"':'')+'>'+escH(pp.n)+'</span>';
+      REG.cols.forEach(function(c){
+        var cell=pp.cells[c.c];
+        if(!cell){h+='<span class="ap-cell na">n/a</span>';return;}
+        if(cell.group){
+          var id=p+'|'+c.c, n=cell.group.filter(function(g){return have.indexOf(g.k)>-1;}).length, tot=cell.group.length, open=_apDD===id;
+          h+='<span class="ap-ddw"><button type="button" class="ap-cell ap-dd'+(n===tot?' y':(n?' part':''))+'" aria-haspopup="true" aria-expanded="'+open+'" aria-label="'+escH(pp.n+' '+cell.n)+': '+n+' of '+tot+'" onclick="apDD(\''+id+'\',event)">'
+            +(n===tot?'✓':n+'/'+tot)+'<i class="ti ti-chevron-down" style="font-size:11px"></i></button>';
+          if(open){
+            h+='<div class="ap-ddm"><div class="ap-ddh">'+escH(pp.n+' · '+cell.n)+'</div>'
+              +cell.group.map(function(g){var on=have.indexOf(g.k)>-1;
+                return '<div class="ap-ddo'+(on?' on':'')+(_apEdit?'':' ro')+'"'+(_apEdit?' onclick="event.stopPropagation();apTog(\''+p+'\',\''+g.k+'\')"':'')+'><span class="bx">'+(on?'✓':'')+'</span>'+escH(g.n)+'</div>';}).join('')
+              +(_apEdit?'<div class="ap-ddf"><a href="#" onclick="event.preventDefault();apDDSet(\''+p+'\',\''+c.c+'\',true,event)">Select all</a><a href="#" onclick="event.preventDefault();apDDSet(\''+p+'\',\''+c.c+'\',false,event)">Clear</a></div>'
+                :'<div class="ap-ddf" style="color:var(--text3)">Click Edit access to change</div>')
+              +'</div>';
+          }
+          h+='</span>';
+          return;
+        }
+        var y=have.indexOf(cell.k)>-1;
+        h+='<span class="ap-cell'+(y?' y':'')+'" role="img" title="'+escH(cell.n)+'" aria-label="'+escH(cell.n)+': '+(y?'has access':'no access')+'"'+(_apEdit?' onclick="apTog(\''+p+'\',\''+cell.k+'\')"':'')+'>'+(y?'✓':'–')+'</span>';
       });
-      h+='<span style="font-family:var(--mono);color:var(--navy);font-weight:600">'+got+'/'+total+'</span>';
+      h+='<span style="font-family:var(--mono);color:var(--navy);font-weight:600">'+got+'/'+valid.length+'</span>';
     });
     h+='</div><div style="margin-top:10px;font-size:11px;color:var(--text2)"><i class="ti ti-info-circle"></i> Product <b>Budget</b> controls the budget card on each product. The Labor Budget page itself also needs <b>Finance → Labor Budget</b> on the Departments tab.</div>';
   } else {
     var g='';
-    AP_DEPTS.forEach(function(x){
+    REG.depts.forEach(function(x){
       if(x.g!==g){g=x.g;h+='<div class="ap-fl" style="margin:'+(h.indexOf('ap-dr')>-1?'16px':'4px')+' 0 4px">'+escH(g)+'</div>';}
       var right;
       if(x.incl) right='<span class="ap-badge" style="background:#eff3fb;color:#142850">Included</span>';
@@ -1476,7 +1568,14 @@ async function apSave(){
   var e=apCur(); if(!e||!_apDraft) return;
   var btn=document.getElementById('ap-save'); if(btn){btn.disabled=true;btn.textContent='Saving…';}
   var access={}, prods=[], dbsSet={};
-  Object.keys(_apDraft).forEach(function(p){var l=(_apDraft[p]||[]).filter(function(d){return smProdDbs(p).indexOf(d)>-1;});if(l.length){access[p]=l;prods.push(p);l.forEach(function(d){dbsSet[d]=true;});}});
+  // Assignable keys from the draft + keys the registry doesn't know (kept as they were).
+  var ex=e.extra||{}, pk={};
+  Object.keys(_apDraft).concat(Object.keys(ex)).forEach(function(p){pk[p]=1;});
+  Object.keys(pk).forEach(function(p){
+    var v=apValid(p), l=(_apDraft[p]||[]).filter(function(d){return v.indexOf(d)>-1;});
+    (ex[p]||[]).forEach(function(d){if(l.indexOf(d)<0)l.push(d);});
+    if(l.length){access[p]=l;prods.push(p);l.forEach(function(d){dbsSet[d]=true;});}
+  });
   var old=(e.perm&&e.perm.config)||{};
   var config={access:access,products:prods,dashboards:Object.keys(dbsSet),
     filters:old.filters||{farms:'all',markets:'all',varieties:'all'},tabs:old.tabs||smTabs.slice()};
@@ -1770,6 +1869,28 @@ function openPanel(product){
   document.getElementById('ap-sub').textContent=product==='all'?'DalOS Analytics — All products':'Grapes · DalOS Analytics';
   loadPendingRequests();
   loadPanelUsers();
+  apRegWarn();
+}
+/* Safety net: dashboard pages that exist (found by the search crawl in rail.js, which reads
+   each page's own access check) but aren't in the home-page list can't be assigned here.
+   Name them so they get added to DASH/DEPTS. */
+function apRegWarn(){
+  var box=document.getElementById('ap-regwarn');
+  if(!box){box=document.createElement('div');box.id='ap-regwarn';box.className='ap-regwarn';box.style.display='none';
+    var head=document.querySelector('#access-panel .ap-head');if(head)head.insertAdjacentElement('afterend',box);}
+  var cat=null;try{cat=(JSON.parse(localStorage.getItem('dalos_search_catalog_v3')||'null')||{}).cat;}catch(e){}
+  if(!Array.isArray(cat)){box.style.display='none';return;}
+  var miss=[],seen={};
+  cat.forEach(function(g){(g.items||[]).forEach(function(it){
+    if(it.hub||!it.dk) return;
+    var p=it.pk||g.pk, id=p+'::'+it.dk;
+    if(seen[id]||apValid(p).indexOf(it.dk)>-1) return; seen[id]=1;
+    miss.push(escH(it.n)+' <span style="font-family:var(--mono);opacity:.75">('+escH(it.href.split('?')[0])+' · '+escH(p)+'/'+escH(it.dk)+')</span>');
+  });});
+  if(!miss.length){box.style.display='none';return;}
+  box.innerHTML='<b><i class="ti ti-alert-triangle" style="font-size:13px"></i> '+miss.length+' dashboard'+(miss.length>1?'s':'')+' can’t be assigned here</b> because '+(miss.length>1?'they’re':'it’s')
+    +' not in the home-page dashboard list. Add '+(miss.length>1?'them':'it')+' to DASH / DEPTS in index.html:<br>'+miss.join('<br>');
+  box.style.display='';
 }
 function closePanel(){
   document.getElementById('access-overlay').classList.remove('open');
@@ -1908,20 +2029,20 @@ function smFilterU(q){
 let smStep=1,smUser=null,smRole=null,smAllTabs=true;
 const smTabs=['overview','markets','farms','varieties','clients','extract'];
 const smTabSt={};smTabs.forEach(t=>smTabSt[t]=true);
-const smDbs=['shipments','qc','harvest','budget','inventory','board_review','cooling_room'];
+// Products, departments and their dashboards all come from the registry (REG, built from
+// the home-page list), so the share window always offers every live dashboard.
+const smProds=REG.prodKeys.concat(REG.deptKeys);
+const smDbs=[];smProds.forEach(function(p){apValid(p).forEach(function(d){if(smDbs.indexOf(d)<0)smDbs.push(d);});});
 const smDbSt={};smDbs.forEach(d=>smDbSt[d]=true);
-const smProds=['grapes','citrus','mango','pomegranate','potatoes','finance','operations','ops'];
 // ── per-product-per-dashboard access state ──
-// smAccess[product] = {shipments:bool, qc:bool, harvest:bool, budget:bool}
-const smProdLabels={grapes:'Grapes',citrus:'Citrus',mango:'Mango',pomegranate:'Pomegranate',potatoes:'Sweet Potatoes',finance:'Finance (Dept)',operations:'Project Management',ops:'Operations'};
-let smAccess={};
-function smBlankAccess(){var o={};smProds.forEach(function(p){o[p]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false,cooling_room:false};});return o;}
-/* Which dashboard columns apply to a given product (finance=budget only, operations=inventory only (Project Management), ops=cooling room (Operations dept), else the 4 grapes-style). */
-function smProdDbs(p){return p==='finance'?['budget','board_review']:(p==='operations'?['inventory']:(p==='ops'?['cooling_room']:['shipments','qc','harvest','budget']));}
-function smProdOn(p){var a=smAccess[p];return !!(a&&(a.shipments||a.qc||a.harvest||a.budget||a.inventory||a.board_review||a.cooling_room));}
-// Build the matrix rows UI from smAccess
-const smDbLabels={shipments:'Shipments',qc:'Quality Control',harvest:'Harvest Funnel',budget:'Labor Budget',inventory:'Inventory',board_review:'Board Review 2026',cooling_room:'Cooling Room Monitor'};
-const smGroups=[{label:'Products',keys:['grapes','mango','pomegranate','citrus','potatoes']},{label:'Departments',keys:['finance','operations','ops']}];
+// smAccess[product] = {dashboardKey:bool}
+const smProdLabels={};REG.prods.forEach(function(x){smProdLabels[x.p]=x.n;});REG.deptKeys.forEach(function(p){smProdLabels[p]=REG.deptName[p];});
+let smAccess={}, _smExtra={};   // _smExtra: keys the registry doesn't know, kept on save
+function smBlankAccess(){var o={};smProds.forEach(function(p){o[p]={};});return o;}
+function smProdDbs(p){return apValid(p);}
+function smProdOn(p){var a=smAccess[p]||{};return Object.keys(a).some(function(d){return a[d];});}
+function smLabel(p,d){return REG.label[p+'::'+d]||d;}
+const smGroups=[{label:'Products',keys:REG.prodKeys},{label:'Departments',keys:REG.deptKeys}];
 let smOpenG={};
 function smTogGroup(p){smOpenG[p]=!smOpenG[p];smRenderMatrix();}
 // All [product,dashboard] pairs across every group (for the master "Select all").
@@ -1930,7 +2051,7 @@ function smAllPairs(){var out=[];smGroups.forEach(function(g){g.keys.forEach(fun
 function smMxTogAll(){
   var pairs=smAllPairs();
   var allOn=pairs.length>0&&pairs.every(function(pd){return (smAccess[pd[0]]||{})[pd[1]];});
-  pairs.forEach(function(pd){ if(!smAccess[pd[0]])smAccess[pd[0]]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false,cooling_room:false}; smAccess[pd[0]][pd[1]]=!allOn; });
+  pairs.forEach(function(pd){ if(!smAccess[pd[0]])smAccess[pd[0]]={}; smAccess[pd[0]][pd[1]]=!allOn; });
   smRenderMatrix();
 }
 function smRenderMatrix(){
@@ -1948,7 +2069,7 @@ function smRenderMatrix(){
           +'<div class="sm-gchk" title="Select all '+smProdLabels[p]+' dashboards" onclick="event.stopPropagation();smMxTogProd(\''+p+'\')">'+chk(allOn)+'</div>'
           +'<span class="sm-gname">'+smProdLabels[p]+'</span><span class="sm-gcnt">'+cnt+'/'+dbs.length+'</span><i class="ti ti-chevron-right sm-gchev" style="font-size:15px"></i></div>'
         +'<div class="sm-gbody">'
-        +dbs.map(function(d){return '<div class="sm-dbrow" data-prod="'+p+'" data-db="'+d+'" onclick="smMxTog(this)">'+chk(!!a[d])+'<span class="dn">'+(smDbLabels[d]||d)+'</span></div>';}).join('')
+        +dbs.map(function(d){return '<div class="sm-dbrow" data-prod="'+p+'" data-db="'+d+'" onclick="smMxTog(this)">'+chk(!!a[d])+'<span class="dn">'+escH(smLabel(p,d))+'</span></div>';}).join('')
         +'</div></div>';
     }).join('');
     return '<div class="sm-glabel">'+g.label+'</div>'+rows;
@@ -1956,24 +2077,32 @@ function smRenderMatrix(){
   host.innerHTML=master+groups;
 }
 // Toggle a single product-dashboard cell
-function smMxTog(el){var p=el.dataset.prod,db=el.dataset.db;if(!smAccess[p])smAccess[p]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false,cooling_room:false};smAccess[p][db]=!smAccess[p][db];smRenderMatrix();}
+function smMxTog(el){var p=el.dataset.prod,db=el.dataset.db;if(!smAccess[p])smAccess[p]={};smAccess[p][db]=!smAccess[p][db];smRenderMatrix();}
 // "Select all" toggle for a group: if every dashboard is on -> turn all off; else turn all on.
-function smMxTogProd(p){var dbs=smProdDbs(p);var a=smAccess[p]||{};var allOn=dbs.length>0&&dbs.every(function(d){return a[d];});smAccess[p]={shipments:false,qc:false,harvest:false,budget:false,inventory:false,board_review:false,cooling_room:false};if(!allOn)dbs.forEach(function(d){smAccess[p][d]=true;});smOpenG[p]=true;smRenderMatrix();}
+function smMxTogProd(p){var dbs=smProdDbs(p);var a=smAccess[p]||{};var allOn=dbs.length>0&&dbs.every(function(d){return a[d];});smAccess[p]={};if(!allOn)dbs.forEach(function(d){smAccess[p][d]=true;});smOpenG[p]=true;smRenderMatrix();}
 // Convert smAccess -> compact map {product:[dbs]} for saving; also legacy flat arrays for back-compat
 function smAccessToConfig(){
-  var access={},prods=[],dbsSet={};
-  smProds.forEach(function(p){
+  var access={},prods=[],dbsSet={},keys=smProds.slice();
+  Object.keys(_smExtra).forEach(function(p){if(keys.indexOf(p)<0)keys.push(p);});
+  keys.forEach(function(p){
     var a=smAccess[p]||{};var list=smProdDbs(p).filter(function(d){return a[d];});
+    (_smExtra[p]||[]).forEach(function(d){if(list.indexOf(d)<0)list.push(d);});   // keep unknown keys
     if(list.length){access[p]=list;prods.push(p);list.forEach(function(d){dbsSet[d]=true;});}
   });
   return {access:access,products:prods,dashboards:Object.keys(dbsSet)};
 }
 // Load config (new nested OR legacy flat) into smAccess
 function smConfigToAccess(cfg){
-  cfg=cfg||{};smAccess=smBlankAccess();
+  cfg=cfg||{};smAccess=smBlankAccess();_smExtra={};
   if(cfg.access&&typeof cfg.access==='object'){
-    // new format
-    smProds.forEach(function(p){var list=cfg.access[p]||[];smDbs.forEach(function(d){smAccess[p][d]=list.indexOf(d)>-1;});});
+    // new format; keys the registry doesn't know go to _smExtra and are saved back untouched
+    Object.keys(cfg.access).forEach(function(p){
+      var v=smProdDbs(p);
+      (cfg.access[p]||[]).forEach(function(d){
+        if(smAccess[p]&&v.indexOf(d)>-1) smAccess[p][d]=true;
+        else (_smExtra[p]=_smExtra[p]||[]).push(d);
+      });
+    });
   } else {
     // legacy: flat products[] x dashboards[] -> apply those dashboards to each listed product
     var prods=cfg.products||[],dbs=cfg.dashboards||[];
@@ -2169,7 +2298,7 @@ async function smGrant(){
 }
 
 function smReset(){
-  _editPermId=null;
+  _editPermId=null;_smExtra={};
   window._pendingReqId=null;
   var _nx=document.getElementById('sm-nx');if(_nx){_nx.disabled=false;_nx.textContent='Next';}
   smStep=1;smUser=null;smRole=null;smAllTabs=true;
