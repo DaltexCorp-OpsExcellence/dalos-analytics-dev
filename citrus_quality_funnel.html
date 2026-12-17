@@ -282,7 +282,7 @@ td.dn{color:#15803d}td.up{color:#dc2626}
     <div><label for="fFarm">Farm</label><select id="fFarm"></select></div>
     <div><label for="fVr">Variety</label><select id="fVr"></select></div>
     <div><label for="fPk">Plot</label><select id="fPk"></select></div>
-    <div><label for="fRd">Raw decision</label><select id="fRd"></select></div>
+    <div><label for="fRd">Raw grade</label><select id="fRd"></select></div>
     <div><label for="fEd">Export decision</label><select id="fEd"></select></div>
     <div><label for="fCd">Client decision</label><select id="fCd"></select></div>
     <button type="button" class="rst" id="fReset">Reset</button>
@@ -393,9 +393,9 @@ async function getAll(url,opt){const out=[];
   return out}
 async function loadRaw(){
   const cols=FN.filter(f=>f[0]).map(f=>f[0]);
-  const xs=await getAll(SB+'/rest/v1/raw_inspections?select=packhouse,tab,source_row,insp_date,truck_no,farm,variety,sector,plot,decision,'+cols.join(',')+'&insp_date=gte.'+FROM+'&order=insp_date.asc',{headers:H});
+  const xs=await getAll(SB+'/rest/v1/raw_inspections?select=packhouse,tab,source_row,insp_date,truck_no,farm,variety,sector,plot,grade,'+cols.join(',')+'&insp_date=gte.'+FROM+'&order=insp_date.asc',{headers:H});
   RAW=xs.map(x=>{const farm=fmN(x.farm),d=FN.map(f=>f[0]?+x[f[0]]||0:0),plot=(x.sector?x.sector+'-':'')+(x.plot||'—');
-    return{st:'raw',...dk(x.insp_date),ph:phN(x.packhouse),farm,vr:vrN(x.variety),plot,pk:farm+'|'+plot,dec:String(x.decision||'').toUpperCase().startsWith('R')?'Rejected':'Accepted',d,tot:d.reduce((a,b)=>a+b,0),
+    return{st:'raw',...dk(x.insp_date),ph:phN(x.packhouse),farm,vr:vrN(x.variety),plot,pk:farm+'|'+plot,dec:x.grade?'Grade '+x.grade:'No grade',d,tot:d.reduce((a,b)=>a+b,0),
       tno:String(x.truck_no||'').trim()||'–',src:x.packhouse+' · '+(x.tab==='Purchase'?'Purchase':'Farm')+' row '+x.source_row}})}
 /* date → sortable day key (Aug..May in season order) + year */
 function dk(s){if(!s)return{key:0,y:0};const [y,m,dd]=String(s).slice(0,10).split('-').map(Number);return{key:(m<6?m+12:m)*100+dd,y}}
@@ -417,7 +417,7 @@ async function loadQc(){
 /* Filters: packhouse, farm, variety and plot apply to all three checks; each decision filter only to its own check */
 const S={ph:'All',farm:'All',vr:'All',pk:'All',rd:'All',ed:'All',cd:'All'};
 const SHARED=['ph','farm','vr','pk'],DECK={raw:'rd',exp:'ed',qc:'cd'};
-const ALL={ph:'All packhouses',farm:'All farms',vr:'All varieties',pk:'All plots',rd:'All trucks',ed:'All sessions',cd:'All reports'};
+const ALL={ph:'All packhouses',farm:'All farms',vr:'All varieties',pk:'All plots',rd:'All grades',ed:'All sessions',cd:'All reports'};
 const okIn=(o,st,skip)=>SHARED.every(k=>k===skip||S[k]==='All'||o[k]===S[k])&&(DECK[st]===skip||S[DECK[st]]==='All'||o.dec===S[DECK[st]]);
 const pick=(st,skip)=>({raw:RAW,exp:EXP,qc:QC}[st]).filter(o=>okIn(o,st,skip));
 const optHtml=(opts,cur,key)=>opts.map(o=>`<option value="${esc(o)}"${cur===o?' selected':''}>${esc(o==='All'?ALL[key]:o)}</option>`).join('');
@@ -440,7 +440,7 @@ document.getElementById('fReset').onclick=()=>{Object.keys(S).forEach(k=>S[k]='A
 
 /* Averages. Raw: trucks counted equally. Export: each session = its matching samples' average, sessions counted equally.
    Client QC: each report = its matching samples' average, reports counted equally. */
-function aggRaw(rs){return{n:rs.length,d:FN.map((f,i)=>avg(rs,r=>r.d[i])),rej:rs.filter(r=>r.dec==='Rejected').length}}
+function aggRaw(rs){return{n:rs.length,d:FN.map((f,i)=>avg(rs,r=>r.d[i])),gc:rs.filter(r=>r.dec==='Grade C').length}}
 function aggExp(ps){const m=new Map();for(const p of ps){if(!m.has(p.sid))m.set(p.sid,[]);m.get(p.sid).push(p)}
   const ss=[...m.values()].map(g=>{const n=g.reduce((a,p)=>a+p.n,0);return{n,dec:g[0].dec,d:FN.map((f,i)=>n?g.reduce((a,p)=>a+p.d[i]*p.n,0)/n:avg(g,p=>p.d[i]))}});
   return{n:ss.length,samples:ss.reduce((a,s)=>a+s.n,0),d:FN.map((f,i)=>avg(ss,s=>s.d[i])),rej:ss.filter(s=>s.dec==='Rejected').length}}
@@ -460,7 +460,7 @@ function stages(R,E,Q){
   const chg=(a,b,lbl)=>a>0&&b>=0?`<span class="dl ${b<=a?'dn':'up'}">${b<=a?Math.round((1-b/a)*100)+'% fewer defects than '+lbl:Math.round((b/a-1)*100)+'% more defects than '+lbl}</span>`:'';
   const click=(n,show,lbl)=>n?` role="button" tabindex="0" title="Click to see the ${lbl} behind this" data-dr="${drK({kicker:{raw:'1 · Raw intake',exp:'2 · Export inspection',qc:'3 · Client QC report'}[show],title:'All '+lbl,...CUR,d:null,show})}"`:'';
   document.getElementById('stages').innerHTML=
-   `<div class="stg"${click(R.n,'raw','trucks')}><div class="k">1 · Raw intake</div>${ERR.raw?na('','Could not load: '+ERR.raw):R.n?`<div class="v">${f1(rt)}%</div><div class="s">${R.n} trucks · ${R.rej} rejected</div>`:na('','No raw trucks match these filters')}</div><div class="arr" aria-hidden="true">→</div>`+
+   `<div class="stg"${click(R.n,'raw','trucks')}><div class="k">1 · Raw intake</div>${ERR.raw?na('','Could not load: '+ERR.raw):R.n?`<div class="v">${f1(rt)}%</div><div class="s">${R.n} trucks · ${R.gc} graded C</div>`:na('','No raw trucks match these filters')}</div><div class="arr" aria-hidden="true">→</div>`+
    `<div class="stg e"${click(E.n,'exp','sessions')}><div class="k">2 · Export inspection</div>${ERR.exp?na('','Could not load: '+ERR.exp):E.n?`<div class="v">${f1(et)}%</div><div class="s">${E.n} sessions · ${E.samples} samples · ${E.rej} rejected</div>${R.n?chg(rt,et,'at raw intake'):''}`:na('','No export inspections match these filters')}</div><div class="arr" aria-hidden="true">→</div>`+
    `<div class="stg q"${click(Q.n,'qc','reports')}><div class="k">3 · Client QC report</div>${ERR.qc?na('','Could not load: '+ERR.qc):Q.n?`<div class="v">${f1(qt)}%</div><div class="s">${Q.n} reports · ${Q.samples} samples · ${Q.rej} rejected</div>${E.n?chg(et,qt,'at export'):''}`:na('',QC.length?'No client QC reports match these filters':'No citrus client QC reports yet this season')}</div>`;
 }
@@ -492,7 +492,7 @@ function roll(R,E,Q){const M=mapped(R,E);
 }
 /* Panel filters for "Defect groups through the funnel": only this panel, on top of the page filters */
 const PF={secs:{ph:'All',farm:'All',vr:'All',rd:'All',ed:'All',cd:'All'}};
-const PFD={ph:['All packhouses',null],farm:['All farms',null],vr:['All varieties',null],rd:['All raw decisions','raw'],ed:['All export decisions','exp'],cd:['All client decisions','qc']};
+const PFD={ph:['All packhouses',null],farm:['All farms',null],vr:['All varieties',null],rd:['All raw grades','raw'],ed:['All export decisions','exp'],cd:['All client decisions','qc']};
 const pfPass=(p,o,st,skip)=>Object.keys(PFD).every(k=>k===skip||PF[p][k]==='All'||(PFD[k][1]?PFD[k][1]!==st||o.dec===PF[p][k]:o[k]===PF[p][k]));
 const pfGet=(p,st,skip)=>CUR[st].filter(o=>pfPass(p,o,st,skip));
 function pfBar(p,id){const f=PF[p],sts=k=>PFD[k][1]?[PFD[k][1]]:['raw','exp','qc'],vo=(k,o)=>PFD[k][1]?o.dec:o[k];
@@ -541,7 +541,7 @@ const ov=document.getElementById('ov'),md=document.getElementById('md');let last
 const MON=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dl=k=>{if(!k)return'–';const m=Math.floor(k/100),d=k%100;return d+' '+MON[m>12?m-12:m]};
 /* pop-up filters: [label, the check it belongs to (null = all three)] */
-const MFK={ph:['Packhouse',null],farm:['Farm',null],vr:['Variety',null],pk:['Plot',null],rd:['Raw decision','raw'],ed:['Export decision','exp'],cd:['Client decision','qc']};
+const MFK={ph:['Packhouse',null],farm:['Farm',null],vr:['Variety',null],pk:['Plot',null],rd:['Raw grade','raw'],ed:['Export decision','exp'],cd:['Client decision','qc']};
 const BDK={farm:['Farm',o=>o.farm,k=>k],vr:['Variety',o=>o.vr,k=>k],pk:['Plot',o=>o.pk+'|'+o.vr,k=>{const p=k.split('|');return p[0]+' '+p[1]+' · '+p[2]}],ph:['Packhouse',o=>o.ph,k=>k],day:['Day',o=>String(o.key),k=>dl(+k)]};
 const STN={raw:['Raw trucks','truck','trucks'],exp:['Export sessions','session','sessions'],qc:['Client QC reports','report','reports']};
 function head(kicker,title,sub){
@@ -560,7 +560,7 @@ function reports(xs){const m=new Map();for(const x of xs){if(!m.has(x.rid))m.set
   return[...m.values()].map(g=>{const q=QK.map((k,i)=>avg(g,x=>x.q[i]));
     return{st:'qc',rid:g[0].rid,rnum:g[0].rnum,ctr:g[0].ctr,key:g[0].key,y:g[0].y,ph:g[0].ph,vr:g[0].vr,dec:g[0].dec,n:g.length,farm:[...new Set(g.map(x=>x.farm))].join(' + '),plot:[...new Set(g.map(x=>x.plot))].join(' + '),q,tot:sum(q)}})}
 const qOf=d=>d!=null&&FN[d][4]!=null?QI[FN[d][4]]:-1;
-const decChip=s=>`<span class="chip ${/reject/i.test(s)?'bad':/accept/i.test(s)?'ok':'warn'}">${esc(s)}</span>`;
+const decChip=s=>`<span class="chip ${/reject|grade c/i.test(s)?'bad':/accept|grade a/i.test(s)?'ok':'warn'}">${esc(s)}</span>`;
 function renderPop(){const f=STACK[STACK.length-1];if(!f){closePop();return}
   if(f.det){renderDet(f);return}
   const d=f.d,qd=qOf(d),G=f.set;
