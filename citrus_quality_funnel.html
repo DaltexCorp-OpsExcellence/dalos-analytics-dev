@@ -264,7 +264,10 @@ td.dn{color:#15803d}td.up{color:#dc2626}
 .stg[data-dr]{cursor:pointer;transition:box-shadow .2s,transform .2s}.stg[data-dr]:hover{box-shadow:var(--shadow2);transform:translateY(-2px)}
 .stg[data-dr]:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 #secs .clk{cursor:pointer;border-radius:6px}#secs .r.clk:hover{background:#fff7ed}#secs .h.clk:hover{color:var(--orange)}
-#trace tr.clk,#fv tr.clk{cursor:pointer}#trace tr.clk:hover td,#fv tr.clk:hover td{background:#fff7ed}
+#trace tr.clk,#fv tr.clk,#pl tr.clk{cursor:pointer}#trace tr.clk:hover td,#fv tr.clk:hover td,#pl tr.clk:hover td{background:#fff7ed}
+#pl td.na{color:#c3cad9}#pl .tip{display:block;font-size:11px;color:#92400e;margin-top:2px;white-space:nowrap}
+.pls{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.pls>div{background:var(--bg);border-radius:10px;padding:8px 12px;min-width:120px}
+.pls b{display:block;font:600 18px var(--mono);color:var(--navy)}.pls span{font-size:11.5px;color:var(--text2)}
 @media(max-width:760px){.stages{grid-template-columns:minmax(0,1fr)}.arr{transform:rotate(90deg);height:20px}}
 </style>
 <section class="hero"><div class="hin">
@@ -282,6 +285,7 @@ td.dn{color:#15803d}td.up{color:#dc2626}
     <div><label for="fFarm">Farm</label><select id="fFarm"></select></div>
     <div><label for="fVr">Variety</label><select id="fVr"></select></div>
     <div><label for="fPk">Plot</label><select id="fPk"></select></div>
+    <div><label for="fMt">Matching</label><select id="fMt" title="Only plots that were checked at both raw intake and export inspection (same farm, plot and variety)"></select></div>
     <div><label for="fRd">Raw grade</label><select id="fRd"></select></div>
     <div><label for="fEd">Export decision</label><select id="fEd"></select></div>
     <div><label for="fCd">Client decision</label><select id="fCd"></select></div>
@@ -298,6 +302,15 @@ td.dn{color:#15803d}td.up{color:#dc2626}
       <div class="pc"><label for="vTr">Sort by</label><select id="vTr"></select></div></div>
       <div class="scroll"><table id="trace"></table></div>
       <p class="note" id="trNote"></p>
+    </div>
+
+    <div class="panel c12">
+      <div class="ph"><div><h2>Plot by plot</h2>
+      <div class="sub">Raw trucks joined to export inspections on farm + plot + variety, so a plot with two varieties gives two rows · click a row to drill in</div></div>
+      <div class="pc"><label for="vPl">Show</label><select id="vPl"></select></div></div>
+      <div class="pls" id="plSum"></div>
+      <div class="scroll"><table id="pl"></table></div>
+      <p class="note" id="plNote"></p>
     </div>
 
     <div class="panel c6">
@@ -415,10 +428,14 @@ async function loadQc(){
     return{st:'qc',...dk(x.load_date||x.created_date),rid:x.report_id,rnum:x.qc_report_number||'–',ctr:x.container_number||'–',ph:phN(x.packhouse_id),farm,vr:vrN(x.sample_variety||x.variety),plot:x.sample_plot||'—',pk:farm+'|'+(x.sample_plot||'—'),dec:x.client_decision?String(x.client_decision).trim():'(no decision)',q:QK.map(q=>+x[q[0]]||0)}})}
 
 /* Filters: packhouse, farm, variety and plot apply to all three checks; each decision filter only to its own check */
-const S={ph:'All',farm:'All',vr:'All',pk:'All',rd:'All',ed:'All',cd:'All'};
+const S={ph:'All',farm:'All',vr:'All',pk:'All',mt:'All',rd:'All',ed:'All',cd:'All'};
 const SHARED=['ph','farm','vr','pk'],DECK={raw:'rd',exp:'ed',qc:'cd'};
 const ALL={ph:'All packhouses',farm:'All farms',vr:'All varieties',pk:'All plots',rd:'All grades',ed:'All sessions',cd:'All reports'};
-const okIn=(o,st,skip)=>SHARED.every(k=>k===skip||S[k]==='All'||o[k]===S[k])&&(DECK[st]===skip||S[DECK[st]]==='All'||o.dec===S[DECK[st]]);
+/* Plot join: raw and export line up on farm + plot + variety. A row with no plot never joins. */
+const plotK=o=>o.farm+'|'+o.plot+'|'+o.vr;
+let MATCH=new Set();
+function buildMatch(){const r=new Set(RAW.filter(o=>o.plot!=='—').map(plotK));MATCH=new Set(EXP.filter(o=>o.plot!=='—').map(plotK).filter(k=>r.has(k)))}
+const okIn=(o,st,skip)=>SHARED.every(k=>k===skip||S[k]==='All'||o[k]===S[k])&&(DECK[st]===skip||S[DECK[st]]==='All'||o.dec===S[DECK[st]])&&(skip==='mt'||S.mt==='All'||MATCH.has(plotK(o)));
 const pick=(st,skip)=>({raw:RAW,exp:EXP,qc:QC}[st]).filter(o=>okIn(o,st,skip));
 const optHtml=(opts,cur,key)=>opts.map(o=>`<option value="${esc(o)}"${cur===o?' selected':''}>${esc(o==='All'?ALL[key]:o)}</option>`).join('');
 function sel(id,key,opts){const el=document.getElementById(id);if(S[key]!=='All'&&!opts.includes(S[key]))opts.push(S[key]);
@@ -435,6 +452,9 @@ function filters(){
   const el=document.getElementById('fPk'),farms=[...new Set([...m.keys()].map(k=>k.split('|')[0]))].sort();
   el.innerHTML=`<option value="All">All plots${S.farm!=='All'?' in '+esc(S.farm):''}</option>`+farms.map(f=>`<optgroup label="${esc(f)}">`+[...m.keys()].filter(k=>k.split('|')[0]===f).sort().map(k=>`<option value="${esc(k)}"${k===S.pk?' selected':''}>${esc(k.split('|')[1])} · ${esc([...m.get(k)].sort().join(', '))}</option>`).join('')+'</optgroup>').join('');
   el.onchange=()=>{S.pk=el.value;render()};
+  const mt=document.getElementById('fMt');
+  mt.innerHTML=`<option value="All"${S.mt==='All'?' selected':''}>All plots</option><option value="Both"${S.mt==='Both'?' selected':''}>Only plots in raw and export</option>`;
+  mt.onchange=()=>{S.mt=mt.value;render()};
 }
 document.getElementById('fReset').onclick=()=>{Object.keys(S).forEach(k=>S[k]='All');render()};
 
@@ -453,6 +473,8 @@ const V={tr:'raw',fv:'fv'};
 function pSel(id,key,opts){const el=document.getElementById(id);
   el.innerHTML=opts.map(([v,l])=>`<option value="${v}"${V[key]===v?' selected':''}>${esc(l)}</option>`).join('');el.onchange=()=>{V[key]=el.value;render()}}
 pSel('vTr','tr',[['raw','Raw %'],['exp','Export %'],['chg','Change']]);
+V.pl='all';
+pSel('vPl','pl',[['all','All plots'],['both','In raw and export'],['raw','Raw only'],['exp','Export only']]);
 pSel('vFv','fv',[['fv','Farm and variety'],['farm','Farm'],['vr','Variety'],['pk','Plot'],['ph','Packhouse']]);
 
 function stages(R,E,Q){
@@ -525,12 +547,40 @@ function fv(rr,ee,qq){const [lbl,kf]=FVK[V.fv];document.getElementById('fvT').te
      `${o.Q.n?`<td class="m">${o.Q.n}</td><td class="m">${f1(o.qt)}%</td>`:na+na}</tr>`).join('')+
    (L.length?'':'<tr><td colspan="8">Nothing matches these filters</td></tr>')+'</tbody>';
 }
+/* Plot by plot: one row per farm + plot + variety, with whether it was seen at raw, export or both.
+   A plot seen on one side only gets a hint when the other side has a plot one letter or digit away (likely a typo). */
+const near=(a,b)=>a.length===b.length&&[...a].filter((c,i)=>c!==b[i]).length===1;
+const topDef=(A,side)=>{let bi=-1;FN.forEach((f,i)=>{if(f[side?3:2]&&A.d[i]>=.005&&(bi<0||A.d[i]>A.d[bi]))bi=i});return bi<0?null:[FN[bi][side?3:2],A.d[bi]]};
+function plots(rr,ee,qq){
+  const g=new Map(),add=(o,j)=>{const k=plotK(o)+(o.plot==='—'?'|'+j:'');if(!g.has(k))g.set(k,[[],[],[]]);g.get(k)[j].push(o)};
+  rr.forEach(o=>add(o,0));ee.forEach(o=>add(o,1));qq.forEach(o=>add(o,2));
+  const L=[...g.entries()].filter(([k,v])=>v[0].length||v[1].length).map(([k,[a,b,c]])=>{const [farm,plot,vr]=k.split('|'),R=aggRaw(a),E=aggExp(b),Q=aggQc(c);
+    return{farm,plot,vr,a,b,c,R,E,Q,rt:sum(R.d),et:sum(E.d),qt:sum(Q.q),m:a.length&&b.length?'both':a.length?'raw':'exp'}});
+  for(const o of L)if(o.m!=='both'&&o.plot!=='—')o.tip=L.filter(x=>x.m===(o.m==='raw'?'exp':'raw')&&x.farm===o.farm&&x.vr===o.vr&&x.plot!=='—'&&near(x.plot,o.plot)).map(x=>x.plot);
+  const cnt=m=>L.filter(o=>o.m===m),bo=cnt('both'),ro=cnt('raw'),eo=cnt('exp');
+  const rT=sum(L.map(o=>o.R.n)),eT=sum(L.map(o=>o.E.n)),rB=sum(bo.map(o=>o.R.n)),eB=sum(bo.map(o=>o.E.n));
+  document.getElementById('plSum').innerHTML=
+    `<div><b>${bo.length}</b><span>plots in raw and export</span></div><div><b>${ro.length}</b><span>raw only · ${sum(ro.map(o=>o.R.n))} trucks</span></div><div><b>${eo.length}</b><span>export only · ${sum(eo.map(o=>o.E.n))} sessions</span></div>`+
+    (rT?`<div><b>${Math.round(rB/rT*100)}%</b><span>of raw trucks are on a matched plot</span></div>`:'')+(eT?`<div><b>${Math.round(eB/eT*100)}%</b><span>of export sessions are on a matched plot</span></div>`:'');
+  const rank={both:0,raw:1,exp:2},show=L.filter(o=>V.pl==='all'||o.m===V.pl).sort((x,y)=>rank[x.m]-rank[y.m]||(y.R.n+y.E.n)-(x.R.n+x.E.n)||x.farm.localeCompare(y.farm)||x.plot.localeCompare(y.plot));
+  const qOn=QC.length>0,na='<td class="m na">—</td>';
+  const chip={both:'<span class="chip ok">Both</span>',raw:'<span class="chip warn">Raw only</span>',exp:'<span class="chip warn">Export only</span>'};
+  const td=t=>t?`<td>${esc(t[0])} <span class="qcv">${f2(t[1])}%</span></td>`:'<td class="na">—</td>';
+  document.getElementById('pl').innerHTML=`<thead><tr><th>Farm</th><th>Plot</th><th>Variety</th><th>Seen at</th><th class="m">Raw trucks</th><th class="m">Raw %</th><th>Main raw defect</th><th class="m">Export sessions</th><th class="m">Export %</th><th>Main export defect</th><th class="m">Raw → export</th>${qOn?'<th class="m">QC reports</th><th class="m">Client QC %</th>':''}</tr></thead><tbody>`+
+    show.map(o=>`<tr class="clk" title="Click to see the trucks and sessions for this plot" data-dr="${drK({kicker:'Plot · '+o.farm,title:o.plot+' · '+o.vr,raw:o.a,exp:o.b,qc:o.c,d:null,show:o.a.length?'raw':'exp'})}"><td><b>${esc(o.farm)}</b></td><td><b>${esc(o.plot)}</b>${o.tip&&o.tip.length?`<span class="tip">${o.m==='raw'?'Export':'Raw'} has ${esc(o.tip.join(', '))}: typo?</span>`:''}</td><td>${esc(o.vr)}</td><td>${chip[o.m]}</td>`+
+      (o.R.n?`<td class="m">${o.R.n}</td><td class="m">${f1(o.rt)}%</td>${td(topDef(o.R,0))}`:na+na+'<td class="na">—</td>')+
+      (o.E.n?`<td class="m">${o.E.n}</td><td class="m">${f1(o.et)}%</td>${td(topDef(o.E,1))}`:na+na+'<td class="na">—</td>')+
+      (o.R.n&&o.E.n&&o.rt>0?`<td class="m ${o.et<=o.rt?'dn':'up'}">${o.et<=o.rt?Math.round((1-o.et/o.rt)*100)+'% fewer':Math.round((o.et/o.rt-1)*100)+'% more'}</td>`:na)+
+      (qOn?(o.Q.n?`<td class="m">${o.Q.n}</td><td class="m">${f1(o.qt)}%</td>`:na+na):'')+'</tr>').join('')+
+    (show.length?'':`<tr><td colspan="${qOn?13:11}">No plots here for these filters</td></tr>`)+'</tbody>';
+  document.getElementById('plNote').innerHTML='Plot names are matched exactly as typed (sector-plot, e.g. 47-02A). An export session with samples from several plots counts under each of its plots, with only that plot’s samples. Rows with no plot written never match.'+(ro.length+eo.length?' Plots on one side only are often a typo or a plot packed on a day it wasn’t inspected; a hint shows when the other side has a plot one character away.':'');
+}
 function hero(R,E,Q){
   const st=[[R.n,'Raw trucks'],[E.n,'Export inspections'],[Q.n,'Client QC reports']];
   document.getElementById('hst').innerHTML=st.map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('')}
 function render(){filters();const rr=pick('raw'),ee=pick('exp'),qq=pick('qc'),R=aggRaw(rr),E=aggExp(ee),Q=aggQc(qq);
   DR={};drN=0;CUR={raw:rr,exp:ee,qc:qq};
-  hero(R,E,Q);stages(R,E,Q);trace(R,E,Q);secs();roll(R,E,Q);fv(rr,ee,qq)}
+  hero(R,E,Q);stages(R,E,Q);trace(R,E,Q);plots(rr,ee,qq);secs();roll(R,E,Q);fv(rr,ee,qq)}
 
 /* ---------- Drill-through pop-up (same pattern as Raw and Export Inspection). It never changes the page filters. ----------
    A frame = the raw trucks, export session parts and client QC samples behind what was clicked, with its own filters,
@@ -668,7 +718,7 @@ document.querySelector('main').addEventListener('keydown',e=>{if((e.key==='Enter
   try{await loadRaw()}catch(e){ERR.raw=e.message}
   const rs=await Promise.allSettled([loadExp(),loadQc()]);
   if(rs[0].status==='rejected')ERR.exp=rs[0].reason.message;if(rs[1].status==='rejected')ERR.qc=rs[1].reason.message;
-  render();
+  buildMatch();render();
 })();
 }
 </script>
