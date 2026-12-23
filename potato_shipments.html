@@ -22,6 +22,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 /* ---- potato-specific additions on top of citrus_dash.css ---- */
+.main{overflow-x:clip;overflow-y:visible;min-width:0}   /* a scrolling wrapper drops the sticky filter bar onto the cards until the first scroll */
 [hidden]{display:none!important}
 .tab-pane{display:none}.tab-pane.on{display:block}
 .demo-banner{display:none;align-items:center;gap:10px;background:var(--amber-bg);border:1px solid var(--amber-br);color:#92400e;border-radius:var(--r2);padding:10px 14px;margin-bottom:14px;font-size:12px;line-height:1.5}
@@ -487,11 +488,10 @@ function buildFilters(){
   ff.value=F.from;ft.value=F.to;
   document.getElementById('f-ms').innerHTML=FDIMS.map(function(k){
     var vals=uniq(ROWS.map(function(r){return dv(r,k);})).sort();
-    if(vals.length<2)return '';
     return '<div class="ms" data-f="'+k+'"><button class="ms-btn"><span class="ms-lbl">'+DIMS[k].label+'</span><span class="cnt" style="display:none"></span><i class="ti ti-chevron-down" style="font-size:10px"></i></button>'
       +'<div class="ms-dd"><div style="padding:4px 6px;border-bottom:1px solid var(--border);position:sticky;top:0;background:#fff;z-index:2"><input type="text" class="ms-q" placeholder="Search…" style="width:100%;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:11px;outline:none;font-family:inherit"></div>'
       +'<label class="ms-opt ms-all"><input type="checkbox" checked data-all="1"> All</label>'
-      +vals.map(function(v){return '<label class="ms-opt" data-q="'+esc(v.toLowerCase())+'"><input type="checkbox" data-v="'+esc(v)+'"> '+esc(v)+'</label>';}).join('')
+      +vals.map(function(v){return '<label class="ms-opt" data-q="'+esc(v.toLowerCase())+'"><input type="checkbox" data-v="'+esc(v)+'"> '+esc(v)+'</label>';}).join('')+(vals.length?'':'<div style="padding:6px 8px;font-size:11px;color:var(--text3)">Not filled in Vision yet</div>')
       +'</div></div>';
   }).join('');
   var host=document.getElementById('f-ms');
