@@ -614,7 +614,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       <button type="button" class="cat-card" id="cat-pivot" aria-expanded="false" aria-controls="cat-panel" onclick="pickCat('pivot')">
         <div class="cat-ico"><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="currentColor" opacity=".16"/><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/><path d="M20 20L31 11" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg></div>
         <div><div class="cat-name">Field crops</div><div class="cat-sub">Open-field crops</div></div>
-        <span class="cat-cnt">1 product</span>
+        <span class="cat-cnt">2 products</span>
       </button>
     </div>
 
@@ -761,6 +761,28 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       </div>
     </div>
 
+    <!-- POTATOES (access key: potato, because "potatoes" is the Sweet Potatoes key) -->
+    <div class="product-card" id="pc-potato" data-prod="potato" data-hub="potato_shipments.html">
+      <span class="pc-badge badge-live"><i class="ti ti-circle-dot" style="font-size:9px"></i> Live</span>
+      <div class="pc-header">
+        <div class="pc-icon" style="background:#fdf6e3">🥔</div>
+        <div class="pc-info">
+          <div class="pc-name">Potatoes</div>
+          <div class="pc-desc">Potato export shipments: containers, lots, farms, packing and weight checks.</div>
+          <div class="pc-counts">
+            <span class="pc-count live"><i class="ti ti-circle-dot"></i>1 Live</span>
+          </div>
+        </div>
+      </div>
+      <div class="pc-divider"></div>
+      <div class="pc-footer">
+        <div class="pc-dashboards">
+          <span class="pc-dash-chip live" data-db="shipments">Shipments</span>
+        </div>
+        <div class="pc-arrow"><i class="ti ti-arrow-right"></i></div>
+      </div>
+    </div>
+
     </div><!-- /grid-pivot -->
 
     <!-- A product's dashboards (filled by the drill-down script) -->
@@ -804,7 +826,9 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       potatoes:{name:'Sweet Potatoes',hub:null,items:[
         {k:'shipments',n:'Shipments',ic:'📦',bg:'#f0fdf4',st:'live',href:'sweet_potato_shipments.html',d:'Sweet potato export shipments, container tracking and market performance.'},
         {k:'qc',n:'Quality Control',ic:'🔬',bg:'#eff6ff',st:'soon',d:'Container inspection results and defect analysis.'},
-        {k:'harvest',n:'Harvest Funnel',ic:'🌱',bg:'#f0fdf4',st:'soon',d:'Harvest to packhouse to export conversion tracking.'}]}
+        {k:'harvest',n:'Harvest Funnel',ic:'🌱',bg:'#f0fdf4',st:'soon',d:'Harvest to packhouse to export conversion tracking.'}]},
+      potato:{name:'Potatoes',hub:null,items:[
+        {k:'shipments',n:'Shipments',ic:'📦',bg:'#f0fdf4',st:'live',href:'potato_shipments.html',d:'Potato export shipments — containers, lots, farms, packing and standard vs Pascol weight.'}]}
     };
     var DEPTS={
       finance:{name:'Finance',hub:'finance_hub.html',acc:'finance',items:[
@@ -2540,7 +2564,8 @@ updateDate();
           citrus:{id:'pc-citrus',name:'Citrus'},
           mango:{id:'pc-mango',name:'Mango'},
           pomegranate:{id:'pc-pomegranate',name:'Pomegranate'},
-          potatoes:{id:'pc-potatoes',name:'Sweet Potatoes'}
+          potatoes:{id:'pc-potatoes',name:'Sweet Potatoes'},
+          potato:{id:'pc-potato',name:'Potatoes'}
         };
         allCards.forEach(function(c){c.style.display='';c.classList.add('locked');c.onclick=null;});
         Object.keys(cardMap2).forEach(function(prod){
@@ -2588,7 +2613,8 @@ updateDate();
         citrus:{id:'pc-citrus',name:'Citrus'},
         mango:{id:'pc-mango',name:'Mango'},
         pomegranate:{id:'pc-pomegranate',name:'Pomegranate'},
-        potatoes:{id:'pc-potatoes',name:'Sweet Potatoes'}
+        potatoes:{id:'pc-potatoes',name:'Sweet Potatoes'},
+        potato:{id:'pc-potato',name:'Potatoes'}
       };
 
       // Show all cards first, then lock/dim the ones not permitted
