@@ -23,7 +23,7 @@
   const norm=v=>v==null?'':String(v).trim();
   const words=s=>norm(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   const PH={kz:'Kafr El Zayat',stn_kafr_elzayat:'Kafr El Zayat',abdelwahab:'Abdelwahab'};
-  const packhouse=v=>PH[norm(v).toLowerCase()]||norm(v);
+  const packhouse=v=>{const n=norm(v).replace(/\s*packhouse$/i,'');return PH[n.toLowerCase()]||n};   // "KZ" and "KZ Packhouse" are the same place
 
   async function getAll(q){
     let out=[];

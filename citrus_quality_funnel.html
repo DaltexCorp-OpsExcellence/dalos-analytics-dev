@@ -390,7 +390,7 @@ const C3=['#142850','#DC6428','#0891b2'];
 
 /* The three sources name things slightly differently: normalise packhouse, farm and variety so they line up */
 const PHN={kz:'Kafr El Zayat',stnkafrelzayat:'Kafr El Zayat',kafrelzayat:'Kafr El Zayat',karma:'Karma',abdelwahab:'Abdelwahab',alsaleh:'Al Saleh'};
-const phN=s=>{const t=String(s||'').trim();return PHN[t.toLowerCase().replace(/[^a-z]/g,'')]||t||'—'};
+const phN=s=>{const t=String(s||'').trim();return PHN[t.toLowerCase().replace(/[^a-z]/g,'').replace(/packhouse$/,'')]||t||'—'};
 const VN={},FMN={};
 const vrN=s=>{const t=String(s||'').trim();if(!t)return'—';const k=t.toLowerCase().split(/\s+/).sort().join(' ');return VN[k]||(VN[k]=t)};
 const fmN=s=>{const t=String(s||'').trim();if(!t)return'—';const k=t.toLowerCase();return FMN[k]||(FMN[k]=t)};
