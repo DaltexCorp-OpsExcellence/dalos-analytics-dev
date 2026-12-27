@@ -34,6 +34,8 @@
         if(dra){dra.classList.remove('locked');dra.setAttribute('href','citrus_raw_inspection.html');}
         var dea=document.getElementById('dc-export');
         if(dea){dea.classList.remove('locked');dea.setAttribute('href','citrus_export_inspection.html');}
+        var dqc=document.getElementById('dc-qc');
+        if(dqc){dqc.classList.remove('locked');dqc.setAttribute('href','citrus_qc.html');}
         var dfu=document.getElementById('dc-funnel');
         if(dfu){dfu.classList.remove('locked');dfu.setAttribute('href','citrus_quality_funnel.html');}
         return;
@@ -58,10 +60,10 @@
         }
       }
 
-      // Raw Inspection, Export Inspection and Quality Funnel are built. Client QC is Coming Soon;
-      // when it is built give its card an id and add it here (key: qc).
+      // All four quality dashboards are built. A new one needs a card with an id and a line here.
       var LIVE={raw_inspection:{id:'dc-raw',href:'citrus_raw_inspection.html',name:'Raw Inspection'},
                 export_inspection:{id:'dc-export',href:'citrus_export_inspection.html',name:'Export Inspection'},
+                qc:{id:'dc-qc',href:'citrus_qc.html',name:'Client QC'},
                 quality_funnel:{id:'dc-funnel',href:'citrus_quality_funnel.html',name:'Quality Funnel'}};
 
       Object.keys(LIVE).forEach(function(db){
@@ -244,8 +246,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       <div class="hero-title">Citrus Quality</div>
       <div class="hero-sub">Follow citrus quality from the truck at the packhouse gate to the client's QC report — raw intake, export inspection, client QC and the funnel that connects them.</div>
       <div class="hero-stats">
-        <div class="hstat"><div class="hstat-val">3</div><div class="hstat-lbl">Live</div></div>
-        <div class="hstat"><div class="hstat-val">1</div><div class="hstat-lbl">Coming Soon</div></div>
+        <div class="hstat"><div class="hstat-val">4</div><div class="hstat-lbl">Live</div></div>
       </div>
     </div>
   </div>
@@ -292,18 +293,22 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
       </div>
     </a>
 
-    <!-- CLIENT QC — COMING SOON -->
-    <div class="dash-card coming">
+    <!-- CLIENT QC — LIVE -->
+    <a class="dash-card" id="dc-qc" href="citrus_qc.html" data-dk="qc">
       <div class="dc-stripe" style="background:linear-gradient(90deg,#142850,#DC6428)"></div>
       <div class="dc-body">
         <div class="dc-header">
           <div class="dc-icon" style="background:#f0fdf4">🌍</div>
-          <span class="dc-badge badge-coming">Coming Soon</span>
+          <span class="dc-badge badge-live"><i class="ti ti-circle-dot" style="font-size:9px"></i> Live</span>
         </div>
         <div class="dc-name">Client QC</div>
-        <div class="dc-desc">Client arrival QC reports — defect analysis, farm / category / client benchmarking, Pareto, heatmaps and score distribution.</div>
+        <div class="dc-desc">Client arrival QC reports — defect analysis, category / variety / farm / client comparison, net weight, client scores and container details.</div>
       </div>
-    </div>
+      <div class="dc-footer">
+        <div class="dc-footer-left"><span class="dc-tag">Containers</span><span class="dc-tag">Defects</span><span class="dc-tag">Scores</span></div>
+        <span class="dc-open">Open <i class="ti ti-arrow-right"></i></span>
+      </div>
+    </a>
 
     <!-- QUALITY FUNNEL — LIVE -->
     <a class="dash-card" id="dc-funnel" href="citrus_quality_funnel.html" data-dk="quality_funnel">

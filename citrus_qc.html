@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8"></script>
+<script>window.__DALOS_ACCESS_CHECK={fn:'has_dashboard_access',args:{p_product:'citrus',p_dashboard:'qc'}};</script>
+<script src="gate.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Citrus Client QC · Daltex Analytics</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="alternate icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --navy:#142850;--navy2:#1a3668;--orange:#DC6428;
+  --bg:#f4f6fb;--white:#fff;--border:#e2e6f0;
+  --text:#0e1f3d;--text2:#4a5778;--text3:#8a95b0;
+  --font:'Plus Jakarta Sans',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+  --shadow:0 1px 4px rgba(20,40,80,.08);
+  --shadow2:0 4px 20px rgba(20,40,80,.12);
+  --r:8px;--r2:12px;
+  --crit:#dc2626;--maj:#d97706;--min:#142850;
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--font);overflow-x:clip}
+button,select,input{font-family:var(--font)}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.topbar{position:sticky;top:0;z-index:90;background:var(--navy);box-shadow:0 2px 12px rgba(20,40,80,.3);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 24px;min-height:56px;flex-wrap:wrap}
+.brandbox{display:flex;align-items:center;gap:12px;text-decoration:none}
+.logo{width:36px;height:36px;border-radius:9px;background:var(--orange);color:#fff;font:600 17px var(--mono);display:grid;place-items:center}
+.brand{color:#fff;font-weight:700;font-size:18px;letter-spacing:-.3px;line-height:1.2}.brand b{color:var(--orange)}
+.brand small{display:block;font-size:11px;font-weight:500;color:rgba(255,255,255,.6);letter-spacing:0}
+.pill{font:500 11px var(--mono);color:rgba(255,255,255,.8);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:5px 11px;white-space:nowrap}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--navy) 0%,#1e3a6e 60%,var(--navy2) 100%);padding:22px 32px 24px;color:#fff}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.04)}
+.hero::before{width:420px;height:420px;right:-120px;top:-180px}.hero::after{width:260px;height:260px;right:160px;bottom:-170px;background:rgba(220,100,40,.08)}
+.hin{position:relative;max-width:1400px;margin:0 auto}
+.crumb{font-size:12px;color:rgba(255,255,255,.6);margin-bottom:8px}.crumb a{color:inherit}
+.hero h1{margin:0 0 6px;font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.5px;line-height:1.1}
+.hero p{margin:0;color:rgba(255,255,255,.7);max-width:720px;text-wrap:pretty}
+.hst{display:flex;flex-wrap:wrap;gap:14px 40px;margin-top:16px}
+.hst b{display:block;font:600 26px/1.2 var(--mono);white-space:nowrap}
+.hst span{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.6)}
+.hst [data-h]{cursor:pointer}.hst [data-h]:hover b{color:#fed7aa}
+.hst small{display:block;font-size:12px;color:rgba(255,255,255,.75)}
+.page{max-width:1400px;margin:0 auto;padding:22px 32px 56px}
+.note{border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px;background:#fff7ed;border:1px solid #fed7aa;color:#92400e}
+.note.info{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
+/* filters: same markup as the other QC dashboards so dal_ui.js handles position and folding */
+.fbar{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin-bottom:18px;box-shadow:var(--shadow)}
+.fgrp[hidden]{display:none!important}
+.fgrp{display:flex;flex-direction:column;gap:3px}.flab{font-size:11px;font-weight:700;color:var(--text2)}
+.ms{position:relative}
+.ms-btn{min-width:112px;max-width:180px;padding:6px 10px;border:1px solid var(--border);border-radius:20px;background:var(--bg);font-size:12px;font-weight:600;color:var(--navy);cursor:pointer;display:flex;align-items:center;gap:6px;justify-content:space-between;white-space:nowrap}
+.ms-lbl{overflow:hidden;text-overflow:ellipsis}.ms-btn .cnt{font:600 10px var(--mono);background:var(--orange);color:#fff;border-radius:8px;padding:1px 6px}
+.ms-dd{position:absolute;top:calc(100% + 4px);left:0;z-index:60;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow2);min-width:200px;max-height:280px;overflow-y:auto;padding:6px;display:none}
+.ms-dd.open{display:block}
+#pick .ms-btn{width:200px;max-width:none}#pick .ms-dd{left:auto;right:0;width:250px}
+.find{width:290px;max-width:100%;padding:7px 14px;border:1px solid var(--border);border-radius:20px;background:var(--bg);font-size:12.5px;color:var(--text)}.find:focus{outline:2px solid var(--orange);outline-offset:1px}
+.ms-dd .find{width:100%;margin-bottom:4px}
+.ms-opt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font-size:12.5px;cursor:pointer}.ms-opt:hover{background:var(--bg)}
+.ms-opt input{accent-color:var(--navy)}.ms-all{border-bottom:1px solid var(--border);font-weight:600}
+.fdate{padding:5px 8px;border:1px solid var(--border);border-radius:20px;font:500 12px var(--mono);color:var(--navy);background:var(--bg)}
+.reset-btn{padding:6px 14px;border-radius:20px;border:1.5px solid var(--orange);background:#fff;font-size:12px;font-weight:600;color:#c2410c;cursor:pointer;margin-left:auto}
+/* sections */
+.sec{margin:4px 0 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sec h2,.panel h2{margin:0;font-size:17px;font-weight:700;color:var(--navy);letter-spacing:-.3px}
+.sec p,.panel .sub{margin:2px 0 0;font-size:12.5px;color:var(--text2)}
+.panel{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:18px 20px}
+.ins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.in{text-align:left;background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:14px 16px;cursor:pointer;color:var(--text);font-size:13.5px;line-height:1.5}
+.in:hover,.cat:hover{box-shadow:var(--shadow2);border-color:#cdd3e3}
+.in{display:flex;flex-direction:column;justify-content:flex-start}.in .k{display:block;font-size:12px;font-weight:700;color:var(--text2);margin-bottom:3px}.in b{color:var(--navy)}
+.cats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.cat{text-align:left;background:var(--white);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);padding:12px 14px;cursor:pointer;color:var(--text);display:flex;flex-direction:column;gap:2px}
+.cat[aria-pressed=true]{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy)}
+.cat .n{font-weight:700;font-size:13.5px;color:var(--navy)}.cat .v{font:600 22px/1.25 var(--mono);color:var(--navy)}
+.cat .t{font-size:11.5px;color:var(--text2)}.cat svg{display:block;width:100%;height:30px;margin:4px 0 2px}
+.cat[disabled]{cursor:default;background:transparent;box-shadow:none}.cat[disabled] .v{color:var(--text3)}
+.two{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:600;padding:5px 11px;border-radius:20px;border:1px solid var(--border);background:var(--white);color:var(--text2);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.chip:hover{border-color:var(--navy)}.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+.df{display:grid;grid-template-columns:180px minmax(0,1fr) 58px;gap:10px;align-items:center;width:100%;border:0;background:none;padding:5px 8px;border-radius:8px;cursor:pointer;text-align:left;font-size:13px;color:var(--text)}
+.df:hover{background:var(--bg)}.df[aria-pressed=true]{background:#eff6ff}
+.df .nm{display:flex;gap:8px;align-items:center;font-weight:600}.df .tr{height:14px}.df .tr i{display:block;height:100%;border-radius:0 4px 4px 0}
+.df .val{font:600 13px var(--mono);text-align:right}
+.dh{display:grid;grid-template-columns:180px minmax(0,1fr) 58px;gap:10px;padding:10px 8px 4px;font-size:11.5px;color:var(--text2)}.dh span:nth-child(n+3){text-align:right}
+.scb{display:flex;gap:2px;height:28px;margin:8px 0}.scb div{border-radius:4px;color:#fff;font:600 12px/28px var(--mono);padding-left:8px;overflow:hidden}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text2)}.leg span{display:inline-flex;gap:6px;align-items:center}
+.tw{overflow-x:auto;margin-top:12px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th{font-size:11.5px;font-weight:600;color:var(--text2);text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:bottom;background:var(--white)}
+th.l,td.l{text-align:left}td{padding:7px 8px;border-bottom:1px solid #f0f2f7;text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.l{font-family:var(--font)}
+.mx th:first-child,.mx td:first-child{position:sticky;left:0;background:var(--white);z-index:2}
+.mx th.g{white-space:nowrap;text-align:center;border-bottom:0;color:var(--navy);border-left:2px solid var(--white);background:var(--bg);border-radius:6px 6px 0 0}
+.mx th.h{font-weight:500;font-size:11px;min-width:78px;max-width:92px;text-align:center;white-space:normal;line-height:1.25}
+.mx td.c{text-align:center;border:1px solid var(--white);border-radius:5px;padding:7px 4px;font-size:12px}
+.mx td.c:hover{outline:2px solid var(--orange);outline-offset:-2px}
+.mx th.on{color:var(--navy);font-weight:700;box-shadow:inset 0 -3px var(--orange)}
+tr.r{cursor:pointer}tr.r:hover td.l,tr.r:hover td.p{background:#f8f9fd}tr.r[aria-selected=true] td.l{background:#eff6ff;font-weight:700}
+.bar{display:inline-block;height:8px;border-radius:0 4px 4px 0;background:var(--navy);vertical-align:middle;margin-right:8px}
+.few{font:500 11px var(--font);color:var(--text2);margin-left:6px}
+.sc{display:inline-flex;gap:6px;align-items:center;font:600 12px var(--font)}
+.btn{font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:var(--white);color:var(--navy);cursor:pointer}.btn:hover{border-color:var(--navy)}
+.empty{padding:34px;text-align:center;color:var(--text2)}
+@media(max-width:1180px){.cats{grid-template-columns:repeat(4,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:768px){#pick .ms-dd{left:0;right:auto}.page{padding:14px 12px 40px}.hero{padding:22px 16px}.hst{gap:14px 24px}.ins{grid-template-columns:minmax(0,1fr)}.cats{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:14px}.topbar{padding:8px 12px}
+.df,.dh{grid-template-columns:138px minmax(0,1fr) 50px;gap:6px}.df{font-size:12px}}
+@media(max-width:820px){html.dal-ui body .dalui-bar{position:static!important}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="brandbox" href="index.html"><div class="logo">D</div><div class="brand">Dal<b>OS</b> Analytics<small>Citrus · Quality</small></div></a>
+  <div style="display:flex;gap:8px;align-items:center"><span class="pill" id="live">Loading…</span></div>
+</div>
+<section class="hero"><div class="hin">
+  <div class="crumb"><a href="index.html">Home</a> / <a href="citrus_hub.html">Citrus</a> / <a href="citrus_quality.html">Quality</a> / Client QC</div>
+  <h1>Client <span style="color:var(--orange)">QC</span></h1>
+  <p>What clients found in our citrus at arrival. Click any number, card, bar, point or row to see the containers behind it, then keep clicking to go deeper.</p>
+  <div class="hst" id="hst"></div>
+</div></section>
+<main class="page">
+  <div class="fbar" id="fbar">
+    <div class="fgrp"><div class="flab">Season</div><div class="ms" data-f="season" data-label="Season"></div></div>
+    <div class="fgrp"><label class="flab" for="fFrom">Report from</label><input type="date" class="fdate" id="fFrom"></div>
+    <div class="fgrp"><label class="flab" for="fTo">To</label><input type="date" class="fdate" id="fTo"></div>
+    <div class="fgrp"><div class="flab">Category</div><div class="ms" data-f="category" data-label="Category"></div></div>
+    <div class="fgrp"><div class="flab">Variety</div><div class="ms" data-f="sample_variety" data-label="Variety"></div></div>
+    <div class="fgrp"><div class="flab">Mix or single</div><div class="ms" data-f="mix_single" data-label="Mix or single"></div></div>
+    <div class="fgrp"><div class="flab">Farm</div><div class="ms" data-f="sample_farm" data-label="Farm"></div></div>
+    <div class="fgrp"><div class="flab">Packhouse</div><div class="ms" data-f="packhouse" data-label="Packhouse"></div></div>
+    <div class="fgrp"><div class="flab">Client</div><div class="ms" data-f="client" data-label="Client"></div></div>
+    <div class="fgrp"><div class="flab">Sub client</div><div class="ms" data-f="sub_client" data-label="Sub client"></div></div>
+    <div class="fgrp"><div class="flab">Country</div><div class="ms" data-f="country" data-label="Country"></div></div>
+    <button type="button" class="reset-btn" id="reset">Reset</button>
+  </div>
+  <div id="note"></div>
+  <div id="body">
+    <div class="sec"><div><h2>Fruit categories</h2><p id="catSub"></p></div></div>
+    <div class="cats" id="cats"></div>
+    <div class="ins" id="ins" style="margin-top:14px"></div>
+    <div class="two">
+      <section class="panel"><h2>What clients complain about</h2><p class="sub">Average % per container. A severity button changes the whole page. A defect opens its details.</p>
+        <div class="chips" id="sev" style="margin-top:12px"></div><div id="defs"></div></section>
+      <section class="panel"><h2 id="trT"></h2><p class="sub" id="trS"></p>
+        <div style="position:relative;height:270px;margin-top:10px"><canvas id="tr" role="img" aria-label="Weekly trend"></canvas></div>
+        <h2 style="margin-top:20px;font-size:15px">Client scores</h2><p class="sub">Share of samples</p><div id="score"></div></section>
+    </div>
+    <section class="panel" style="margin-top:14px">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end"><div style="flex:1 1 520px"><h2>Where it comes from</h2><p class="sub" id="mxS"></p><div class="chips" id="by" role="group" aria-label="Compare by" style="margin-top:12px"></div></div><div style="display:flex;gap:12px 16px;flex-wrap:wrap;align-items:flex-end"><div class="fgrp" id="mixB"><div class="flab">Show by mix or single</div><div class="chips" id="mix" role="group" aria-label="Show by mix or single"></div></div><div class="fgrp"><div class="flab" id="pickL"></div><div class="ms" id="pick"></div></div></div></div>
+      <div class="tw"><table class="mx" id="mx"></table></div>
+    </section>
+    <section class="panel" style="margin-top:14px">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end"><div><h2>Containers to look at first</h2><p class="sub" id="ctS"></p></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input type="search" class="find" id="ctQ" placeholder="Search container, variety, category, farm…" aria-label="Search containers"><button class="btn" id="csv" type="button">Export CSV</button></div></div>
+      <div class="tw"><table id="ct"></table></div>
+      <div style="margin-top:12px"><button class="btn" id="more" type="button"></button></div>
+    </section>
+  </div>
+</main>
+<script src="citrus_qc_data.js?v=20261227a"></script>
+<script src="citrus_qc_drill.js?v=20261227a"></script>
+<script>
+/* Citrus Client QC, single page. One state S drives everything: the filters, plus S.m (the measure being followed: total, a severity or one defect) and S.by (the comparison table). */
+const {SECTIONS,CATS,cavg,num,norm,grade,GRADES:GR}=CitrusQC,$=id=>document.getElementById(id);
+const DEF=[];SECTIONS.forEach(s=>s.defs.forEach(d=>DEF.push({k:d[0],n:d[1],sv:d[2],full:d[3],sec:s.label})));
+const SV={critical:['Critical','var(--crit)'],major:['Major','var(--maj)'],minor:['Minor','var(--min)']};
+const BY=[['category','Category'],['sample_variety','Variety'],['sample_farm','Farm'],['packhouse','Packhouse'],['client','Client'],['sub_client','Sub client'],['country','Country'],['mix_single','Mix or single']];
+const PL={category:'categories',sample_variety:'varieties',sample_farm:'farms',packhouse:'packhouses',client:'clients',sub_client:'sub clients',country:'countries',mix_single:'sample types'};
+const FS=['season','category','sample_variety','sample_farm','packhouse','client','sub_client','country','mix_single'];
+const FEW=3; // fewer containers than this: shown, but marked, and never used for a headline
+let ROWS=[],S={m:'grand_total',by:'category',from:'',to:'',all:false,q:'',pick:{},mix:''},D0='',D1='',chart=null;FS.forEach(f=>S[f]=[]);
+const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pc=(v,d=2)=>v.toFixed(d)+'%';
+const cn=r=>new Set(r.map(x=>norm(x.container_number)).filter(Boolean)).size;
+const uniq=r=>{const s=new Set();return r.filter(x=>!s.has(x.sample_uid)&&s.add(x.sample_uid))};
+const group=(rows,f)=>{const m={};rows.forEach(r=>{const k=norm(r[f]);if(k)(m[k]=m[k]||[]).push(r)});return m};
+const day=(d,n)=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+const nice=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}):'';
+const week=d=>{const t=new Date(d+'T00:00:00Z');return day(d,-((t.getUTCDay()+6)%7))};
+const mName=m=>m==='grand_total'?'Total defects':m.startsWith('sev_')?SV[m.slice(4)][0]+' defects':DEF.find(d=>d.k===m).n;
+/* rows after the filters; `skip` leaves one filter out so its own list keeps every choice visible */
+const F=skip=>ROWS.filter(r=>{if(S.from&&r.created_date<S.from||S.to&&r.created_date>S.to)return false;for(const f of FS)if(f!==skip&&S[f].length&&!S[f].includes(norm(r[f])))return false;return true});
+
+/* ---- filters ---- */
+function buildMS(){document.querySelectorAll('.ms[data-f]').forEach(el=>{const f=el.dataset.f;let v=[...new Set(ROWS.map(r=>norm(r[f])).filter(Boolean))].sort();
+  if(f==='category')v=CATS.filter(c=>v.includes(c)).concat(v.filter(c=>!CATS.includes(c)));
+  el.parentElement.style.display=v.length?'':'none';
+  el.innerHTML='<button type="button" class="ms-btn" aria-haspopup="true"><span class="ms-lbl">All</span><span class="cnt" hidden></span><span aria-hidden="true">▾</span></button><div class="ms-dd"><label class="ms-opt ms-all"><input type="checkbox" checked> All</label>'+v.map(x=>'<label class="ms-opt"><input type="checkbox" data-v="'+esc(x)+'"> '+esc(x)+'</label>').join('')+'</div>';
+  el.querySelector('.ms-btn').onclick=e=>{const d=el.querySelector('.ms-dd'),o=d.classList.contains('open');closeDD();if(!o)d.classList.add('open');e.stopPropagation()};
+  el.querySelector('.ms-all input').onchange=()=>set(f,[]);
+  el.querySelectorAll('[data-v]').forEach(i=>i.onchange=()=>set(f,[...el.querySelectorAll('[data-v]:checked')].map(x=>x.dataset.v)))})}
+const closeDD=()=>document.querySelectorAll('.ms-dd.open').forEach(d=>d.classList.remove('open'));
+document.addEventListener('click',e=>{if(!e.target.closest('.ms'))closeDD()});
+function syncMS(){document.querySelectorAll('.ms[data-f]').forEach(el=>{const f=el.dataset.f,n=S[f].length,ok=new Set(F(f).map(r=>norm(r[f])));
+  el.querySelectorAll('[data-v]').forEach(i=>{i.checked=S[f].includes(i.dataset.v);i.closest('label').style.display=ok.has(i.dataset.v)||i.checked?'':'none'});
+  el.querySelector('.ms-all input').checked=!n;el.querySelector('.ms-lbl').textContent=n===1?S[f][0]:n?'Several':'All';const c=el.querySelector('.cnt');c.hidden=n<2;c.textContent=n})}
+function set(f,v){S[f]=v;draw()}
+const toggle=(f,v)=>set(f,S[f].length===1&&S[f][0]===v?[]:[v]);
+const follow=m=>{S.m=S.m===m?'grand_total':m;draw()};
+
+/* ---- drawing ---- */
+function spark(rows,wks,max){const g={};rows.forEach(r=>(g[week(r.created_date)]=g[week(r.created_date)]||[]).push(r));
+  const p=wks.map((w,i)=>g[w]?[wks.length>1?2+i/(wks.length-1)*96:50,27-cavg(g[w],S.m)/(max||1)*24]:null).filter(Boolean);if(!p.length)return '';
+  const e=p[p.length-1];return '<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+p.map(q=>q.map(n=>n.toFixed(1)).join()).join(' ')+'" fill="none" stroke="#142850" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><line x1="'+e[0]+'" y1="'+e[1]+'" x2="'+e[0]+'" y2="'+e[1]+'" stroke="#DC6428" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'}
+function drawHero(rows){const u=uniq(rows),fl=u.filter(r=>['red','amber'].includes(grade(r.sample_score))).length,sc=u.filter(r=>grade(r.sample_score)!=='none').length;
+  const cell=(b,s,x,a)=>'<div'+(a?' data-h="'+a+'" tabindex="0" role="button"':'')+'><b>'+b+'</b><span>'+s+'</span>'+(x?'<small>'+x+'</small>':'')+'</div>';
+  $('hst').innerHTML=cell(pc(cavg(rows,'grand_total')),'Avg defects per container','','grand_total')+cell(pc(cavg(rows,'sev_critical')),'Critical: rot and pests','','sev_critical')+cell(sc?pc(fl/sc*100,0):'–','Samples scored amber or red','','score')+cell(cn(rows),'Containers',u.length+' samples','grand_total')+cell(new Set(rows.map(r=>r.client).filter(Boolean)).size,'Clients','','client');
+  $('hst').querySelectorAll('[data-h]').forEach(e=>{const h=e.dataset.h;e.onclick=()=>h==='score'?openScore(['red','amber']):h==='client'?QCDrill.open('Overview','All clients',F(),{by:'client'}):h==='grand_total'?QCDrill.open('Overview','All containers',F()):openDef(h);e.onkeydown=k=>{if(k.key==='Enter')e.onclick()}})}
+function drawInsights(rows){const out=[],avg=cavg(rows,S.m),big=f=>Object.entries(group(rows,f)).filter(([,r])=>cn(r)>=FEW);
+  const top=(f,m)=>big(f).map(([k,r])=>({k,r,v:cavg(r,m)})).sort((a,b)=>b.v-a.v)[0];
+  const w=!S.category.length&&top('category',S.m);
+  if(w&&w.v>avg){const t=DEF.map(d=>({d,v:cavg(w.r,d.k)-cavg(rows,d.k)})).sort((a,b)=>b.v-a.v)[0];out.push(['Weakest category','<b>'+esc(w.k)+'</b> has '+pc(w.v)+' against '+pc(avg)+' for all citrus'+(S.m==='grand_total'&&t.v>0?'. The biggest gap is <b>'+esc(t.d.n.toLowerCase())+'</b>.':'.'),()=>openDim('category',w.k)])}
+  const fm=!S.sample_farm.length&&top('sample_farm','sev_critical');
+  if(fm&&fm.v>0)out.push(['Most critical defects','<b>'+esc(fm.k)+'</b> averages <b>'+pc(fm.v)+'</b> rot and pests, against '+pc(cavg(rows,'sev_critical'))+' overall.',()=>openDim('sample_farm',fm.k,'sev_critical')]);
+  const pk=out.length<3&&!S.packhouse.length&&top('packhouse',S.m);
+  if(pk&&pk.v>avg)out.push(['Highest packhouse','<b>'+esc(pk.k)+'</b> averages <b>'+pc(pk.v)+'</b> against '+pc(avg)+' overall.',()=>openDim('packhouse',pk.k)]);
+  $('ins').innerHTML=out.map((x,i)=>'<button type="button" class="in" data-i="'+i+'"><span class="k">'+x[0]+'</span><span>'+x[1]+'</span></button>').join('');$('ins').querySelectorAll('.in').forEach(b=>b.onclick=out[b.dataset.i][2])}
+function drawCats(){const rows=F('category'),g=group(rows,'category'),wks=[...new Set(rows.map(r=>week(r.created_date)))].sort(),list=CATS.concat(Object.keys(g).filter(k=>!CATS.includes(k)));
+  let max=0;list.forEach(c=>{const w={};(g[c]||[]).forEach(r=>(w[week(r.created_date)]=w[week(r.created_date)]||[]).push(r));Object.values(w).forEach(r=>max=Math.max(max,cavg(r,S.m)))});
+  $('catSub').textContent=mName(S.m)+', average % per container, with the weekly line. Same scale on every card.';
+  $('cats').innerHTML=list.map(c=>{const r=g[c];if(!r)return '<button type="button" class="cat" disabled><span class="n">'+esc(c)+'</span><span class="v">–</span><span class="t">No reports</span></button>';const n=cn(r);
+    return '<button type="button" class="cat" data-c="'+esc(c)+'" aria-pressed="'+S.category.includes(c)+'"><span class="n">'+esc(c)+'</span><span class="v">'+pc(cavg(r,S.m))+'</span>'+spark(r,wks,max)+'<span class="t">'+n+' container'+(n===1?'':'s')+'</span></button>'}).join('');
+  $('cats').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>openDim('category',b.dataset.c))}
+function drawDefs(rows){$('sev').innerHTML='<button type="button" class="chip" data-m="grand_total" aria-pressed="'+(S.m==='grand_total')+'">All '+pc(cavg(rows,'grand_total'))+'</button>'+Object.keys(SV).map(k=>'<button type="button" class="chip" data-m="sev_'+k+'" aria-pressed="'+(S.m==='sev_'+k)+'"><i class="dot" style="background:'+SV[k][1]+'"></i>'+SV[k][0]+' '+pc(cavg(rows,'sev_'+k))+'</button>').join('');
+  const a=DEF.map(d=>({d,v:cavg(rows,d.k)})).sort((x,y)=>y.v-x.v),mx=Math.max(a[0].v,.0001),sv=S.m.startsWith('sev_')?S.m.slice(4):'';
+  $('defs').innerHTML='<div class="dh"><span>Defect</span><span></span><span>Avg</span></div>'+a.map(x=>'<button type="button" class="df" data-m="'+x.d.k+'" aria-pressed="'+(S.m===x.d.k)+'" style="'+(sv&&sv!==x.d.sv?'opacity:.4':'')+'" title="'+esc(x.d.full+' · '+SV[x.d.sv][0]+' · '+x.d.sec)+'"><span class="nm"><i class="dot" style="background:'+SV[x.d.sv][1]+'"></i>'+esc(x.d.n)+'</span><span class="tr"><i style="width:'+(x.v/mx*100).toFixed(1)+'%;background:'+SV[x.d.sv][1]+'"></i></span><span class="val">'+pc(x.v)+'</span></button>').join('');
+  $('sev').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>follow(b.dataset.m));$('defs').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>openDef(b.dataset.m))}
+function drawTrend(rows){const all=F('category'),pickd=S.category.length>0,by=r=>{const g={};r.forEach(x=>(g[week(x.created_date)]=g[week(x.created_date)]||[]).push(x));return g},g=by(rows),ga=by(all),ks=Object.keys(ga).sort(),wks=[];
+  for(let w=ks[0];w&&w<=ks[ks.length-1];w=day(w,7))wks.push(w);
+  $('trT').textContent=mName(S.m)+' by week';$('trS').textContent='Average % per container, by report week. Click a week for details.'+(pickd?' Orange: '+S.category.join(', ')+'. Grey: all categories.':'');
+  const ds=[{label:pickd?S.category.join(', '):'All citrus',data:wks.map(w=>g[w]?+cavg(g[w],S.m).toFixed(2):null),borderColor:pickd?'#DC6428':'#142850',backgroundColor:pickd?'#DC6428':'#142850',borderWidth:2,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:1.5,tension:0,spanGaps:true,_g:g}];
+  if(pickd)ds.push({label:'All categories',data:wks.map(w=>ga[w]?+cavg(ga[w],S.m).toFixed(2):null),borderColor:'#8a95b0',backgroundColor:'#8a95b0',borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:0,spanGaps:true,_g:ga});
+  if(chart)chart.destroy();chart=new Chart($('tr'),{type:'line',data:{labels:wks.map(nice),datasets:ds},options:{responsive:true,maintainAspectRatio:false,animation:false,onHover:(e,h)=>{e.native.target.style.cursor=h.length?'pointer':'default'},onClick:(e,h)=>{if(!h.length)return;const w=wks[h[0].index],r=g[w];if(r)QCDrill.open('Week of '+nice(w),pickd?S.category.join(', '):'All citrus',r,{m:S.m})},interaction:{mode:'index',intersect:false},plugins:{legend:{display:pickd,position:'bottom',labels:{boxWidth:14,boxHeight:2,font:{family:'Plus Jakarta Sans',size:12},color:'#4a5778'}},tooltip:{backgroundColor:'#142850',padding:10,titleFont:{family:'Plus Jakarta Sans'},bodyFont:{family:'IBM Plex Mono'},callbacks:{title:t=>'Week of '+t[0].label,label:c=>c.dataset.label+': '+c.raw+'% ('+cn(c.dataset._g[wks[c.dataIndex]]||[])+' containers)'}}},
+    scales:{x:{grid:{display:false},ticks:{color:'#4a5778',font:{family:'IBM Plex Mono',size:11},maxRotation:0,autoSkipPadding:12}},y:{beginAtZero:true,border:{display:false},grid:{color:'#e2e6f0'},ticks:{color:'#4a5778',font:{family:'IBM Plex Mono',size:11},maxTicksLimit:6,callback:v=>v+'%'}}}}})}
+function drawScore(rows){const u=uniq(rows),n={};u.forEach(r=>{const g=grade(r.sample_score);n[g]=(n[g]||0)+1});const k=Object.keys(GR).filter(x=>n[x]);
+  $('score').innerHTML='<div class="scb" role="img" aria-label="'+k.map(x=>GR[x][0]+' '+n[x]).join(', ')+'">'+k.map(x=>{const p=n[x]/u.length*100;return '<div data-g="'+x+'" tabindex="0" role="button" style="cursor:pointer;width:'+p+'%;background:'+GR[x][1]+(x==='amber'?';color:#0e1f3d':'')+'" title="'+GR[x][0]+': '+n[x]+' samples, '+p.toFixed(1)+'%">'+(p>=9?p.toFixed(0)+'%':'')+'</div>'}).join('')+'</div><div class="leg">'+k.map(x=>'<span><i class="dot" style="background:'+GR[x][1]+(x==='amber'?';color:#0e1f3d':'')+'"></i>'+GR[x][0]+'</span>').join('')+'</div>';$('score').querySelectorAll('[data-g]').forEach(e=>{e.onclick=()=>openScore([e.dataset.g]);e.onkeydown=k=>{if(k.key==='Enter')e.onclick()}})}
+/* rows of the comparison table: the page filters plus its own mix or single choice */
+const mxRows=f=>{const r=F(f);return S.mix&&f!=='mix_single'?r.filter(x=>x.mix_single===S.mix):r};
+const tons=v=>v==null?'–':v.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+' t';
+function drawMatrix(){const have=BY.filter(b=>ROWS.some(r=>norm(r[b[0]])));if(!have.some(b=>b[0]===S.by))S.by=have[0][0];
+  $('by').innerHTML=have.map(b=>'<button type="button" class="chip" data-b="'+b[0]+'" aria-pressed="'+(b[0]===S.by)+'">'+b[1]+'</button>').join('');$('by').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.by=b.dataset.b;drawMatrix()});
+  $('mixB').hidden=S.by==='mix_single';$('mix').innerHTML=[['','All'],['Mix','Mix'],['Single','Single']].map(x=>'<button type="button" class="chip" data-x="'+x[0]+'" aria-pressed="'+(S.mix===x[0])+'">'+x[1]+'</button>').join('');$('mix').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.mix=b.dataset.x;drawMatrix();$('mix').querySelector('[data-x="'+S.mix+'"]').focus()});
+  const f=S.by,g=group(mxRows(f),f),it=Object.keys(g).map(k=>({k,r:g[k],n:cn(g[k]),v:cavg(g[k],S.m),w:CitrusQC.weight(g[k]),wn:cn(g[k].filter(r=>r.nw!==undefined)),d:DEF.map(d=>cavg(g[k],d.k))})).sort((a,b)=>b.v-a.v);
+  MX={f,it};buildPick();drawMxTable()}
+/* the filter beside the table lists the values of the chosen comparison and only changes this table; the page filters are at the top */
+let MX={f:'',it:[]};
+const picked=()=>(S.pick[MX.f]||[]).filter(k=>MX.it.some(x=>x.k===k));
+function buildPick(){const f=MX.f,el=$('pick'),n=BY.find(b=>b[0]===f)[1],p=picked();$('pickL').textContent='Show '+PL[f];
+  el.innerHTML='<button type="button" class="ms-btn" aria-haspopup="true" aria-labelledby="pickL pickV"><span class="ms-lbl" id="pickV"></span><span class="cnt" hidden></span><span aria-hidden="true">▾</span></button><div class="ms-dd">'+(MX.it.length>8?'<input type="search" class="find" placeholder="Search '+esc(n.toLowerCase())+'" aria-label="Search '+esc(n.toLowerCase())+'">':'')+'<label class="ms-opt ms-all"><input type="checkbox"> All</label>'+MX.it.map(x=>x.k).sort().map(k=>'<label class="ms-opt"><input type="checkbox" data-v="'+esc(k)+'"'+(p.includes(k)?' checked':'')+'> '+esc(k)+'</label>').join('')+'</div>';
+  const box=[...el.querySelectorAll('[data-v]')],put=v=>{S.pick[f]=v;box.forEach(i=>i.checked=v.includes(i.dataset.v));pickLabel();drawMxTable()},q=el.querySelector('.find');
+  el.querySelector('.ms-btn').onclick=e=>{const d=el.querySelector('.ms-dd'),o=d.classList.contains('open');closeDD();if(!o)d.classList.add('open');e.stopPropagation()};
+  el.querySelector('.ms-all input').onchange=()=>put([]);box.forEach(i=>i.onchange=()=>put(box.filter(x=>x.checked).map(x=>x.dataset.v)));
+  if(q)q.oninput=()=>box.forEach(i=>i.closest('label').style.display=i.dataset.v.toLowerCase().includes(q.value.trim().toLowerCase())?'':'none');pickLabel()}
+function pickLabel(){const el=$('pick'),p=picked(),c=el.querySelector('.cnt');el.querySelector('.ms-lbl').textContent=p.length===1?p[0]:p.length?'Several':'All';c.hidden=p.length<2;c.textContent=p.length;el.querySelector('.ms-all input').checked=!p.length}
+function drawMxTable(){const f=MX.f,p=picked(),all=MX.it,it=p.length?all.filter(x=>p.includes(x.k)):all;
+  const mx=Math.max(.0001,...all.map(x=>x.v)),cm=Math.max(.0001,...all.flatMap(x=>x.d)); // scale over every row, so colours stay the same when rows are filtered
+  $('mxS').textContent=(it.length<all.length?it.length+' of '+all.length:it.length)+' '+PL[f]+', highest '+mName(S.m).toLowerCase()+' first. Darker red means worse, on one scale for the whole table. Click a row or a cell for details, or a defect name to follow it on the page. Net weight is the tonnes in the inspected containers'+(S.mix&&f!=='mix_single'?', '+(S.mix==='Mix'?'mixed':'single')+' samples only':'')+(it.some(x=>x.w!=null&&x.wn<x.n)?'; * some containers are not in Shipments':'')+'.';
+  if(!it.length){$('mx').innerHTML='<tbody><tr><td class="empty">No '+(S.mix==='Mix'?'mixed':'matching')+' samples for the filters you picked.</td></tr></tbody>';return}
+  $('mx').innerHTML='<thead><tr><th class="l"></th><th colspan="3"></th>'+SECTIONS.map(s=>'<th class="g" colspan="'+s.defs.length+'">'+esc(s.label)+'</th>').join('')+'</tr><tr><th class="l">'+BY.find(b=>b[0]===f)[1]+'</th><th>Containers</th><th class="l" style="min-width:150px">'+esc(mName(S.m))+'</th><th style="min-width:92px" title="Tonnes in the inspected containers, from Shipments">Net weight</th>'+DEF.map(d=>'<th class="h'+(S.m===d.k?' on':'')+'" data-m="'+d.k+'" style="cursor:pointer" title="'+esc(d.full)+'">'+esc(d.n.replace(' / ','/ '))+'</th>').join('')+'</tr></thead><tbody>'+
+    it.map(x=>'<tr class="r" tabindex="0" data-k="'+esc(x.k)+'" aria-selected="'+S[f].includes(x.k)+'"><td class="l">'+esc(x.k)+(x.n<FEW?'<span class="few" title="Too few containers to judge">few</span>':'')+'</td><td class="p">'+x.n+'</td><td class="l p" style="font-family:var(--mono)"><i class="bar" style="width:'+Math.max(2,x.v/mx*80)+'px"></i>'+pc(x.v)+'</td><td class="p" title="'+(x.w==null?'Not found in Shipments':x.wn<x.n?x.wn+' of '+x.n+' containers found in Shipments':'From Shipments')+'">'+tons(x.w)+(x.w!=null&&x.wn<x.n?'*':'')+'</td>'+
+      x.d.map((v,i)=>{const t=v/cm;return '<td class="c" data-d="'+i+'" style="background:rgba(220,38,38,'+(.06+t*.82).toFixed(2)+');color:'+(t>.7?'#fff':'#7f1d1d')+'" title="'+esc(x.k+' · '+DEF[i].n+': '+pc(v))+'">'+(v<.005?'·':v.toFixed(2))+'</td>'}).join('')+'</tr>').join('')+'</tbody>';
+  $('mx').querySelectorAll('tr.r').forEach(t=>{t.onclick=e=>{const c=e.target.closest('td.c');openDim(f,t.dataset.k,c?DEF[+c.dataset.d].k:0,mxRows(f))};t.onkeydown=e=>{if(e.key==='Enter')t.click()}});$('mx').querySelectorAll('[data-m]').forEach(t=>t.onclick=()=>follow(t.dataset.m))}
+/* the names that match the search come first, so they are not hidden behind "+2" */
+const list=a=>{const w=words(),h=x=>w.some(y=>x.toLowerCase().includes(y))?0:1;a=[...new Set(a.filter(Boolean))].sort((x,y)=>h(x)-h(y));return a.length>2?a.slice(0,2).join(', ')+' +'+(a.length-2):a.join(', ')||'–'};
+const scoreTag=g=>'<span class="sc"><i class="dot" style="background:'+GR[g][1]+'"></i>'+GR[g][0]+'</span>';
+/* every word typed must be found somewhere in the container's details */
+const words=()=>S.q.toLowerCase().split(/\s+/).filter(Boolean);
+const SF=['container_number','qc_report_number','client','sub_client','country','packhouse','category','sample_variety','sample_farm','sample_plot','mix_single'];
+function searched(rows){const w=words();if(!w.length)return rows;const keep=new Set(Object.entries(group(rows,'container_number')).filter(([,r])=>{const t=[...new Set(r.flatMap(x=>SF.map(f=>norm(x[f])).concat(GR[grade(x.sample_score)][0])))].join(' | ').toLowerCase();return w.every(x=>t.includes(x))}).map(x=>x[0]));return rows.filter(r=>keep.has(norm(r.container_number)))}
+function drawContainers(base){const rows=searched(base),tot=cn(base),it=Object.entries(group(rows,'container_number')).map(([k,r])=>({k,r,v:cavg(r,S.m),cr:cavg(r,'sev_critical'),t:DEF.map(d=>({d,v:cavg(r,d.k)})).sort((a,b)=>b.v-a.v)[0],g:Object.keys(GR).find(x=>r.some(y=>grade(y.sample_score)===x))})).sort((a,b)=>b.v-a.v||b.cr-a.cr);
+  if(!it.length){$('ctS').textContent='0 of '+tot+' containers match your search.';$('ct').innerHTML='<tbody><tr><td class="empty">No containers match “'+esc(S.q.trim())+'”. Try another word.</td></tr></tbody>';$('more').hidden=true;return}
+  $('ctS').textContent=(words().length?it.length+' of '+tot+' containers match. ':'')+'Highest '+mName(S.m).toLowerCase()+' first. Click a container to see its defects and samples.';
+  $('ct').innerHTML='<thead><tr><th class="l">Container</th><th class="l">Report date</th><th class="l">Client</th><th class="l">Category</th><th class="l">Variety</th><th class="l">Farm</th><th class="l" title="Mix: a sample with two varieties, farms or plots">Mix or single</th><th class="l">Worst score</th><th>'+esc(mName(S.m))+'</th><th>Critical</th><th class="l">Main defect</th></tr></thead><tbody>'+(S.all?it:it.slice(0,8)).map(x=>'<tr class="r" tabindex="0" data-k="'+esc(x.k)+'"><td class="l" style="font-family:var(--mono);font-weight:600">'+esc(x.k)+'</td><td class="l">'+nice(x.r[0].created_date)+'</td><td class="l">'+esc(x.r[0].client||'–')+'</td><td class="l">'+esc(list(x.r.map(y=>y.category)))+'</td><td class="l">'+esc(list(x.r.map(y=>y.sample_variety)))+'</td><td class="l">'+esc(list(x.r.map(y=>y.sample_farm)))+'</td><td class="l">'+CitrusQC.mixOf(x.r)+'</td><td class="l">'+scoreTag(x.g)+'</td><td style="font-weight:600">'+pc(x.v)+'</td><td>'+pc(x.cr)+'</td><td class="l">'+(x.t.v?esc(x.t.d.n)+' '+pc(x.t.v):'–')+'</td></tr>').join('')+'</tbody>';
+  $('more').hidden=it.length<=8;$('more').textContent=S.all?'Show the first 8':'Show all '+it.length+' containers';$('ct').querySelectorAll('tr.r').forEach(t=>{t.onclick=()=>QCDrill.container(t.dataset.k);t.onkeydown=e=>{if(e.key==='Enter')t.click()}})}
+/* ---- drill-through: a click opens the shared pop-up; it never changes the page ---- */
+QCDrill.use(()=>ROWS,{links:false});
+function openDim(f,v,m,from){m=m||S.m;const l=BY.find(b=>b[0]===f)[1],rows=(from||F(f)).filter(r=>norm(r[f])===v);
+  if(m==='grand_total')QCDrill.open(l,v,rows);else QCDrill.openMetric(m,rows,{kicker:l,at:v})}
+const openDef=m=>QCDrill.openMetric(m,F());
+const openScore=gs=>QCDrill.open('Client score',gs.map(g=>GR[g][0]).join(' and '),F().filter(r=>gs.includes(grade(r.sample_score))),{m:S.m,note:'Only the samples with this score.'});
+function csv(){const c=[['qc_report_number','Report'],['created_date','Report date'],['load_date','Load date'],['container_number','Container'],['sample_number','Sample'],['client','Client'],['sub_client','Sub client'],['country','Country'],['packhouse','Packhouse'],['category','Category'],['sample_variety','Variety'],['sample_farm','Farm'],['sample_plot','Plot'],['mix_single','Mix or single'],['sample_score','Score'],['grand_total','Total %'],['sev_critical','Critical %'],['sev_major','Major %'],['sev_minor','Minor %']].concat(DEF.map(d=>[d.k,d.full+' %']));
+  const q=v=>{v=v==null?'':typeof v==='number'?String(+v.toFixed(3)):String(v);if(/^[=+@-]/.test(v)&&isNaN(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[c.map(x=>q(x[1]))].concat(searched(F()).map(r=>c.map(x=>q(r[x[0]])))).map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='citrus_client_qc.csv';a.click();URL.revokeObjectURL(a.href)}
+function draw(){syncMS();const rows=F();$('body').hidden=!rows.length;if(!rows.length){$('hst').innerHTML='';$('note').innerHTML='<div class="note info">'+(ROWS.length?'No containers match these filters. Remove one or press Reset.':'<b>No citrus client QC reports yet.</b> This page fills in by itself once reports are entered in DalOS Vision.')+'</div>';return}
+  $('note').innerHTML=window.__QC_SAMPLE?'<div class="note"><b>Sample data.</b> These numbers are invented to show the layout. Farms, clients and containers are placeholders.</div>':'';
+  drawHero(rows);drawInsights(rows);drawCats();drawDefs(rows);drawTrend(rows);drawScore(rows);drawMatrix();drawContainers(rows)}
+const dates=()=>{S.from=D0;S.to=D1;for(const [i,v] of [['fFrom',D0],['fTo',D1]]){$(i).value=v;$(i).defaultValue=v}};
+$('fFrom').onchange=e=>{S.from=e.target.value;draw()};$('fTo').onchange=e=>{S.to=e.target.value;draw()};
+$('reset').onclick=()=>{FS.forEach(f=>S[f]=[]);S.m='grand_total';S.pick={};S.mix='';S.q=$('ctQ').value='';dates();draw()};$('ctQ').oninput=e=>{S.q=e.target.value;S.all=false;drawContainers(F())};$('csv').onclick=csv;$('more').onclick=()=>{S.all=!S.all;drawContainers(F())};
+CitrusQC.load().then(r=>{ROWS=r;const d=r.map(x=>x.created_date).filter(Boolean).sort();D0=d[0]||'';D1=d[d.length-1]||'';dates();buildMS();
+  $('live').textContent=window.__QC_SAMPLE?'Sample data':r.length?'Latest report '+nice(D1):'No reports yet';draw()})
+ .catch(e=>{$('live').textContent='Offline';$('body').hidden=true;$('note').innerHTML='<div class="note">Could not load the QC data ('+esc(e.message)+'). Refresh the page to try again.</div>'});
+</script>
+<script src="switcher.js" defer></script>
+<script src="dal_ui.js?v=20261216i" defer></script>
+</body>
+</html>
