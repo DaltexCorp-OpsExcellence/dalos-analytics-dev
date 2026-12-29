@@ -1,10 +1,10 @@
 /* New Year 2027 look for Analytics: home + crop main pages only, never the dashboards.
    rail.js loads this file only on its dates (NY list there), once the page is idle.
-   Plays once a day per browser across Analytics, then one still picture and no loops. The gold button plays it again.
+   Plays on every page load (about 13 s), then one still picture and no loops. The gold button plays it again.
    Off for one person: account button in the left rail (shared with Workspace). Art stays in the empty part of the header. */
 (function(){
 if(window.NY27)return;
-var KEY_OFF='ny27_off',KEY_DAY='ny27_day_an',KEY_LITE='ny27_lite',GOLD=['#fff3c4','#ffd980','#f3b94a','#ffe9a6'];
+var KEY_OFF='ny27_off',KEY_LITE='ny27_lite',GOLD=['#fff3c4','#ffd980','#f3b94a','#ffe9a6'];
 function q(s){return document.querySelector(s);}
 function get(s,k){try{return s.getItem(k);}catch(e){return null;}}
 function set(s,k,v){try{if(v===null)s.removeItem(k);else s.setItem(k,v);}catch(e){}}
@@ -69,8 +69,8 @@ function burst(c,sp,t,n,A,lite){var up=.95,w=sp.type==='willow',g=sp.type==='gra
   for(var j=1;j<=S;j++){var bx=x+e[0]*ks[j][0],by=y+e[1]*ks[j][0]+ks[j][1];c.globalAlpha=a*(1-(j-1)/S)*.75;c.lineWidth=lw*(1-(j-1)/S*.7);c.beginPath();c.moveTo(px,py);c.lineTo(bx,by);c.stroke();px=bx;py=by;}
   var z=e[4]?r*.8:Math.max(3.4,r*(g?.05:.06));c.globalAlpha=a;c.drawImage(G,hx-z/2,hy-z/2,z,z);});}
 
-var btn=null,played=false,SAY={start:'Start the celebration',now:'Happy New Year!',again:'Celebrate again'};
-function say(k){if(k==='again')played=true;if(k==='start'&&played)k='again';if(btn)btn.lastElementChild.textContent=SAY[k];}
+var btn=null,SAY={now:'Happy New Year!',again:'Celebrate again'};
+function say(k){if(btn)btn.lastElementChild.textContent=SAY[k];}
 var els=[],show=null,raf=0,lastKey='',playing=false,off=get(localStorage,KEY_OFF)==='1',lite=get(sessionStorage,KEY_LITE)==='1';
 function add(host,cls,html){var d=document.createElement('div');d.className='ny '+cls;d.setAttribute('aria-hidden','true');d.innerHTML=html||'';host.appendChild(d);els.push(d);return d;}
 /* text lines + cards that art may never touch, in viewport px */
@@ -87,14 +87,14 @@ function fire(host,a,spots){/* a = area in viewport px */
   rest:function(A){S.forEach(function(s,i){burst(c,s,.95+(s.type==='grape'?s.age:s.type==='willow'?s.age*.95:s.age*.78),i,A,lite);});},
   at:function(T,seq){seq.forEach(function(st,n){if(T>=st)burst(c,S[n%S.length],T-st,n%S.length,1,lite);});},n:S.length};}
 function stop(){cancelAnimationFrame(raf);raf=0;playing=false;stage.classList.remove('ny-play');}
-function rest(){var was=playing;stop();say(was?'again':'start');if(was&&btn&&!off){btn.classList.remove('ny-nudge');void btn.offsetWidth;btn.classList.add('ny-nudge');}if(show){show.cut();show.frame(function(){show.rest(1);});}}
+function rest(){var was=playing;stop();say('again');if(was&&btn&&!off){btn.classList.remove('ny-nudge');void btn.offsetWidth;btn.classList.add('ny-nudge');}if(show){show.cut();show.frame(function(){show.rest(1);});}}
 function visible(){return !document.hidden&&hero.offsetWidth>0&&hero.getBoundingClientRect().bottom>40;}
 /* big = pressed the button: more bursts, closer together */
 function play(big){if(!show||still){rest();return;}stop();show.cut();void stage.offsetWidth;stage.classList.add('ny-play');playing=true;say('now');if(btn)btn.classList.remove('ny-nudge');
- var seq=[],i,N=big?16:9,gap=big?.6:.95;for(i=0;i<N;i++)seq.push(.35+i*gap);var end=seq[N-1]+3.4,T=0,last=0,cnt=0,sum=0;
- raf=requestAnimationFrame(function tick(now){if(!visible()||!show){rest();return;}var dt=last?now-last:16;last=now;T+=Math.min(dt,100)/1000;
-  if(dt<400){cnt++;sum+=dt;}if(cnt===40){var avg=sum/cnt;cnt=sum=0;if(avg>34){if(lite){rest();return;}lite=true;set(sessionStorage,KEY_LITE,'1');}}
-  if(T>=end){rest();return;}
+ var seq=[],i,N=big?16:9,gap=big?.6:.95;for(i=0;i<N;i++)seq.push(.35+i*gap);var end=seq[N-1]+3.4,T=0,t0=0,slow=0,last=0,cnt=0,sum=0;
+ raf=requestAnimationFrame(function tick(now){if(!visible()||!show){rest();return;}var dt=last?now-last:16;last=now;t0=t0||now;T+=Math.min(dt,100)/1000;
+  if(dt<400){cnt++;sum+=dt;}if(cnt===40){var avg=sum/cnt;cnt=sum=0;if(avg<=34)slow=0;else if(!lite){lite=true;set(sessionStorage,KEY_LITE,'1');}else if(++slow>1){rest();return;}}
+  if(T>=end||now-t0>end*1000+3000){rest();return;}
   show.frame(function(){show.at(T,seq);if(T>end-1)show.rest(T-end+1);});raf=requestAnimationFrame(tick);});}
 
 function lock(host,o){var txt='<div class="ny-txt"><b class="ny-hi ny-metal" style="font-size:'+o.g+'px">Happy New Year</b>'+(o.row?'<span class="ny-from" style="font-size:'+o.from+'px">from all of us at Daltex</span>':'')+'</div>',yr='<div class="ny-year" style="font-size:'+o.s+'px"><b class="ny-metal">202</b><i class="ny-roll" style="font-style:normal"><span><b class="ny-metal">6</b><b class="ny-metal">7</b></span></i></div>';
@@ -131,7 +131,7 @@ function sync(force){if(!hero.offsetWidth)return;var k=key();if(!force&&k===last
  build();lastKey=key();if(was)play();else rest();}
 
 /* gold button — also turns the look back on if it was switched off */
-if(!still){btn=document.createElement('button');btn.type='button';btn.className='ny-btn';btn.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M10 7V2.2M10 13v4.8M7 10H2.2M13 10h4.8M7.9 7.9 4.6 4.6M12.1 12.1l3.3 3.3M12.1 7.9l3.3-3.3M7.9 12.1l-3.3 3.3"/></svg><span>'+SAY.start+'</span>';home.appendChild(btn);btn.style.minWidth=Math.ceil(btn.offsetWidth)+'px';
+if(!still){btn=document.createElement('button');btn.type='button';btn.className='ny-btn';btn.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M10 7V2.2M10 13v4.8M7 10H2.2M13 10h4.8M7.9 7.9 4.6 4.6M12.1 12.1l3.3 3.3M12.1 7.9l3.3-3.3M7.9 12.1l-3.3 3.3"/></svg><span>'+SAY.again+'</span>';home.appendChild(btn);var bw=btn.offsetWidth;say('now');btn.style.minWidth=Math.ceil(Math.max(bw,btn.offsetWidth))+'px';if(off)say('again');
  btn.addEventListener('click',function(){if(off)setOff(false);play(true);});}
 function setOff(v){off=v;set(localStorage,KEY_OFF,v?'1':null);label();sync(true);}
 /* on/off in the rail's account pop-up; the key is shared with Workspace */
@@ -140,7 +140,7 @@ function watchMenu(){var m=q('#dal-acct-pop');if(!m||mi)return;mi=document.creat
 
 var seen=false,tm=0;
 function go(){clearTimeout(tm);tm=setTimeout(function(){if(!hero.offsetWidth)return;if(seen){sync();return;}seen=true;watchMenu();sync(true);
-  var d=window.__nyDay?window.__nyDay():'';if(!off&&!still&&visible()&&get(localStorage,KEY_DAY)!==d){set(localStorage,KEY_DAY,d);play();}},seen?160:700);}
+  if(!off&&!still&&visible())play();},seen?160:700);}
 window.addEventListener('resize',go);if(window.ResizeObserver){var ro=new ResizeObserver(go);ro.observe(inner);if(q('.content'))ro.observe(q('.content'));}else go();
 window.NY27={play:play,state:function(){return {playing:playing,off:off,lite:lite,raf:!!raf};},solid:solid,canvas:function(){return show&&show.cv;}};
 })();
