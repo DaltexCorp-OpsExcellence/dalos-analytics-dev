@@ -102,6 +102,12 @@
 .cd-nav button:disabled{opacity:.35;cursor:default}
 .d-panels{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 22px;margin-bottom:20px}
 /* heat matrix */
+.mx-by{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 14px}
+.mx-by span{font-size:11px;font-weight:600;color:var(--text3);margin-right:4px}
+.mx-by button{font:600 11.5px/1 inherit;font-family:inherit;padding:7px 12px;border-radius:20px;border:1px solid var(--border2);background:#fff;color:var(--text2);cursor:pointer}
+.mx-by button:hover{border-color:var(--navy);color:var(--navy)}
+.mx-by button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.mx-one td.name,.mx-one thead th:first-child,.mx-one tfoot td:first-child{position:sticky;left:0;background:#fff;z-index:1}
 .mx td.num{transition:none}
 .mx td.zero{color:var(--text3)!important}
 /* source split */
@@ -276,7 +282,7 @@ function int_(v){return parseInt(v)||0;}
 function sum(a,f){var t=0;for(var i=0;i<a.length;i++)t+=f(a[i]);return t;}
 function avg(a){return a.length?sum(a,function(x){return x;})/a.length:null;}
 function pct(a,b){return b?a/b*100:0;}
-function fmtT(v){return (Math.round(v*10)/10).toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:1});}
+function fmtT(v){v=Math.round((+v||0)*1e4+1e-3)/1e4+1e-9;return (Math.round(v*10)/10).toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:1});}
 function fmtN(v){return Math.round(v).toLocaleString('en-GB');}
 function fmtK(v){if(v>=1e6)return (v/1e6).toFixed(2)+'M';if(v>=1e4)return (v/1e3).toFixed(1)+'K';return fmtN(v);}
 function pl(n,w,p){return fmtN(n)+' '+(n===1?w:(p||w+'s'));}
@@ -377,7 +383,7 @@ function load(){
   // ?demo=1 previews the layout with generated sample data; everything else is live.
   if(/[?&]demo=1/.test(location.search)){ROWS=demoRows();DEMO=true;boot();return;}
   fetchLive()
-    .then(function(rows){if(rows&&rows.length){ROWS=rows;DEMO=false;boot();}else showEmpty('none');})
+    .then(function(rows){if(rows&&rows.length){ROWS=rows;ROWS.forEach(function(r){['receiving_country','country2'].forEach(function(k){if(/^(uk|uae|usa)$/i.test(r[k]||''))r[k]=r[k].toUpperCase();});});DEMO=false;boot();}else showEmpty('none');})
     .catch(function(e){console.warn('Potato shipments: live data unavailable —',e.message);showEmpty('error',e.message);});
 }
 function showEmpty(kind,msg){
@@ -602,6 +608,7 @@ function table(id,cols,data,def,rowAttr,foot){
 }
 function matrix(hostId,rows,rDim,cDim,opts){
   opts=opts||{};var host=document.getElementById(hostId);if(!host)return;
+  if(opts.blank)rows=rows.map(function(r){if(dv(r,cDim))return r;var c=Object.assign({},r);c[DIMS[cDim].col||'shipment_type']=opts.blank;return c;});
   var rk=sortE(aggBy(rows,rDim)).map(function(e){return e[0];}).slice(0,opts.maxR||20),ck=sortE(aggBy(rows,cDim)).map(function(e){return e[0];}).slice(0,opts.maxC||12);
   if(opts.sortCols)ck.sort();
   if(!rk.length||!ck.length){host.innerHTML='<div class="d-empty">No data</div>';return;}
@@ -795,11 +802,17 @@ function renderDim(dim,rows){
 var MXN='Net tonnes · darker = more volume · click a row to drill in';
 function mxPanel(t,id){return panel(t,MXN,'<div class="dtbl-wrap" id="'+id+'"></div>');}
 function barCard(t,s,id){return '<div class="chart-card"><div class="cc-title">'+t+'</div><div class="cc-sub">'+s+'</div><div class="bar-list" id="'+id+'"></div></div>';}
+/* Markets tab: one table, the columns are whatever "Show by" says; the choice stays while filters change */
+var MKBY=['cls','variety','client','package','size','farm','source','station','port','brand','shiptype'],MK_BY='cls';
 function renderDimExtra(dim,rows){
   var h=document.getElementById('dm-extra');
   if(dim==='market'){
-    h.innerHTML=mxPanel('Market × variety','mx1')+mxPanel('Market × client','mx2')+mxPanel('Market × packaging','mx3');
-    matrix('mx1',rows,'market','variety');matrix('mx2',rows,'market','client');matrix('mx3',rows,'market','package');
+    h.innerHTML=panel('Market × <span id="mk-by-t"></span>',MXN,'<div class="mx-by" id="mk-by" role="group" aria-label="Show by"><span>Show by</span>'+MKBY.map(function(k){return '<button type="button" data-by="'+k+'">'+DIMS[k].label+'</button>';}).join('')+'</div><div class="dtbl-wrap mx-one" id="mx-mk"></div>');
+    var draw=function(){document.getElementById('mk-by-t').textContent=DIMS[MK_BY].label.toLowerCase();
+      h.querySelectorAll('[data-by]').forEach(function(b){var on=b.dataset.by===MK_BY;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+      matrix('mx-mk',rows,'market',MK_BY,{maxR:999,maxC:999,blank:'Not filled in'});};
+    document.getElementById('mk-by').onclick=function(e){var b=e.target.closest('[data-by]');if(b){MK_BY=b.dataset.by;draw();}};
+    draw();
   } else if(dim==='farm'){
     h.innerHTML='<div class="grid3">'+barCard('Farm type','Daltex Farms, supplier or purchase','bx1')+barCard('Pivot','Net weight by pivot','bx2')+barCard('Sector','Net weight by sector','bx3')+'</div>'
       +mxPanel('Farm × variety','mx1')+mxPanel('Farm × market','mx2')
