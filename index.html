@@ -1829,11 +1829,33 @@ function formatTimeAgo(iso){
   return Math.floor(diff/1440)+'d ago';
 }
 
+let _apprSeq=0;
 async function approveRequest(reqId, userId, name, prod){
+  // Load what this person can already open. Approving ADDS the request to it; it must never
+  // replace it. If the current access can't be read, stop instead of saving over it.
+  var seq=++_apprSeq, cur=null;
+  try{
+    var curRes=await fetch(SB_URL+'/rest/v1/'+DAP+'?user_id=eq.'+encodeURIComponent(userId)+'&select=id,role,config,expires_at&limit=1',{headers:sbH()});
+    var curRows=await curRes.json();
+    if(!curRes.ok||!Array.isArray(curRows)) throw new Error('status '+curRes.status);
+    cur=curRows[0]||null;
+  }catch(e){
+    if(seq===_apprSeq) alert('Could not load the current access of '+name+', so nothing was changed. Please try again.');
+    return;
+  }
+  if(seq!==_apprSeq) return; // another request was opened meanwhile
   smReset(); // reset modal state first
-  _editPermId=null;
-  smUser={name:name,id:userId};
-  smRole='viewer';
+  var live=!!cur&&!(cur.expires_at&&new Date(cur.expires_at)<=new Date());
+  if(live){
+    editUser(cur.id,name,cur.role,cur.config,cur.expires_at,''); // pre-tick the existing access
+    smUser.id=userId; // lets the approval email find the address
+  } else {
+    // First access, or the old access has expired: start from the request alone.
+    _editPermId=cur?cur.id:null;
+    smUser={name:name,id:userId};
+    smRole='viewer';
+    smAccess=smBlankAccess(); smOpenG={};
+  }
   // Dashboard-level requests come through as e.g. 'grapes-shipments' / 'grapes-qc'.
   // Split into the base product (for product pre-select) and the specific dashboard.
   var reqProd=String(prod||'');
@@ -1845,16 +1867,15 @@ async function approveRequest(reqId, userId, name, prod){
   var steps=document.getElementById('sm-steps');if(steps)steps.style.display='';
   var foot=document.getElementById('sm-foot');if(foot)foot.style.display='';
   document.getElementById('share-modal-wrap').classList.add('open');
-  // Pre-select the requested dashboards for the base product (whole product if no specific dashboard).
-  smAccess=smBlankAccess();
+  // Tick the requested dashboards on top (whole product if no specific dashboard).
   if(smAccess[baseProd]){
     if(reqDash&&smProdDbs(baseProd).indexOf(reqDash)>-1){ smAccess[baseProd][reqDash]=true; }
     else { smProdDbs(baseProd).forEach(function(d){smAccess[baseProd][d]=true;}); }
   }
-  smOpenG={}; if(baseProd) smOpenG[baseProd]=true;
+  if(baseProd) smOpenG[baseProd]=true;
   smRenderMatrix();
-  smStep=3; smShowP('smp3'); smUpdateBar();
   window._pendingReqId=reqId;
+  smStep=3; smShowP('smp3'); smUpdateBar();
   // Remove from pending immediately for instant feedback
   var pendingRow=document.getElementById('preq-'+reqId);
   if(pendingRow){
@@ -1926,6 +1947,7 @@ function closePanel(){
 }
 // ── PANEL: edit existing permission ──
 let _editPermId=null; // null = new grant, string = editing existing
+let _editExp=null;    // {iso,sel}: saved expiry, kept as is unless the choice is changed
 
 function editUserById(permId){
   var p=window._permMap&&window._permMap[permId];
@@ -1997,6 +2019,7 @@ function editUser(permId, name, role, config, expiresAt, email){
     else if(diff<=92) sel.value='3 months';
     else sel.value='End of season';
   } else if(sel){sel.value='No expiry';}
+  _editExp=(sel&&expiresAt)?{iso:expiresAt,sel:sel.value}:null;
 }
 
 function openModal(){
@@ -2161,7 +2184,7 @@ function smUpdateBar(){
   if(s2)s2.className='sm-step'+(onDash?' active':'');
   if(n2)n2.innerHTML='2';
   if(l1)l1.className='sm-line'+(onDash?' done':'');
-  document.getElementById('sm-bk').style.visibility=onDash?'visible':'hidden';
+  document.getElementById('sm-bk').style.visibility=(onDash&&!_editPermId&&!window._pendingReqId)?'visible':'hidden'; // editing/approving: the person is fixed
   const nx=document.getElementById('sm-nx');
   if(onDash){nx.className='sm-btn-grant';nx.textContent=_editPermId?'Update access':'Grant access';}
   else{nx.className='sm-btn-n';nx.textContent='Next';}
@@ -2216,6 +2239,7 @@ function smSyncTab(tab){const el=document.getElementById('t-'+tab);if(!el)return
 // ── MODAL: Grant/Update — saves to dal_analytics_permissions ──
 async function smGrant(){
   const isEdit=!!_editPermId;
+  const isApproval=!!window._pendingReqId; // read now: it is cleared before the email goes out
   if(!isEdit&&(!smUser||!smUser.id)){alert('No user selected.');return;}
   const nx=document.getElementById('sm-nx');
   nx.textContent='Saving…';nx.disabled=true;
@@ -2232,6 +2256,7 @@ async function smGrant(){
   else if(expSel==='1 month'){var d2=new Date(now);d2.setMonth(d2.getMonth()+1);expiresAt=d2.toISOString();}
   else if(expSel==='3 months'){var d3=new Date(now);d3.setMonth(d3.getMonth()+3);expiresAt=d3.toISOString();}
   else if(expSel==='End of season'){expiresAt=new Date(now.getFullYear()+'-09-30T23:59:59').toISOString();}
+  if(isEdit&&_editExp&&expSel===_editExp.sel) expiresAt=_editExp.iso;
   const config={
     access:_ac.access,
     products:activeProds,dashboards:activeDbs,
@@ -2255,12 +2280,10 @@ async function smGrant(){
       var checkRes=await fetch(SB_URL+'/rest/v1/'+DAP+'?user_id=eq.'+smUser.id+'&select=id&limit=1',{headers:sbH()});
       var existing=await checkRes.json();
       if(Array.isArray(existing)&&existing.length>0){
-        // Update existing record
-        res=await fetch(SB_URL+'/rest/v1/'+DAP+'?id=eq.'+existing[0].id,{
-          method:'PATCH',
-          headers:Object.assign({},sbH(),{'Prefer':'return=minimal'}),
-          body:JSON.stringify({role:smRole||'viewer',config,expires_at:expiresAt})
-        });
+        // Got access while this window was open. Saving here would wipe it, so stop.
+        alert(smUser.name+' was given access while this window was open. Nothing was changed. Close this window and open it again to add to their access.');
+        nx.textContent='Grant access';nx.disabled=false;
+        return;
       } else {
         // Insert new record
         res=await fetch(SB_URL+'/rest/v1/'+DAP,{
@@ -2301,7 +2324,7 @@ async function smGrant(){
             fetch(SB_URL+'/functions/v1/Send-access-request',{
               method:'POST',
               headers:{apikey:SB_ANON,'Content-Type':'application/json'},
-              body:JSON.stringify({type:(isEdit&&!window._pendingReqId)?'update':'approval',userName:(smUser&&smUser.name)||'',userEmail:uEmail,role:smRole||'viewer',prodName:_prodName})
+              body:JSON.stringify({type:(isEdit&&!isApproval)?'update':'approval',userName:(smUser&&smUser.name)||'',userEmail:uEmail,role:smRole||'viewer',prodName:_prodName})
             }).then(function(r){r.json().then(function(d){console.log('Approval email:',r.status,d);});}).catch(function(e){console.warn('Approval email failed:',e.message);});
           }
         }catch(e){console.warn('Approval email skipped:',e.message);}
@@ -2326,7 +2349,8 @@ async function smGrant(){
 }
 
 function smReset(){
-  _editPermId=null;_smExtra={};
+  _editPermId=null;_editExp=null;_smExtra={};
+  var _ex=document.querySelector('.sm-exprow select');if(_ex)_ex.value='No expiry';
   window._pendingReqId=null;
   var _nx=document.getElementById('sm-nx');if(_nx){_nx.disabled=false;_nx.textContent='Next';}
   smStep=1;smUser=null;smRole=null;smAllTabs=true;
