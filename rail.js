@@ -569,5 +569,17 @@
   // Refresh the search catalog in the background (after the page's own data has had a head start).
   if(!catFresh) setTimeout(buildCatalog,2500);
 
+  /* New Year 2027 look (newyear.js): only on its Cairo dates, only on the home and crop main pages, loaded once
+     the page is idle. Preview any day: ?celebrate=ny27. Off for everyone sooner: set `to` to yesterday. */
+  (function(){
+    var NY={from:'2026-12-27',to:'2027-01-02',pages:/^(|index|daltex_grapes|citrus_hub|citrus_quality|mango_hub|pom_hub)$/};
+    window.__nyDay=function(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}catch(e){return new Date().toISOString().slice(0,10);}};
+    var pg=location.pathname.split('/').pop().replace(/\.html$/,''), d=window.__nyDay();
+    if(!NY.pages.test(pg)||!((d>=NY.from&&d<=NY.to)||/[?&]celebrate=ny27(&|$)/.test(location.search))) return;
+    var go=function(){var s=document.createElement('script');s.src='newyear.js?v=1';s.async=true;document.body.appendChild(s);};
+    var idle=function(){ if(window.requestIdleCallback)requestIdleCallback(go,{timeout:2500}); else setTimeout(go,600); };
+    if(document.readyState==='complete')idle(); else window.addEventListener('load',idle);
+  })();
+
   window.DalRail={toggleFav:toggleFav,showAccess:showAccess,refresh:function(){renderFlyout();updateCount();decorate();}};
 })();
