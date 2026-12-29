@@ -115,7 +115,10 @@ tr:hover td{background:#fafbfd}
 .dn{color:#15803d}.up{color:#dc2626}
 .bar select{font:600 11px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:4px 10px;min-height:26px;max-width:190px;cursor:pointer}
 .bar select#tPk{max-width:260px}.bar select:disabled{opacity:.5;cursor:default}
-.bar select:focus-visible,.rst:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.bar input[type=date]{font:600 11px var(--font);color:var(--navy);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:4px 10px;min-height:26px;cursor:pointer}
+@media(max-width:1023px){.bar input[type=date]{min-height:44px}}
+html.fl-right .bar input[type=date]{width:100%}
+.bar input[type=date]:focus-visible,.bar select:focus-visible,.rst:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 .rst{font:600 11px var(--font);color:var(--orange);background:none;border:1.5px solid var(--orange);border-radius:20px;padding:4px 11px;min-height:26px;cursor:pointer;margin-left:auto}
 .rst:hover{background:var(--orange);color:#fff}
 /* Per-panel controls, top-right of each panel */
@@ -250,6 +253,8 @@ html.fl-right .bar::before{content:"Filters";font:800 15px var(--font);color:var
   <section class="blk">
   <div class="bar">
     <div class="fsum" id="fSum"></div>
+    <div><label for="fFrom">From</label><input type="date" id="fFrom"></div>
+    <div><label for="fTo">To</label><input type="date" id="fTo"></div>
     <div><label for="fPh">Packhouse</label><select id="fPh"></select></div>
     <div><label for="fCat">Category</label><select id="fCat"></select></div>
     <div><label for="fVr">Variety</label><select id="fVr"></select></div>
@@ -363,7 +368,7 @@ async function loadRows(){
   }
   rows=out.map(x=>{const [y,m,dd]=x.date.split('-').map(Number),dv=x.defects||{},d=DK.map(k=>+dv[k[0]]||0);
     const pl=String(x.plot||''),ix=pl.indexOf('-'),dc=String(x.decision||'A').toUpperCase();
-    return{id:x.id,ph:PHN[x.packhouse_id]||x.packhouse_id,date:String(dd).padStart(2,'0')+'/'+String(m).padStart(2,'0'),y,key:(m<6?m+12:m)*100+dd,
+    return{id:x.id,iso:String(x.date).slice(0,10),ph:PHN[x.packhouse_id]||x.packhouse_id,date:String(dd).padStart(2,'0')+'/'+String(m).padStart(2,'0'),y,key:(m<6?m+12:m)*100+dd,
       farm:x.farm||'—',cat:x.category||'—',vr:x.variety||'—',sec:ix>0?pl.slice(0,ix):'',plot:ix>0?pl.slice(ix+1):(pl||'—'),box:+x.samples||0,pal:+x.pallets||0,
       cl:x.client||'(no client)',co:x.country||'(no country)',cls:x.class_name||'—',ctr:x.container_number||'',brix:x.brix==null?null:+x.brix,multi:!!x.multi_farm,src:x.sources||null,season:x.season,
       dec:dc.endsWith('R')?'R':'A',dn:DECN[dc]||dc,d,tot:d.reduce((a,b)=>a+b,0),saved:x.avg_total_defect==null?null:+x.avg_total_defect}});
@@ -379,7 +384,7 @@ async function loadRows(){
     r.srcLbl=r.pparts.map(p=>p.farm+' '+pl(p)+' ('+p.box+' sample'+(p.box===1?'':'s')+')');
     for(const p of [...r.pparts,...r.fparts]){p.srcLbl=r.srcLbl;p.of=r}});
 }/* Filters (dropdowns). Drill-through never changes these: it opens a pop-up instead */
-const S={ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',cl:'All',co:'All',ctr:'All',dec:'All',by:'Variety'};
+const S={ph:'All',cat:'All',vr:'All',farm:'All',pk:'All',cl:'All',co:'All',ctr:'All',dec:'All',by:'Variety',from:'',to:''};
 const FK={ph:r=>r.ph,cat:r=>r.cat,vr:r=>r.vr,farm:r=>r.farm,pk:r=>r.pk,cl:r=>r.cl,co:r=>r.co,ctr:r=>ctrKey(r),dec:r=>r.dn};
 const pl=r=>(r.sec?r.sec+'-':'')+r.plot;
 /* What a row shows in Farm / Plot: a whole mixed session lists every source, a filtered part only its own */
@@ -396,26 +401,33 @@ const dl=k=>{const m=Math.floor(k/100),d=k%100;return d+' '+MON[m>12?m-12:m]};
 
 const ALL={vr:'All varieties',ph:'All packhouses',cat:'All categories',farm:'All farms',pk:'All plots',cl:'All clients',co:'All countries',ctr:'All containers',dec:'All decisions'};
 const optHtml=(opts,cur,key)=>opts.map(o=>`<option value="${esc(o)}"${cur===o?' selected':''}>${esc(o==='All'?ALL[key]||'All':o)}</option>`).join('');
-function seg(id,key,opts){const el=document.getElementById(id);
+function seg(id,key,opts){const el=document.getElementById(id);if(!opts.includes(S[key]))opts.push(S[key]);   // still chosen, though the dates have no data
   el.innerHTML=optHtml(opts,S[key],key);el.onchange=()=>{S[key]=el.value;render()}}
 
 /* A row passes when it matches every filter except `skip` (used to build each dropdown from the other choices) */
-const match=(r,skip)=>Object.keys(FK).every(k=>k===skip||S[k]==='All'||has(FK[k](r),S[k]));
+const inDates=r=>(!S.from||r.iso>=S.from)&&(!S.to||r.iso<=S.to);   // both days included, blank = all dates
+const match=(r,skip)=>inDates(r)&&Object.keys(FK).every(k=>k===skip||S[k]==='All'||has(FK[k](r),S[k]));
 /* level: plot parts when a plot is chosen (or listing plots), farm parts for farms, otherwise whole sessions */
 const cur=skip=>((S.pk!=='All'||skip==='pk')?toP(rows):(S.farm!=='All'||skip==='farm')?toF(rows):rows).filter(r=>match(r,skip));
 /* Linked dropdowns: each list shows only values that still have sessions under the other choices */
 function filters(){
-  for(let pass=0,changed=true;changed&&pass<6;pass++){changed=false;
+  const some=rows.some(inDates);   // dates with no data keep the other choices instead of clearing them
+  for(let pass=0,changed=some;changed&&pass<6;pass++){changed=false;
     for(const k of Object.keys(FK))if(S[k]!=='All'&&!cur(k).some(r=>has(FK[k](r),S[k]))){S[k]='All';changed=true}}
   [['fPh','ph'],['fCat','cat'],['fVr','vr'],['fFarm','farm'],['fCl','cl'],['fCo','co'],['fCtr','ctr'],['fDec','dec']].forEach(([id,k])=>seg(id,k,['All',...[...new Set(cur(k).flatMap(r=>vals(FK[k](r))))].sort()]));
   /* Plot: grouped by farm, each plot labelled with its varieties */
   const el=document.getElementById('fPk'),m=new Map();
   for(const r of cur('pk')){if(!m.has(r.pk))m.set(r.pk,new Set());m.get(r.pk).add(r.vr)}
   const farms=[...new Set([...m.keys()].map(k=>k.split('|')[0]))].sort();
-  el.innerHTML=`<option value="All">All plots</option>`+farms.map(f=>`<optgroup label="${esc(f)}">`+[...m.keys()].filter(k=>k.split('|')[0]===f).sort().map(k=>`<option value="${esc(k)}"${k===S.pk?' selected':''}>${esc(k.split('|')[1])} · ${esc([...m.get(k)].sort().join(', '))}</option>`).join('')+'</optgroup>').join('');
+  el.innerHTML=`<option value="All">All plots</option>`+farms.map(f=>`<optgroup label="${esc(f)}">`+[...m.keys()].filter(k=>k.split('|')[0]===f).sort().map(k=>`<option value="${esc(k)}"${k===S.pk?' selected':''}>${esc(k.split('|')[1])} · ${esc([...m.get(k)].sort().join(', '))}</option>`).join('')+'</optgroup>').join('')+(S.pk==='All'||m.has(S.pk)?'':`<option value="${esc(S.pk)}" selected>${esc(S.pk.replace('|',' '))}</option>`);
   el.onchange=()=>{S.pk=el.value;render()};
 }
-document.getElementById('fReset').onclick=()=>{Object.keys(FK).forEach(k=>S[k]='All');render()};
+document.getElementById('fReset').onclick=()=>{Object.keys(FK).forEach(k=>S[k]='All');S.from=S.to=FD.from.value=FD.to.value='';render()};
+/* Dates. The calendar runs from the first to the last day with data; a range that ends before it starts follows the date just picked */
+const FD={from:document.getElementById('fFrom'),to:document.getElementById('fTo')};
+for(const k of ['from','to'])FD[k].onchange=()=>{const v=FD[k].value,o=k==='from'?'to':'from';if(v&&v<'2000')return;   // year still being typed
+  S[k]=v;if(S.from&&S.to&&S.from>S.to)S[o]=FD[o].value=v;render()};
+function dateLimits(){const d=rows.map(r=>r.iso).sort();for(const e of Object.values(FD)){e.min=d[0]||'';e.max=d[d.length-1]||''}}
 
 function hero(rs){
   const box=rs.reduce((a,r)=>a+r.box,0),rej=rs.filter(r=>r.dec==='R'),rb=rej.reduce((a,r)=>a+r.box,0);
@@ -690,7 +702,7 @@ function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);
   try{await loadRows()}catch(e){hst.innerHTML='<div><b>!</b><span>Could not load data: '+esc(e.message)+'</span></div>';return}
   const sy=document.getElementById('syncPill');
   if(sy&&SYNCED&&false)sy.textContent='Synced '+new Date(SYNCED).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  render();
+  dateLimits();render();
   new ResizeObserver(drawTrend).observe(trendSvg);
   new ResizeObserver(drawStrip).observe(stripSvg);
 })();
@@ -707,17 +719,18 @@ function render(){filters();const rs=cur();hero(rs);pareto(rs);groups(rs);
   const sync=()=>{kh.innerHTML=hst.innerHTML};
   new MutationObserver(sync).observe(hst,{childList:true,subtree:true,characterData:true});sync();
   const h=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const sum=()=>{cnt();const act=[...bar.querySelectorAll('select')].filter(s=>s.selectedIndex>0),op=R.classList.contains('fopen');
-    fs.innerHTML='<span class="fl">Filters</span>'+(act.length?act.map(s=>{const l=bar.querySelector('label[for="'+s.id+'"]');return '<button type="button" class="fc" data-id="'+s.id+'" title="Remove this filter">'+h(l?l.textContent:s.id)+': '+h(s.options[s.selectedIndex].text)+' \u2715</button>'}).join(''):'<span class="fn">none, showing everything</span>')
+  const on=()=>[...bar.querySelectorAll('select,input[type=date]')].filter(s=>s.options?s.selectedIndex>0:s.value);
+  const sum=()=>{cnt();const act=on(),op=R.classList.contains('fopen');
+    fs.innerHTML='<span class="fl">Filters</span>'+(act.length?act.map(s=>{const l=bar.querySelector('label[for="'+s.id+'"]');return '<button type="button" class="fc" data-id="'+s.id+'" title="Remove this filter">'+h(l?l.textContent:s.id)+': '+h(s.options?s.options[s.selectedIndex].text:s.value.split('-').reverse().join('/'))+' \u2715</button>'}).join(''):'<span class="fn">none, showing everything</span>')
       +'<button type="button" class="fo" aria-expanded="'+op+'">'+(op?'Hide filters \u25B4':'Change filters \u25BE')+'</button>'};
   const place=()=>{const st=Math.floor(top.getBoundingClientRect().height),fz=st+(getComputedStyle(bar).position==='sticky'&&!R.classList.contains('fl-off')&&!(R.classList.contains('fl-right')&&innerWidth>=1000)?bar.offsetHeight:0);R.style.setProperty('--stickTop',st+'px');R.style.setProperty('--frozenH',fz+'px')};
   const flt=document.getElementById('fltPos');
-  const cnt=()=>{if(!flt)return;const n=[...bar.querySelectorAll('select')].filter(s=>s.selectedIndex>0).length;flt.querySelector('span').textContent='Filters'+(n?' \u00b7 '+n+' on':'')};
+  const cnt=()=>{if(!flt)return;const n=on().length;flt.querySelector('span').textContent='Filters'+(n?' \u00b7 '+n+' on':'')};
   const setM=m=>{if(!flt)return;R.classList.toggle('fl-right',m==='right');R.classList.toggle('fl-off',m==='off');flt.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));try{localStorage.setItem('dalFiltPos',m)}catch(e){}cnt();place()};
   if(flt)flt.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setM(b.dataset.m)});
   let m0='top';try{m0=localStorage.getItem('dalFiltPos')||'top'}catch(e){}
   fs.addEventListener('click',e=>{const c=e.target.closest('.fc'),o=e.target.closest('.fo');
-    if(c){const s=document.getElementById(c.dataset.id);if(s){s.selectedIndex=0;if(s.onchange)s.onchange()}}
+    if(c){const s=document.getElementById(c.dataset.id);if(s){if(s.options)s.selectedIndex=0;else s.value='';if(s.onchange)s.onchange()}}
     if(o)R.classList.toggle('fopen');
     sum();place()});
   const later=()=>setTimeout(()=>{sum();place()});
